@@ -7,7 +7,7 @@ import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { exigirNegocioPermitido, type Resultado } from "./inventario";
 
-export const FOTO_MAXIMO = 200 * 1024;
+export const FOTO_MAXIMO = 400 * 1024;
 
 /** Dirección de la foto. La versión hace que el navegador pida la nueva cuando cambia. */
 export function urlFoto(productoId: string, fotoEn: Date | null) {

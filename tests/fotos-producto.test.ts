@@ -1,7 +1,7 @@
 // Fotos de productos: quién las pone, quién las ve y que no se crucen entre empresas ni negocios.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/datos/cliente";
-import { guardarFotoPorArchivo, guardarFotoProducto, obtenerFotoProducto } from "@/lib/datos/fotos-producto";
+import { FOTO_MAXIMO, guardarFotoPorArchivo, guardarFotoProducto, obtenerFotoProducto } from "@/lib/datos/fotos-producto";
 import { crearProducto } from "@/lib/datos/inventario";
 import { guardarPreferenciasVenta } from "@/lib/datos/negocios";
 import { botonesRapidos, buscarProductos, catalogoCaja, contarFotos, obtenerProducto } from "@/lib/datos/productos";
@@ -63,7 +63,7 @@ describe("fotos de productos", () => {
   it("rechaza lo que no es imagen y las fotos muy pesadas", async () => {
     const id = await tinto();
     expect(await guardarFotoProducto(e.ctx.admin, id, new TextEncoder().encode("<svg onload=alert(1)>"))).toMatchObject({ ok: false });
-    const pesada = new Uint8Array(300 * 1024);
+    const pesada = new Uint8Array(FOTO_MAXIMO + 1);
     pesada.set(WEBP);
     expect(await guardarFotoProducto(e.ctx.admin, id, pesada)).toMatchObject({ ok: false });
     expect(await prisma.fotoProducto.count()).toBe(0);
