@@ -181,7 +181,7 @@ export async function buscarProductosCompra(ctx: Contexto, negocioId: string, te
           negocioId,
           activo: true,
           OR: [
-            { codigo: { startsWith: q, mode: "insensitive" } },
+            { codigo: { contains: q, mode: "insensitive" } },
             { AND: palabras.map((p) => ({ nombreBusqueda: { contains: paraBuscar(p) } })) },
           ],
         },

@@ -395,7 +395,7 @@ export async function tallasDisponibles(ctx: Contexto, negocioId: string, texto:
         // El lector con teclado en español escribe ' en vez de -: se busca también corregido.
         ...[q, corregirLector(q)]
           .filter((x): x is string => !!x)
-          .flatMap((x) => [{ codigoBarras: x }, { codigo: { startsWith: x, mode: "insensitive" as const } }]),
+          .flatMap((x) => [{ codigoBarras: x }, { codigo: { contains: x, mode: "insensitive" as const } }]),
         { AND: palabras.map((p) => ({ nombreBusqueda: { contains: paraBuscar(p) } })) },
       ],
     },

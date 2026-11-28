@@ -158,7 +158,7 @@ export async function buscarParaPromocion(ctx: Contexto, negocioId: string, text
       negocioId,
       activo: true,
       OR: [
-        { codigo: { startsWith: q, mode: "insensitive" } },
+        { codigo: { contains: q, mode: "insensitive" } },
         { AND: palabras.map((p) => ({ nombreBusqueda: { contains: paraBuscar(p) } })) },
       ],
     },
