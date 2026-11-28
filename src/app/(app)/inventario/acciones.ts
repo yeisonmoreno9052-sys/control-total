@@ -6,7 +6,7 @@ import { z } from "zod";
 import { MotivoAjuste } from "@/generated/prisma/enums";
 import { asignarCategoria, guardarCategoria, guardarMargenNegocio } from "@/lib/datos/categorias";
 import { registrarPiezaSegunda } from "@/lib/datos/compras";
-import { agregarFotoCatalogo, quitarFotoCatalogo } from "@/lib/datos/fotos-catalogo";
+import { agregarFotoCatalogo, hacerPrincipal, quitarFotoCatalogo } from "@/lib/datos/fotos-catalogo";
 import { FOTO_MAXIMO, guardarFotoPorArchivo, guardarFotoProducto } from "@/lib/datos/fotos-producto";
 import { analizarImportacion, ejecutarImportacion, type AnalisisImportacion } from "@/lib/datos/importacion";
 import { actualizarProducto, ajustarStock, cambiarActivoProducto, crearProducto } from "@/lib/datos/inventario";
@@ -238,6 +238,16 @@ export async function agregarFotoCatalogoAccion(productoId: string, color: strin
   if (archivo.size > FOTO_MAXIMO) return { error: "La foto pesa demasiado. Prueba con otra." };
   const r = await agregarFotoCatalogo(ctx, productoId, color, new Uint8Array(await archivo.arrayBuffer()));
   if (!r.ok) return { error: r.error };
+  revalidatePath(`/inventario/${productoId}/editar`);
+  return { ok: true };
+}
+
+/** Pone una foto extra como principal (la principal anterior pasa a extra). */
+export async function hacerPrincipalAccion(productoId: string, fotoId: string): Promise<EstadoFormulario> {
+  const ctx = await contextoInventario();
+  const r = await hacerPrincipal(ctx, productoId, fotoId);
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/inventario");
   revalidatePath(`/inventario/${productoId}/editar`);
   return { ok: true };
 }
