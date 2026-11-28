@@ -10,7 +10,7 @@ import { aGris, revisarGris, type Revision } from "./calidad";
 
 const LADO_MODELO = 320;
 const SALIDA = { ancho: 1000, alto: 1250 };
-const PESO_MAXIMO = 190 * 1024;
+const PESO_MAXIMO = 380 * 1024;
 
 type Sesion = import("onnxruntime-web").InferenceSession;
 type Ort = typeof import("onnxruntime-web");

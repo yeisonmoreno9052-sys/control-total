@@ -1,8 +1,9 @@
 // Solo en el navegador: deja la foto lista para subir (liviana).
 
 const LADO = 1000;
-/** El servidor no recibe fotos de más de 200 KB (FOTO_MAXIMO). */
-const PESO_MAXIMO = 190 * 1024;
+/** El servidor no recibe fotos de más de 400 KB (FOTO_MAXIMO). Las telas con mucho detalle
+ * (jean, tejidos) pesan más: con poco espacio se veían borrosas y con rayas onduladas. */
+const PESO_MAXIMO = 380 * 1024;
 
 /**
  * Achica la foto antes de subirla. Por defecto conserva la forma de la foto
@@ -38,14 +39,54 @@ function dibujar(imagen: ImageBitmap, lado: number, completa: boolean) {
     const e = Math.min(1, lado / Math.max(imagen.width, imagen.height));
     lienzo.width = Math.max(1, Math.round(imagen.width * e));
     lienzo.height = Math.max(1, Math.round(imagen.height * e));
-    dibujo.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    suave(dibujo);
+    dibujo.drawImage(reducirPorMitades(imagen, 0, 0, imagen.width, imagen.height, lienzo.width, lienzo.height), 0, 0, lienzo.width, lienzo.height);
   } else {
     const corte = Math.min(imagen.width, imagen.height);
     lienzo.width = lado;
     lienzo.height = lado;
-    dibujo.drawImage(imagen, (imagen.width - corte) / 2, (imagen.height - corte) / 2, corte, corte, 0, 0, lado, lado);
+    suave(dibujo);
+    dibujo.drawImage(reducirPorMitades(imagen, (imagen.width - corte) / 2, (imagen.height - corte) / 2, corte, corte, lado, lado), 0, 0, lado, lado);
   }
   return lienzo;
+}
+
+function suave(dibujo: CanvasRenderingContext2D) {
+  dibujo.imageSmoothingEnabled = true;
+  dibujo.imageSmoothingQuality = "high";
+}
+
+/**
+ * Achica de a mitades hasta quedar cerca del tamaño final. Achicar de un solo golpe una foto
+ * de 4000 px a 1000 px en el celular deja rayas onduladas en telas finas como el jean (moiré).
+ */
+function reducirPorMitades(imagen: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, ancho: number, alto: number): CanvasImageSource {
+  let fuente: CanvasImageSource = imagen;
+  let x = sx;
+  let y = sy;
+  let w = sw;
+  let h = sh;
+  while (w / 2 >= ancho && h / 2 >= alto) {
+    const paso = document.createElement("canvas");
+    paso.width = Math.round(w / 2);
+    paso.height = Math.round(h / 2);
+    const d = paso.getContext("2d");
+    if (!d) break;
+    suave(d);
+    d.drawImage(fuente, x, y, w, h, 0, 0, paso.width, paso.height);
+    fuente = paso;
+    x = 0;
+    y = 0;
+    w = paso.width;
+    h = paso.height;
+  }
+  if (fuente === imagen) return imagen;
+  // El último paso (al tamaño exacto) lo hace quien llama, desde este lienzo completo.
+  const final = document.createElement("canvas");
+  final.width = w;
+  final.height = h;
+  final.getContext("2d")?.drawImage(fuente, x, y, w, h, 0, 0, w, h);
+  return final;
 }
 
 async function aBlob(lienzo: HTMLCanvasElement, calidad: number): Promise<Blob> {
