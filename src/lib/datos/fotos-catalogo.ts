@@ -10,7 +10,7 @@ import { paraBuscar } from "@/lib/texto";
 import { datosDe } from "./alcance";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
-import { FOTO_MAXIMO, urlFoto } from "./fotos-producto";
+import { FOTO_MAXIMO, guardarFotoProducto, obtenerFotoProducto, urlFoto } from "./fotos-producto";
 import { exigirNegocioPermitido, type Resultado } from "./inventario";
 
 /** Fotos extra por color (más la principal: hasta 5 en la galería). */
@@ -237,4 +237,34 @@ export async function listarGaleriasCatalogo(ctx: Contexto, negocioId: string, o
 export async function siguienteSinFotos(ctx: Contexto, negocioId: string, productoId: string) {
   const { filas } = await listarGaleriasCatalogo(ctx, negocioId);
   return filas.find((f) => f.extras === 0 && f.productoId !== productoId)?.productoId ?? null;
+}
+
+/**
+ * Pone una foto extra como principal del color, y la principal que había pasa a ser extra
+ * (cambian de lugar; no se pierde ninguna). La principal queda en todas las tallas del color.
+ */
+export async function hacerPrincipal(ctx: Contexto, productoId: string, fotoId: string): Promise<Resultado<{ id: string }>> {
+  exigirEdicionProductos(ctx);
+  const p = await productoBase(ctx, productoId);
+  if (!p) return { ok: false, error: "No encontramos ese producto." };
+  const f = await datosDe(ctx).fotoCatalogo.findFirst({
+    where: { id: String(fotoId).slice(0, 40), negocioId: p.negocioId },
+    select: { id: true, empresaId: true, negocioId: true, clave: true, color: true, orden: true, datos: true },
+  });
+  if (!f || f.clave !== (p.prendaId ?? p.id) || (p.prendaId && !mismoColor(f.color, p.color))) {
+    return { ok: false, error: "Esa foto ya no está." };
+  }
+  const anterior = await obtenerFotoProducto(ctx, p.id);
+  const r = await guardarFotoProducto(ctx, p.id, new Uint8Array(f.datos));
+  if (!r.ok) return r;
+  // Las fotos se guardan en el navegador por su id: la anterior entra con un id nuevo, en el mismo lugar.
+  const nueva = await prisma.$transaction(async (tx) => {
+    await tx.fotoCatalogo.delete({ where: { id: f.id } });
+    if (!anterior) return null;
+    return tx.fotoCatalogo.create({
+      data: { empresaId: f.empresaId, negocioId: f.negocioId, clave: f.clave, color: f.color, orden: f.orden, tipo: anterior.tipo, datos: Buffer.from(anterior.bytes) },
+      select: { id: true },
+    });
+  });
+  return { ok: true, id: nueva?.id ?? f.id };
 }

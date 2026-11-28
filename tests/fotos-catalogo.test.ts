@@ -7,6 +7,7 @@ import { buscarTienda, fotoCatalogoPublica, obtenerTarjeta } from "@/lib/datos/c
 import { prisma } from "@/lib/datos/cliente";
 import {
   agregarFotoCatalogo,
+  hacerPrincipal,
   listarGaleriasCatalogo,
   MAX_FOTOS_EXTRA,
   obtenerFotoCatalogo,
@@ -14,7 +15,7 @@ import {
   quitarFotoCatalogo,
   siguienteSinFotos,
 } from "@/lib/datos/fotos-catalogo";
-import { guardarFotoProducto } from "@/lib/datos/fotos-producto";
+import { guardarFotoProducto, obtenerFotoProducto } from "@/lib/datos/fotos-producto";
 import { crearPrenda } from "@/lib/datos/prendas";
 import { claveVariante } from "@/lib/inventario/prendas";
 import { crearEscenario, type Escenario } from "./escenario";
@@ -162,5 +163,33 @@ describe("sesión de fotos del catálogo", () => {
     await guardarConfigCatalogo(e.ctx.admin, e.motos.id, { activo: true, slug: "dbshop", whatsapp: "3001234567", marcaAgua: false });
     expect((await obtenerConfigCatalogo(e.ctx.admin, e.motos.id))!.marcaAgua).toBe(false);
     expect((await buscarTienda("dbshop"))!.marcaAgua).toBe(false);
+  });
+});
+
+describe("cambiar la foto principal", () => {
+  it("una extra pasa a principal y la principal anterior queda de extra", async () => {
+    const b = await blusa();
+    const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    await guardarFotoProducto(e.ctx.admin, b.de("M", "Vino tinto"), WEBP);
+    const r = await agregarFotoCatalogo(e.ctx.admin, b.de("M", "Vino tinto"), "Vino tinto", PNG);
+    if (!r.ok) throw new Error(r.error);
+
+    const cambio = await hacerPrincipal(e.ctx.admin, b.de("M", "Vino tinto"), r.id);
+    if (!cambio.ok) throw new Error(cambio.error);
+    // La principal ahora es la PNG en todas las tallas vino tinto.
+    expect((await obtenerFotoProducto(e.ctx.admin, b.de("S", "Vino tinto")))?.tipo).toBe("image/png");
+    // Y la WEBP de antes quedó como extra.
+    // (con un id nuevo: el navegador guarda cada foto por su id).
+    expect(cambio.id).not.toBe(r.id);
+    expect(await obtenerFotoCatalogo(e.ctx.admin, r.id)).toBeNull();
+    expect((await obtenerFotoCatalogo(e.ctx.admin, cambio.id))?.tipo).toBe("image/webp");
+
+    // Una foto de otro color no se puede poner de principal aquí.
+    const negra = await agregarFotoCatalogo(e.ctx.admin, b.de("S", "Negro"), "Negro", WEBP);
+    if (!negra.ok) throw new Error(negra.error);
+    expect((await hacerPrincipal(e.ctx.admin, b.de("M", "Vino tinto"), negra.id)).ok).toBe(false);
+    // Ni desde otra empresa, ni el cajero.
+    expect((await hacerPrincipal(e.ctx.adminOtra, b.de("M", "Vino tinto"), cambio.id)).ok).toBe(false);
+    await expect(hacerPrincipal(e.ctx.cajero, b.de("M", "Vino tinto"), cambio.id)).rejects.toThrow(AccesoDenegado);
   });
 });

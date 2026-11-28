@@ -3,11 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, ImageIcon, ImagePlus, X } from "lucide-react";
+import { Camera, ImageIcon, ImagePlus, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { achicarFoto } from "@/lib/achicar-foto";
 import { colorMuestra } from "@/lib/catalogo/colores";
 import type { GaleriaColor } from "@/lib/datos/fotos-catalogo";
-import { agregarFotoCatalogoAccion, quitarFotoCatalogoAccion } from "../../acciones";
+import { agregarFotoCatalogoAccion, guardarFotoAccion, hacerPrincipalAccion, quitarFotoCatalogoAccion } from "../../acciones";
 
 /**
  * Fotos extra para el catálogo en línea. La foto que ya tiene la prenda queda como principal;
@@ -19,8 +19,8 @@ export function FotosCatalogo({ productoId, galeria, maximo }: { productoId: str
       <div>
         <p className="font-medium">Más fotos para el catálogo en línea</p>
         <p className="text-sm text-muted-foreground">
-          La foto que ya tiene queda como principal. Agrega otras (espalda, detalle, puesta) solo si quieres: los clientes las ven
-          deslizando el dedo.
+          La principal es la que sale primero. Con la estrella pones otra de principal y con las flechas la cambias. Agrega otras
+          (espalda, detalle, puesta) solo si quieres: los clientes las ven deslizando el dedo.
         </p>
         <Link
           href={`/inventario/fotos-catalogo/${productoId}`}
@@ -39,6 +39,7 @@ export function FotosCatalogo({ productoId, galeria, maximo }: { productoId: str
 function GrupoColor({ productoId, grupo, maximo, mostrarColor }: { productoId: string; grupo: GaleriaColor; maximo: number; mostrarColor: boolean }) {
   const router = useRouter();
   const entrada = useRef<HTMLInputElement>(null);
+  const entradaPrincipal = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, iniciar] = useTransition();
   const total = (grupo.principal ? 1 : 0) + grupo.extras.length;
@@ -65,6 +66,37 @@ function GrupoColor({ productoId, grupo, maximo, mostrarColor }: { productoId: s
           break;
         }
       }
+      router.refresh();
+    });
+  }
+
+  /** Cambia o quita la foto principal de este color (queda en todas sus tallas). */
+  async function principal(archivo: File | null) {
+    setError(null);
+    if (entradaPrincipal.current) entradaPrincipal.current.value = "";
+    let f: FormData;
+    try {
+      f = new FormData();
+      if (archivo) {
+        const blob = await achicarFoto(archivo);
+        f.set("foto", new File([blob], "foto", { type: blob.type }));
+      }
+    } catch {
+      setError("No pudimos abrir esa imagen. Prueba con otra foto.");
+      return;
+    }
+    iniciar(async () => {
+      const r = await guardarFotoAccion(grupo.productoId, f);
+      if (r.error) setError(r.error);
+      router.refresh();
+    });
+  }
+
+  function subir(id: string) {
+    setError(null);
+    iniciar(async () => {
+      const r = await hacerPrincipalAccion(grupo.productoId, id);
+      if (r.error) setError(r.error);
       router.refresh();
     });
   }
@@ -97,11 +129,42 @@ function GrupoColor({ productoId, grupo, maximo, mostrarColor }: { productoId: s
             </span>
           )}
           <span className="absolute bottom-1.5 left-1.5 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Principal</span>
+          <div className="absolute top-1.5 right-1.5 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => entradaPrincipal.current?.click()}
+              disabled={guardando}
+              aria-label={grupo.principal ? "Cambiar la foto principal" : "Poner foto principal"}
+              className="flex size-8 items-center justify-center rounded-full bg-white/95 text-foreground shadow"
+            >
+              <RefreshCw className="size-4" />
+            </button>
+            {grupo.principal && (
+              <button
+                type="button"
+                onClick={() => principal(null)}
+                disabled={guardando}
+                aria-label="Quitar la foto principal"
+                className="flex size-8 items-center justify-center rounded-full bg-white/95 text-foreground shadow"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
         {grupo.extras.map((f) => (
           <div key={f.id} className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={f.url} alt="Foto extra" className="size-full object-cover" />
+            <button
+              type="button"
+              onClick={() => subir(f.id)}
+              disabled={guardando}
+              aria-label="Poner esta foto de principal"
+              className="absolute bottom-1.5 left-1.5 flex h-8 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11px] font-bold text-foreground shadow"
+            >
+              <Star className="size-3.5" /> Principal
+            </button>
             <button
               type="button"
               onClick={() => quitar(f.id)}
@@ -125,6 +188,14 @@ function GrupoColor({ productoId, grupo, maximo, mostrarColor }: { productoId: s
           </button>
         )}
       </div>
+      <input
+        ref={entradaPrincipal}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label={`Cambiar la foto principal${grupo.color ? ` en ${grupo.color}` : ""}`}
+        onChange={(ev) => principal(ev.target.files?.[0] ?? null)}
+      />
       <input
         ref={entrada}
         type="file"
