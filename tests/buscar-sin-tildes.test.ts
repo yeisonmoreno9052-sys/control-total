@@ -44,3 +44,23 @@ describe("Buscar sin tildes", () => {
     expect(paraBuscar("Pantalón Niño")).toBe("pantalon nino");
   });
 });
+
+// Etiquetas viejas de prendas (PR-0030-M-AZC): escribir solo un pedazo del código también la encuentra.
+describe("Buscar por un pedazo del código", () => {
+  it("encuentra con el número de la prenda en la caja y en el inventario", async () => {
+    await crear("jeans NINA ROSSI - M - Azul claro", "PR-0030-M-AZC");
+    await crear("Camisa básica", "C1");
+    for (const q of ["0030", "pr-0030", "0030-M-AZC", "PR-0030-M-AZC"]) {
+      const caja = await buscarParaVenta(e.ctx.cajero, e.motos.id, q);
+      expect(caja.resultados.map((r) => r.codigo)).toEqual(["PR-0030-M-AZC"]);
+      const inv = await buscarProductos(e.ctx.admin, e.motos.id, { q });
+      expect(inv.productos.map((r) => r.codigo)).toEqual(["PR-0030-M-AZC"]);
+    }
+  });
+
+  it("la copia sin internet también", () => {
+    const copia = [{ id: "1", codigo: "PR-0030-M-AZC", nombre: "jeans NINA ROSSI", codigoBarras: "2900030001", activo: true }] as ProductoCatalogo[];
+    expect(buscarEnCopia(copia, "0030").resultados).toHaveLength(1);
+    expect(buscarEnCopia(copia, "2900030001").exacto?.codigo).toBe("PR-0030-M-AZC");
+  });
+});

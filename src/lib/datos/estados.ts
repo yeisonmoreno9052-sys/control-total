@@ -106,7 +106,7 @@ export async function buscarPiezasEstado(ctx: Contexto, negocioId: string, texto
       negocioId,
       activo: true,
       OR: [
-        { codigo: { startsWith: q, mode: "insensitive" } },
+        { codigo: { contains: q, mode: "insensitive" } },
         { codigoBarras: q },
         { AND: palabras.map((p) => ({ nombreBusqueda: { contains: paraBuscar(p) } })) },
       ],

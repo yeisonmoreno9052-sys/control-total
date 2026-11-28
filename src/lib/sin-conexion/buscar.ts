@@ -1,6 +1,6 @@
 // Búsqueda de productos en la copia del navegador, con las mismas reglas que la del
-// servidor (buscarParaVenta): un código exacto entra directo; si no, código que empieza
-// así o nombre que contiene todas las palabras.
+// servidor (buscarParaVenta): un código exacto entra directo; si no, código que contiene el texto
+// o nombre que contiene todas las palabras.
 import type { ProductoCatalogo, ProductoCaja } from "@/lib/datos/productos";
 import { ordenarConPrendas } from "@/lib/inventario/prendas";
 import { paraBuscar } from "@/lib/texto";
@@ -34,7 +34,7 @@ export function buscarEnCopia(productos: ProductoCatalogo[], texto: string) {
   const resultados: ProductoCatalogo[] = [];
   for (const p of productos) {
     const nombre = paraBuscar(p.nombre);
-    if (p.codigo.toLowerCase().startsWith(minuscula) || palabras.every((w) => nombre.includes(w))) resultados.push(p);
+    if (p.codigo.toLowerCase().includes(minuscula) || palabras.every((w) => nombre.includes(w))) resultados.push(p);
   }
   resultados.sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || (a.id < b.id ? -1 : 1));
   const primeros = resultados.slice(0, 8);

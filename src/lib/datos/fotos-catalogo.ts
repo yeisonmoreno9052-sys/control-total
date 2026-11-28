@@ -4,6 +4,7 @@
 // tiene la tienda no se toca ni se repite. Estas son opcionales y van por prenda y color,
 // así al tocar "Negro" en el catálogo se ven todas las fotos de la prenda negra.
 import { tipoDeImagen } from "@/lib/imagenes";
+import { corregirLector } from "@/lib/inventario/lector";
 import { normalizar } from "@/lib/inventario/prendas";
 import { exigirEdicionProductos } from "@/lib/permisos";
 import { paraBuscar } from "@/lib/texto";
@@ -167,6 +168,7 @@ export async function listarGaleriasCatalogo(ctx: Contexto, negocioId: string, o
   const datos = datosDe(ctx);
   const q = String(opciones.q ?? "").trim().slice(0, 80);
   const palabras = paraBuscar(q).split(/\s+/).filter(Boolean).slice(0, 6);
+  const codigos = [q, corregirLector(q)].filter((c): c is string => !!c);
   const productos = await datos.producto.findMany({
     where: {
       negocioId,
@@ -174,8 +176,9 @@ export async function listarGaleriasCatalogo(ctx: Contexto, negocioId: string, o
       ...(q
         ? {
             OR: [
-              { codigo: { equals: q, mode: "insensitive" } },
-              { codigoBarras: q },
+              // El lector con teclado en español manda ' en vez de -: se busca también corregido.
+              // Un pedazo del código también sirve ("0030" encuentra PR-0030-M-AZC).
+              ...codigos.flatMap((c) => [{ codigo: { contains: c, mode: "insensitive" as const } }, { codigoBarras: c }]),
               { AND: palabras.map((p) => ({ nombreBusqueda: { contains: p } })) },
             ],
           }
@@ -185,7 +188,8 @@ export async function listarGaleriasCatalogo(ctx: Contexto, negocioId: string, o
     orderBy: [{ creadoEn: "desc" }, { id: "asc" }],
     take: 20_000,
   });
-  const porCodigo = q ? productos.find((p) => p.codigo.toLowerCase() === q.toLowerCase() || p.codigoBarras === q) : undefined;
+  const minusculas = codigos.map((c) => c.toLowerCase());
+  const porCodigo = q ? productos.find((p) => minusculas.includes(p.codigo.toLowerCase()) || (!!p.codigoBarras && codigos.includes(p.codigoBarras))) : undefined;
 
   type Grupo = FilaGaleria & { clave: string; creadoEn: Date };
   const grupos = new Map<string, Grupo>();
