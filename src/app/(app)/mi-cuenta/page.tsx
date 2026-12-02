@@ -55,8 +55,8 @@ export default async function MiCuenta() {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Avisos de venta</h2>
             <p className="text-sm text-muted-foreground">
-              Cada vez que alguien registre una venta, te suena un aviso en este celular con el número, el valor y quién la
-              hizo. Actívalo en cada celular donde los quieras.
+              Cada vez que alguien registre una venta o una operación del PAC, te suena un aviso en este celular con el
+              valor y quién la hizo. Actívalo en cada celular donde los quieras.
             </p>
           </div>
           <AvisosVenta />

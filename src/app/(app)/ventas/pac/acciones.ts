@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { anularOperacionPac, NOMBRE_OPERACION_PAC, registrarOperacionPac } from "@/lib/datos/pac";
+import { avisarPac } from "@/lib/datos/avisos-venta";
 import { formatearPesos } from "@/lib/formato";
 import { leerPesos } from "@/lib/inventario/esquemas";
 import { exigirModulo } from "@/lib/modulos";
@@ -38,6 +39,8 @@ export async function registrarPacAccion(_: EstadoPac, formulario: FormData): Pr
   const comision = leerPesos(String(formulario.get("comision") ?? "")) ?? 0;
   const r = await registrarOperacionPac(ctx, negocioId, { ...datos.data, valor, comision });
   if (!r.ok) return { error: r.error, campos: r.campos };
+  // Suena en el celular de la dueña, como una venta.
+  avisarPac(ctx, r.id);
   revalidatePath("/ventas/pac");
   revalidatePath("/ventas/caja");
   return {
