@@ -36,6 +36,7 @@ import { formatearCantidad, leerCantidad, MENSAJES_CANTIDAD, validarCantidad } f
 import { margenEfectivo, precioSugerido } from "@/lib/inventario/precios";
 import { IVAS, UNIDADES } from "@/lib/inventario/unidades";
 import { cn } from "@/lib/utils";
+import { ElegirOrigenEfectivo, type OrigenEfectivo } from "@/components/caja/origen-efectivo";
 import type { UnidadMedida } from "@/generated/prisma/enums";
 import {
   buscarProductoFactura,
@@ -87,6 +88,7 @@ type Borrador = {
   tipo: "contado" | "credito";
   medio: "EFECTIVO" | "TRANSFERENCIA";
   desdeCaja: boolean;
+  desdeCajita?: boolean;
   referencia: string;
   vencimiento: string;
   nota: string;
@@ -226,7 +228,10 @@ export function FormularioFactura({
   const [fecha, setFecha] = useState(inicial?.fecha && inicial.fecha <= hoy ? inicial.fecha : hoy);
   const [tipo, setTipo] = useState<Borrador["tipo"]>(inicial?.tipo ?? "contado");
   const [medio, setMedio] = useState<Borrador["medio"]>(inicial?.medio ?? "EFECTIVO");
-  const [desdeCaja, setDesdeCaja] = useState(cajaAbierta && (inicial?.desdeCaja ?? true));
+  const [origen, setOrigen] = useState<OrigenEfectivo>(
+    inicial?.desdeCajita ? "cajita" : cajaAbierta && (inicial?.desdeCaja ?? true) ? "caja" : "afuera",
+  );
+  const desdeCaja = cajaAbierta && origen === "caja";
   const [referencia, setReferencia] = useState(inicial?.referencia ?? "");
   const [vencimiento, setVencimiento] = useState(inicial?.vencimiento ?? "");
   const [nota, setNota] = useState(inicial?.nota ?? "");
@@ -276,6 +281,7 @@ export function FormularioFactura({
         tipo,
         medio,
         desdeCaja,
+        desdeCajita: origen === "cajita",
         referencia,
         vencimiento,
         nota,
@@ -290,7 +296,7 @@ export function FormularioFactura({
       // Sin almacenamiento: el borrador vive solo en la pantalla.
     }
   }, [
-    clave, proveedorId, numero, fecha, tipo, medio, desdeCaja, referencia, vencimiento, nota, lineas, pendientes,
+    clave, proveedorId, numero, fecha, tipo, medio, desdeCaja, origen, referencia, vencimiento, nota, lineas, pendientes,
     totalImpreso, proveedorLeido,
   ]);
 
@@ -504,6 +510,7 @@ export function FormularioFactura({
                 tipo,
                 medio,
                 desdeCaja: medio === "EFECTIVO" && desdeCaja,
+                desdeCajita: medio === "EFECTIVO" && origen === "cajita",
                 referencia: medio === "TRANSFERENCIA" ? referencia : null,
               },
       });
@@ -835,23 +842,11 @@ export function FormularioFactura({
                 ))}
               </div>
               {medio === "EFECTIVO" ? (
-                <label className={cn("flex items-start gap-3 rounded-lg border p-3", !cajaAbierta && "opacity-60")}>
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-5 accent-primary"
-                    checked={desdeCaja}
-                    disabled={!cajaAbierta}
-                    onChange={(e) => setDesdeCaja(e.target.checked)}
-                  />
-                  <span>
-                    <span className="font-medium">El dinero sale de la caja de hoy</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {cajaAbierta
-                        ? "Se descuenta del efectivo esperado en el cierre. Desmárcalo si pagaste con plata que no estaba en la caja."
-                        : "La caja de hoy no está abierta, así que este pago no se descuenta de ella."}
-                    </span>
-                  </span>
-                </label>
+                <ElegirOrigenEfectivo
+                  valor={!cajaAbierta && origen === "caja" ? "afuera" : origen}
+                  onValor={setOrigen}
+                  conCaja={cajaAbierta}
+                />
               ) : (
                 <Campo id="referencia" etiqueta="Referencia de la transferencia (opcional)">
                   <Input id="referencia" value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={100} />

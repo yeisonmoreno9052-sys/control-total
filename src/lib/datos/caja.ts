@@ -14,6 +14,7 @@ import { datosDe } from "./alcance";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { exigirNegocioPermitido, registrarAuditoria, type Resultado, type Tx } from "./inventario";
+import { cajitaDeCaja } from "./cajita";
 import { pacDeCaja } from "./pac";
 
 export type CajaVista = {
@@ -106,6 +107,9 @@ export type ResumenCaja = {
   pacEntra: number;
   pacSale: number;
   pacComisiones: number;
+  /** Cajita aparte: lo que salió del cajón para guardarlo y lo que se sacó de ella para meterlo al cajón. */
+  cajitaGuardado: number;
+  cajitaSacado: number;
   esperado: number;
 };
 
@@ -117,7 +121,7 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
   });
   if (!caja) return null;
 
-  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac] = await Promise.all([
+  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac, cajita] = await Promise.all([
     db.pagoVenta.groupBy({
       by: ["medio"],
       where: { empresaId: ctx.empresaId, venta: { cajaId } },
@@ -149,6 +153,7 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
       _sum: { valor: true },
     }),
     pacDeCaja(db, ctx, cajaId),
+    cajitaDeCaja(db, ctx, cajaId),
   ]);
   const porMedio = (medio: string) => pagos.find((p) => p.medio === medio)?._sum.valor ?? 0;
   const ventasEfectivo = porMedio("EFECTIVO");
@@ -179,6 +184,8 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     pacEntra: pac.entra,
     pacSale: pac.sale,
     pacComisiones: pac.comisiones,
+    cajitaGuardado: cajita.guardado,
+    cajitaSacado: cajita.sacado,
     esperado:
       caja.base +
       ventasEfectivo +
@@ -189,7 +196,9 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
       ingresosEfectivo -
       egresosEfectivo +
       pac.entra -
-      pac.sale,
+      pac.sale -
+      cajita.guardado +
+      cajita.sacado,
   };
 }
 

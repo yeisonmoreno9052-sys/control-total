@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, PiggyBank, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { SinPermiso } from "@/components/layout/sin-permiso";
@@ -44,6 +44,11 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
             <Button asChild variant="outline">
               <Link href="/ventas/caja">
                 <Wallet /> Cierres de caja
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/ventas/cajita">
+                <PiggyBank /> Cajita
               </Link>
             </Button>
             <Button asChild variant="outline">
@@ -140,7 +145,13 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {formatearDia(m.fecha)} ·{" "}
-                      {m.medio === "EFECTIVO" ? (m.desdeCaja ? "Efectivo de la caja" : "Efectivo") : "Transferencia"} ·{" "}
+                      {m.medio === "EFECTIVO"
+                        ? m.desdeCajita
+                          ? "Efectivo de la cajita"
+                          : m.desdeCaja
+                            ? "Efectivo de la caja"
+                            : "Efectivo"
+                        : "Transferencia"} ·{" "}
                       {m.usuario}
                     </p>
                     {m.nota && <p className="text-sm">{m.nota}</p>}

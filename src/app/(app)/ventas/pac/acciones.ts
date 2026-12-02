@@ -21,6 +21,7 @@ const esquema = z.object({
   tipo: z.enum(["RECARGA", "RETIRO"]),
   medio: z.enum(["EFECTIVO", "TRANSFERENCIA"]).default("EFECTIVO"),
   nota: z.string().max(200).optional().default(""),
+  desdeCajita: z.boolean().default(false),
 });
 
 export async function registrarPacAccion(_: EstadoPac, formulario: FormData): Promise<EstadoPac> {
@@ -29,6 +30,7 @@ export async function registrarPacAccion(_: EstadoPac, formulario: FormData): Pr
     tipo: formulario.get("tipo"),
     medio: formulario.get("medio") || undefined,
     nota: String(formulario.get("nota") ?? "").slice(0, 200),
+    desdeCajita: formulario.get("desdeCajita") === "1",
   });
   if (!datos.success) return { error: "Elige si es recarga o retiro." };
   const valor = leerPesos(String(formulario.get("valor") ?? ""));

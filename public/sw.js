@@ -70,3 +70,41 @@ self.addEventListener("fetch", (evento) => {
     );
   }
 });
+
+// ─── Avisos de venta (ver src/lib/datos/avisos-venta.ts) ─────────────────────────
+self.addEventListener("push", (evento) => {
+  let aviso = { titulo: "Control Total", cuerpo: "", url: "/ventas/historial" };
+  try {
+    aviso = { ...aviso, ...evento.data.json() };
+  } catch {
+    // Aviso sin datos: se muestra el título solo.
+  }
+  evento.waitUntil(
+    self.registration.showNotification(aviso.titulo, {
+      body: aviso.cuerpo,
+      icon: "/iconos/v2/icono-192.png",
+      badge: "/iconos/v2/icono-192.png",
+      tag: aviso.etiqueta,
+      data: { url: aviso.url },
+      vibrate: [200, 100, 200],
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const url = new URL(evento.notification.data?.url || "/ventas/historial", self.location.origin).href;
+  evento.waitUntil(
+    (async () => {
+      const abiertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of abiertas) {
+        if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+          await c.focus();
+          if ("navigate" in c) await c.navigate(url).catch(() => undefined);
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});

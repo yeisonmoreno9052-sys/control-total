@@ -67,6 +67,8 @@ async function Cierre({ params, searchParams }: PageProps<"/cierre/[id]">) {
         {!!r.egresosEfectivo && <Fila nombre="Egresos" valor={-r.egresosEfectivo} />}
         {!!r.pacEntra && <Fila nombre="PAC: entró (recargas)" valor={r.pacEntra} />}
         {!!r.pacSale && <Fila nombre="PAC: salió (retiros)" valor={-r.pacSale} />}
+        {!!r.cajitaGuardado && <Fila nombre="Guardado en la cajita" valor={-r.cajitaGuardado} />}
+        {!!r.cajitaSacado && <Fila nombre="Sacado de la cajita al cajón" valor={r.cajitaSacado} />}
         <div className="mt-1 flex justify-between font-bold tabular-nums">
           <span>Efectivo esperado</span>
           <span>{formatearPesos(esperado)}</span>

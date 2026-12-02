@@ -9,6 +9,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { CampoPesos } from "@/components/ventas/campo-pesos";
 import { cn } from "@/lib/utils";
+import { ElegirOrigenEfectivo, type OrigenEfectivo } from "@/components/caja/origen-efectivo";
 import { registrarMovimientoAccion, type EstadoAccion } from "../acciones";
 
 type Opcion = { valor: string; nombre: string };
@@ -27,6 +28,7 @@ export function FormularioMovimiento({
   const [valor, setValor] = useState<number | null>(null);
   const [medio, setMedio] = useState<"EFECTIVO" | "TRANSFERENCIA">("EFECTIVO");
   const [fecha, setFecha] = useState(hoy);
+  const [origen, setOrigen] = useState<OrigenEfectivo>("caja");
   const e = estado.campos ?? {};
   const tocaCaja = medio === "EFECTIVO" && fecha === hoy;
   const egreso = tipo === "EGRESO";
@@ -90,7 +92,15 @@ export function FormularioMovimiento({
           </div>
         </div>
       </div>
-      {tocaCaja && (
+      {egreso && medio === "EFECTIVO" && (
+        <ElegirOrigenEfectivo
+          name="origen"
+          valor={tocaCaja || origen !== "caja" ? origen : "afuera"}
+          onValor={setOrigen}
+          conCaja={tocaCaja}
+        />
+      )}
+      {tocaCaja && !egreso && (
         <label className="flex items-start gap-3 rounded-lg border p-3">
           <input type="checkbox" name="desdeCaja" defaultChecked className="mt-1 size-4" />
           <span>

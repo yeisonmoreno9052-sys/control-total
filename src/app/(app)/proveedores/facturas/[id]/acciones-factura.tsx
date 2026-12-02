@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CampoPesos } from "@/components/ventas/campo-pesos";
 import { formatearPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { ElegirOrigenEfectivo, type OrigenEfectivo } from "@/components/caja/origen-efectivo";
 import {
   abonoAccion,
   anularAbonoAccion,
@@ -36,7 +37,7 @@ export function RegistrarPago({ facturaId, saldo }: { facturaId: string; saldo: 
 function FormularioPago({ facturaId, saldo, onListo }: { facturaId: string; saldo: number; onListo: () => void }) {
   const [valor, setValor] = useState<number | null>(saldo);
   const [medio, setMedio] = useState<"EFECTIVO" | "TRANSFERENCIA">("TRANSFERENCIA");
-  const [desdeCaja, setDesdeCaja] = useState(true);
+  const [origen, setOrigen] = useState<OrigenEfectivo>("caja");
   const [referencia, setReferencia] = useState("");
   const [error, setError] = useState<string>();
   const [enviando, setEnviando] = useState(false);
@@ -46,7 +47,7 @@ function FormularioPago({ facturaId, saldo, onListo }: { facturaId: string; sald
     if (!valor) return setError("Escribe el valor del pago.");
     setEnviando(true);
     try {
-      const r = await abonoAccion({ facturaId, valor, medio, desdeCaja: medio === "EFECTIVO" && desdeCaja, referencia });
+      const r = await abonoAccion({ facturaId, valor, medio, desdeCaja: medio === "EFECTIVO" && origen === "caja", desdeCajita: medio === "EFECTIVO" && origen === "cajita", referencia });
       if (r.ok) onListo();
       else setError(r.error);
     } catch {
@@ -92,18 +93,7 @@ function FormularioPago({ facturaId, saldo, onListo }: { facturaId: string; sald
         ))}
       </div>
       {medio === "EFECTIVO" ? (
-        <label className="flex items-start gap-3 rounded-lg border p-3">
-          <input
-            type="checkbox"
-            className="mt-1 size-5 accent-primary"
-            checked={desdeCaja}
-            onChange={(e) => setDesdeCaja(e.target.checked)}
-          />
-          <span>
-            <span className="font-medium">El dinero sale de la caja de hoy</span>
-            <span className="block text-sm text-muted-foreground">Se descuenta del efectivo esperado en el cierre.</span>
-          </span>
-        </label>
+        <ElegirOrigenEfectivo valor={origen} onValor={setOrigen} />
       ) : (
         <Campo id="referencia" etiqueta="Referencia (opcional)">
           <Input id="referencia" value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={100} />

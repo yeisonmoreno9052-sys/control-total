@@ -53,7 +53,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "negocios", "usuarios", "usuarioNegocios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja", "accionesEmy",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
     ],
   },
   Negocio: {
@@ -63,7 +63,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "empresa", "usuarios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
     ],
   },
   Usuario: {
@@ -74,6 +74,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "ventas", "ventasAnuladas", "devoluciones", "cajasAbiertas", "cajasCerradas",
       "facturasCompra", "facturasAnuladas", "abonosFactura", "abonosAnulados", "adjuntosFactura", "movimientosCaja", "movimientosCajaAnulados",
       "accionesEmy", "lecturasFactura", "abonosCredito", "abonosCreditoAnulados", "turnosCaja", "operacionesPac", "operacionesPacAnuladas",
+      "movimientosCajita", "movimientosCajitaAnulados", "suscripcionesAviso",
     ],
   },
   UsuarioNegocio: {
@@ -123,7 +124,7 @@ const MODELOS: Record<string, ReglaModelo> = {
   Caja: {
     filtro: deNegocios,
     alCrear: null,
-    relaciones: ["empresa", "negocio", "abiertaPor", "cerradaPor", "ventas", "anulaciones", "devoluciones", "abonosFactura", "abonosCredito", "movimientos", "turnos", "operacionesPac"],
+    relaciones: ["empresa", "negocio", "abiertaPor", "cerradaPor", "ventas", "anulaciones", "devoluciones", "abonosFactura", "abonosCredito", "movimientos", "turnos", "operacionesPac", "movimientosCajita"],
     porNegocio: true,
     soloLectura: true,
   },
@@ -223,6 +224,21 @@ const MODELOS: Record<string, ReglaModelo> = {
     relaciones: ["empresa", "negocio", "caja", "usuario", "anuladoPor"],
     porNegocio: true,
     soloLectura: true,
+  },
+  // La cajita aparte: solo se escribe desde cajita.ts, dentro de una transacción.
+  MovimientoCajita: {
+    filtro: deNegocios,
+    alCrear: null,
+    relaciones: ["empresa", "negocio", "caja", "usuario", "anuladoPor"],
+    porNegocio: true,
+    soloLectura: true,
+  },
+  // Cada quien maneja solo sus propios avisos.
+  SuscripcionAviso: {
+    filtro: (ctx) => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId }),
+    alCrear: (ctx) => ({ empresaId: ctx.empresaId, usuarioId: ctx.usuarioId }),
+    relaciones: ["usuario"],
+    borrable: true,
   },
   MovimientoCaja: {
     filtro: deNegocios,

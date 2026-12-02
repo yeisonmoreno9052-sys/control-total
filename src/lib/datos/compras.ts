@@ -6,6 +6,7 @@
 //   3. sube el stock con movimientos de tipo COMPRA,
 //   4. si es de contado, queda pagada (y si fue en efectivo desde la caja, sale de ella).
 // Solo administrador y socio usan este módulo; el cajero no entra.
+import { ErrorCajita, exigirPagoDesdeCajita } from "./cajita";
 import { paraBuscar } from "@/lib/texto";
 import { z } from "zod";
 import type { MedioPago } from "@/generated/prisma/enums";
@@ -239,7 +240,7 @@ export type LineaFactura = {
 };
 
 export type PagoFactura =
-  | { tipo: "contado"; medio: MedioPago; desdeCaja: boolean; referencia?: string | null }
+  | { tipo: "contado"; medio: MedioPago; desdeCaja: boolean; desdeCajita?: boolean; referencia?: string | null }
   | { tipo: "credito" };
 
 export type EntradaFactura = {
@@ -287,6 +288,30 @@ async function recalcularPagado(tx: Tx, facturaId: string) {
 }
 
 /** Caja de hoy para un pago en efectivo que sale de ella. */
+/**
+ * De dónde sale un pago en efectivo: la caja de hoy (devuelve su id), la cajita aparte
+ * (revisa que alcance) o ninguna de las dos (plata de afuera).
+ */
+async function origenDelPago(
+  tx: Tx,
+  ctx: Contexto,
+  negocioId: string,
+  pago: { medio: MedioPago; desdeCaja: boolean; desdeCajita?: boolean },
+  valor: number,
+) {
+  if (pago.desdeCajita) {
+    if (pago.medio !== "EFECTIVO") throw new ErrorCompra("De la cajita solo se paga en efectivo.");
+    try {
+      await exigirPagoDesdeCajita(tx, ctx, negocioId, valor);
+    } catch (error) {
+      if (error instanceof ErrorCajita) throw new ErrorCompra(error.message);
+      throw error;
+    }
+    return { cajaId: null, desdeCajita: true };
+  }
+  return { cajaId: await cajaParaPago(tx, ctx, negocioId, pago.medio, pago.desdeCaja), desdeCajita: false };
+}
+
 async function cajaParaPago(tx: Tx, ctx: Contexto, negocioId: string, medio: MedioPago, desdeCaja: boolean) {
   if (medio !== "EFECTIVO" || !desdeCaja) return null;
   const caja = await cajaAbiertaDeHoy(tx, ctx, negocioId);
@@ -458,7 +483,7 @@ export async function guardarFactura(
   }
 
   if (entrada.pago.tipo === "contado" && total > 0) {
-    const cajaId = await cajaParaPago(tx, ctx, negocioId, entrada.pago.medio, entrada.pago.desdeCaja);
+    const origen = await origenDelPago(tx, ctx, negocioId, entrada.pago, total);
     await tx.abonoFactura.create({
       data: {
         empresaId: ctx.empresaId,
@@ -469,7 +494,7 @@ export async function guardarFactura(
         medio: entrada.pago.medio,
         referencia: entrada.pago.referencia?.trim().slice(0, 100) || null,
         nota: "Pago de contado",
-        cajaId,
+        ...origen,
       },
     });
   }
@@ -611,7 +636,14 @@ async function bloquearFactura(tx: Tx, ctx: Contexto, facturaId: string) {
 export async function registrarAbono(
   ctx: Contexto,
   facturaId: string,
-  entrada: { valor: number; medio: MedioPago; desdeCaja: boolean; referencia?: string | null; nota?: string | null },
+  entrada: {
+    valor: number;
+    medio: MedioPago;
+    desdeCaja: boolean;
+    desdeCajita?: boolean;
+    referencia?: string | null;
+    nota?: string | null;
+  },
 ): Promise<Resultado> {
   exigir(ctx);
   if (!Number.isInteger(entrada.valor) || entrada.valor <= 0) {
@@ -624,7 +656,7 @@ export async function registrarAbono(
       const saldo = f.total - f.pagado;
       if (saldo <= 0) throw new ErrorCompra("Esta factura ya está pagada.");
       if (entrada.valor > saldo) throw new ErrorCompra(`El abono es mayor que el saldo. Solo se deben ${saldoTexto(saldo)}.`);
-      const cajaId = await cajaParaPago(tx, ctx, f.negocioId, entrada.medio, entrada.desdeCaja);
+      const origen = await origenDelPago(tx, ctx, f.negocioId, entrada, entrada.valor);
       const abono = await tx.abonoFactura.create({
         data: {
           empresaId: ctx.empresaId,
@@ -635,7 +667,7 @@ export async function registrarAbono(
           medio: entrada.medio,
           referencia: entrada.referencia?.trim().slice(0, 100) || null,
           nota: entrada.nota?.trim().slice(0, 300) || null,
-          cajaId,
+          ...origen,
         },
         select: { id: true },
       });

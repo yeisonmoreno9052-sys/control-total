@@ -9,6 +9,7 @@ import { obtenerDatosNegocio } from "@/lib/datos/negocios";
 import { buscarParaVenta, productosParaVenta } from "@/lib/datos/productos";
 import { anularVenta, obtenerVenta, registrarDevolucion, registrarVenta } from "@/lib/datos/ventas";
 import { subirVentaSinConexion } from "@/lib/datos/ventas-sin-conexion";
+import { avisarVenta } from "@/lib/datos/avisos-venta";
 import { entregarTurno } from "@/lib/datos/turnos";
 import { CATEGORIAS_CAJA, CATEGORIAS_GASTO, registrarMovimientoCaja } from "@/lib/datos/movimientos-caja";
 import type { CategoriaMovimientoCaja } from "@/generated/prisma/enums";
@@ -119,7 +120,10 @@ export async function subirVentaPendiente(entrada: z.infer<typeof esquemaPendien
   if (!datos.success) return { ok: false as const, error: "La venta guardada está dañada.", reintentar: false };
   const { negocioId, ...venta } = datos.data;
   const resultado = await subirVentaSinConexion(ctx, negocioId, venta);
-  if (resultado.ok && !resultado.yaExistia) revalidatePath("/ventas", "layout");
+  if (resultado.ok && !resultado.yaExistia) {
+    revalidatePath("/ventas", "layout");
+    avisarVenta(ctx, resultado.id);
+  }
   return resultado;
 }
 
@@ -132,7 +136,11 @@ export async function cobrar(entrada: EntradaCobro) {
     return { ok: false as const, error: "Cambiaste de negocio. Vuelve al negocio de esta venta para cobrarla." };
   }
   const resultado = await registrarVenta(ctx, negocioId, datos.data);
-  if (resultado.ok) revalidatePath("/ventas", "layout");
+  if (resultado.ok) {
+    revalidatePath("/ventas", "layout");
+    // Suena en el celular de la dueña (si activó los avisos). No hace esperar al cajero.
+    avisarVenta(ctx, resultado.id);
+  }
   return resultado;
 }
 

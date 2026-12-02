@@ -9,7 +9,7 @@ export const GRUPOS_HISTORIAL: Record<GrupoHistorial, { nombre: string; acciones
   ventas: { nombre: "Ventas", acciones: ["ANULACION_VENTA", "DEVOLUCION_VENTA", "VENTA_SIN_CONEXION", "ABONO_CREDITO", "ANULACION_ABONO_CREDITO"] },
   inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION"] },
   compras: { nombre: "Compras", acciones: ["REGISTRO_COMPRA", "ANULACION_COMPRA", "ANULACION_ABONO"] },
-  caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC"] },
+  caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC", "ANULACION_CAJITA"] },
   usuarios: {
     nombre: "Usuarios y contraseñas",
     acciones: [
@@ -175,6 +175,11 @@ export function describirAuditoria(
     case "ANULACION_OPERACION_PAC":
       return {
         frase: `anuló ${texto(d.tipo) === "RETIRO" ? "un retiro" : "una recarga"} del PAC por ${pesos(d.valor)}`,
+        detalle: motivo(d.motivo),
+      };
+    case "ANULACION_CAJITA":
+      return {
+        frase: `anuló ${texto(d.tipo) === "SACAR" ? "una salida" : "un guardado"} de la cajita por ${pesos(d.valor)}`,
         detalle: motivo(d.motivo),
       };
     case "CREACION_USUARIO":
