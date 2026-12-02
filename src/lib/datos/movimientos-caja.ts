@@ -4,6 +4,7 @@
 //   el cierre de caja lo suma o lo resta.
 // - No se borran: se anulan con motivo y queda en la auditoría.
 // - El retiro del dueño se ve en la caja pero no es un gasto del negocio (no baja la utilidad).
+import { ErrorCajita, exigirPagoDesdeCajita } from "./cajita";
 import type { CategoriaMovimientoCaja, MedioPago, TipoMovimientoCaja } from "@/generated/prisma/enums";
 import { diaEnBogota } from "@/lib/formato";
 import { exigirGestion, puedeAnotarGastos, puedeGestionar } from "@/lib/permisos";
@@ -41,6 +42,8 @@ export type EntradaMovimientoCaja = {
   nota?: string | null;
   /** Si es en efectivo y de hoy: entra o sale de la caja abierta. */
   desdeCaja: boolean;
+  /** Egreso en efectivo pagado con la plata de la cajita aparte (no toca la caja). */
+  desdeCajita?: boolean;
 };
 
 class ErrorMovimiento extends Error {}
@@ -72,11 +75,17 @@ export async function registrarMovimientoCaja(
   if (entrada.fecha > hoy)
     return { ok: false, error: "La fecha no puede ser futura.", campos: { fecha: "Es una fecha futura." } };
 
+  const desdeCajita = !!entrada.desdeCajita;
+  if (desdeCajita && (categoria.tipo !== "EGRESO" || entrada.medio !== "EFECTIVO")) {
+    return { ok: false, error: "De la cajita solo se pagan egresos en efectivo." };
+  }
+
   try {
     return await prisma.$transaction(async (tx) => {
+      if (desdeCajita) await exigirPagoDesdeCajita(tx, ctx, negocioId, entrada.valor);
       let cajaId: string | null = null;
       // Solo lo de hoy puede tocar la caja: la de otro día ya se contó.
-      if (entrada.medio === "EFECTIVO" && entrada.desdeCaja && entrada.fecha === hoy) {
+      if (!desdeCajita && entrada.medio === "EFECTIVO" && entrada.desdeCaja && entrada.fecha === hoy) {
         const caja = await cajaAbiertaDeHoy(tx, ctx, negocioId);
         if (!caja) {
           throw new ErrorMovimiento(
@@ -97,6 +106,7 @@ export async function registrarMovimientoCaja(
           pagadoA: entrada.pagadoA?.trim().slice(0, 80) || null,
           nota: entrada.nota?.trim().slice(0, 300) || null,
           cajaId,
+          desdeCajita,
           usuarioId: ctx.usuarioId,
         },
         select: { id: true },
@@ -104,7 +114,7 @@ export async function registrarMovimientoCaja(
       return { ok: true as const, id: m.id };
     });
   } catch (error) {
-    if (error instanceof ErrorMovimiento) return { ok: false, error: error.message };
+    if (error instanceof ErrorMovimiento || error instanceof ErrorCajita) return { ok: false, error: error.message };
     throw error;
   }
 }
@@ -158,6 +168,7 @@ export type MovimientoCajaVista = {
   pagadoA: string | null;
   nota: string | null;
   desdeCaja: boolean;
+  desdeCajita: boolean;
   usuario: string;
   anulado: boolean;
   motivoAnulacion: string | null;
@@ -185,6 +196,7 @@ export async function listarMovimientosCaja(
       id: true,
       negocioId: true,
       tipo: true,
+      desdeCajita: true,
       categoria: true,
       fecha: true,
       valor: true,

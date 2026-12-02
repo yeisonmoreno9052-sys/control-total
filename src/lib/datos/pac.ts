@@ -6,7 +6,12 @@
 // Efecto en el cajón (la plata se guarda en el mismo cajón del negocio):
 //   Recarga pagada en efectivo   → entra  valor + comisión
 //   Recarga pagada por transfer. → no toca el cajón
-//   Retiro                       → sale   valor − comisión (se le entrega al cliente)
+//   Retiro                       → sale   valor (se le entrega completo al cliente: $ 200.000 cerrados)
+//     y la comisión va aparte: si la paga en efectivo entra al cajón; si la mandó en la
+//     transferencia (le transfiere $ 202.000), no toca el cajón. En retiros, "medio" dice
+//     cómo pagó la comisión. (Los retiros viejos, con medio EFECTIVO, dan lo mismo que antes:
+//     sale valor − comisión.)
+//   Retiro "desde la cajita"     → el valor sale de la cajita aparte, no del cajón.
 //
 // Si toca el cajón, la caja de hoy tiene que estar abierta: el cierre la suma
 // o la resta en un renglón aparte ("PAC"). No se borran: se anulan con motivo.
@@ -17,6 +22,7 @@ import { datosDe } from "./alcance";
 import { cajaAbiertaDeHoy } from "./caja";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
+import { ErrorCajita, exigirPagoDesdeCajita } from "./cajita";
 import { exigirNegocioPermitido, registrarAuditoria, type Resultado, type Tx } from "./inventario";
 
 export const NOMBRE_OPERACION_PAC: Record<TipoOperacionPac, string> = {
@@ -30,9 +36,23 @@ export const COMISIONES_RAPIDAS = [1000, 2000, 3000];
 const MAXIMO = 50_000_000;
 
 /** Cuánto entra (positivo) o sale (negativo) del cajón con esta operación. */
-export function efectoEnCajon(op: { tipo: TipoOperacionPac; medio: MedioPago; valor: number; comision: number }) {
-  if (op.tipo === "RETIRO") return -(op.valor - op.comision);
+export function efectoEnCajon(op: {
+  tipo: TipoOperacionPac;
+  medio: MedioPago;
+  valor: number;
+  comision: number;
+  desdeCajita?: boolean;
+}) {
+  if (op.tipo === "RETIRO") return (op.desdeCajita ? 0 : -op.valor) + (op.medio === "EFECTIVO" ? op.comision : 0);
   return op.medio === "EFECTIVO" ? op.valor + op.comision : 0;
+}
+
+/** "Efectivo", "Transferencia" o, en retiros, cómo pagó la comisión y de dónde salió la plata. */
+export function textoMedioPac(o: { tipo: TipoOperacionPac; medio: MedioPago; desdeCajita?: boolean }) {
+  if (o.tipo === "RETIRO") {
+    return `${o.desdeCajita ? "Salió de la cajita" : "Salió del cajón"} · comisión ${o.medio === "EFECTIVO" ? "en efectivo" : "por transferencia"}`;
+  }
+  return o.medio === "EFECTIVO" ? "Efectivo" : "Transferencia";
 }
 
 class ErrorPac extends Error {}
@@ -47,9 +67,11 @@ export type EntradaOperacionPac = {
   tipo: TipoOperacionPac;
   valor: number;
   comision: number;
-  /** Solo para recargas: cómo pagó el cliente. */
+  /** Recargas: cómo pagó el cliente. Retiros: cómo pagó la comisión. */
   medio?: MedioPago;
   nota?: string | null;
+  /** Solo retiros: el efectivo que se le entrega al cliente sale de la cajita aparte. */
+  desdeCajita?: boolean;
 };
 
 export async function registrarOperacionPac(
@@ -62,7 +84,8 @@ export async function registrarOperacionPac(
   if (entrada.tipo !== "RECARGA" && entrada.tipo !== "RETIRO") {
     return { ok: false, error: "Elige si es recarga o retiro.", campos: { tipo: "Elige una." } };
   }
-  const medio: MedioPago = entrada.tipo === "RETIRO" ? "EFECTIVO" : (entrada.medio ?? "EFECTIVO");
+  const medio: MedioPago = entrada.medio ?? "EFECTIVO";
+  const desdeCajita = entrada.tipo === "RETIRO" && !!entrada.desdeCajita;
   if (medio !== "EFECTIVO" && medio !== "TRANSFERENCIA") {
     return { ok: false, error: "Elige cómo pagó el cliente.", campos: { medio: "Elige una." } };
   }
@@ -77,9 +100,10 @@ export async function registrarOperacionPac(
     return { ok: false, error: "La comisión debe ser menor que el valor.", campos: { comision: "Es mayor que el valor." } };
   }
 
-  const efecto = efectoEnCajon({ tipo: entrada.tipo, medio, valor: entrada.valor, comision: entrada.comision });
+  const efecto = efectoEnCajon({ tipo: entrada.tipo, medio, valor: entrada.valor, comision: entrada.comision, desdeCajita });
   try {
     return await prisma.$transaction(async (tx) => {
+      if (desdeCajita) await exigirPagoDesdeCajita(tx, ctx, negocioId, entrada.valor);
       const caja = await cajaAbiertaDeHoy(tx, ctx, negocioId);
       if (!caja && efecto !== 0) {
         throw new ErrorPac("La caja de hoy no está abierta. Ábrela en Ventas para registrar plata del PAC.");
@@ -95,6 +119,7 @@ export async function registrarOperacionPac(
           nota: entrada.nota?.trim().slice(0, 200) || null,
           fecha: fechaDeHoy(),
           cajaId: caja?.id ?? null,
+          desdeCajita,
           usuarioId: ctx.usuarioId,
         },
         select: { id: true },
@@ -102,7 +127,7 @@ export async function registrarOperacionPac(
       return { ok: true as const, id: op.id };
     });
   } catch (error) {
-    if (error instanceof ErrorPac) return { ok: false, error: error.message };
+    if (error instanceof ErrorPac || error instanceof ErrorCajita) return { ok: false, error: error.message };
     throw error;
   }
 }
@@ -155,6 +180,7 @@ export type OperacionPacVista = {
   valor: number;
   comision: number;
   medio: MedioPago;
+  desdeCajita: boolean;
   nota: string | null;
   fecha: Date;
   creadoEn: Date;
@@ -175,7 +201,9 @@ export type TotalesPac = {
   efectivoNeto: number;
 };
 
-export function totalesPac(ops: Pick<OperacionPacVista, "tipo" | "valor" | "comision" | "medio" | "anulado">[]): TotalesPac {
+export function totalesPac(
+  ops: Pick<OperacionPacVista, "tipo" | "valor" | "comision" | "medio" | "anulado" | "desdeCajita">[],
+): TotalesPac {
   const t: TotalesPac = { operaciones: 0, movido: 0, comisiones: 0, recargas: 0, retiros: 0, efectivoNeto: 0 };
   for (const o of ops) {
     if (o.anulado) continue;
@@ -210,7 +238,7 @@ export async function listarOperacionesPac(
     orderBy: { creadoEn: "desc" },
     take: 3000,
     select: {
-      id: true, tipo: true, valor: true, comision: true, medio: true, nota: true, fecha: true, creadoEn: true,
+      id: true, tipo: true, valor: true, comision: true, medio: true, desdeCajita: true, nota: true, fecha: true, creadoEn: true,
       usuarioId: true, anulado: true, motivoAnulacion: true, cajaId: true,
     },
   });
@@ -239,7 +267,7 @@ export async function listarOperacionesPac(
 export async function pacDeCaja(db: Tx, ctx: Contexto, cajaId: string) {
   const ops = await db.operacionPac.findMany({
     where: { empresaId: ctx.empresaId, cajaId, anulado: false },
-    select: { tipo: true, medio: true, valor: true, comision: true },
+    select: { tipo: true, medio: true, valor: true, comision: true, desdeCajita: true },
   });
   let entra = 0;
   let sale = 0;

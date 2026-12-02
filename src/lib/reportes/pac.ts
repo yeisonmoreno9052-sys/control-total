@@ -1,6 +1,6 @@
 // Reporte del PAC (recargas y retiros) para Excel: resumen, por día y el detalle.
 import type { Reporte } from "./armar";
-import { NOMBRE_OPERACION_PAC, totalesPac, type OperacionPacVista } from "@/lib/datos/pac";
+import { NOMBRE_OPERACION_PAC, textoMedioPac, totalesPac, type OperacionPacVista } from "@/lib/datos/pac";
 import { formatearFecha, formatearHora } from "@/lib/formato";
 
 export function reportePac(operaciones: OperacionPacVista[], negocio: string, periodo: string): Omit<Reporte, "vista"> {
@@ -57,7 +57,7 @@ export function reportePac(operaciones: OperacionPacVista[], negocio: string, pe
           NOMBRE_OPERACION_PAC[o.tipo],
           o.valor,
           o.comision,
-          o.tipo === "RETIRO" ? "Se entregó efectivo" : o.medio === "EFECTIVO" ? "Efectivo" : "Transferencia",
+          textoMedioPac(o),
           o.usuario,
           o.nota ?? "",
           o.anulado ? `Anulada: ${o.motivoAnulacion ?? ""}` : "",

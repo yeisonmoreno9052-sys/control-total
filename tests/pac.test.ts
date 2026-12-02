@@ -32,7 +32,7 @@ async function caja(negocioId: string, base = 100000) {
 }
 
 describe("efecto en el cajón", () => {
-  it("recarga en efectivo entra valor + comisión; por transferencia no toca; retiro saca valor − comisión", () => {
+  it("recarga en efectivo entra valor + comisión; por transferencia no toca; retiro con la comisión en efectivo saca valor − comisión", () => {
     expect(efectoEnCajon({ tipo: "RECARGA", medio: "EFECTIVO", valor: 150000, comision: 2000 })).toBe(152000);
     expect(efectoEnCajon({ tipo: "RECARGA", medio: "TRANSFERENCIA", valor: 150000, comision: 2000 })).toBe(0);
     expect(efectoEnCajon({ tipo: "RETIRO", medio: "EFECTIVO", valor: 100000, comision: 2000 })).toBe(-98000);
@@ -63,15 +63,15 @@ describe("operaciones del PAC", () => {
     const ok = async (r: Promise<{ ok: boolean }>) => expect((await r).ok).toBe(true);
     await ok(registrarOperacionPac(e.ctx.cajero, e.motos.id, { tipo: "RECARGA", valor: 150000, comision: 2000 }));
     await ok(registrarOperacionPac(e.ctx.cajero, e.motos.id, { tipo: "RECARGA", valor: 50000, comision: 1000, medio: "TRANSFERENCIA" }));
-    // Un retiro siempre es en efectivo, aunque digan otra cosa.
+    // Retiro: se entrega el valor completo; la comisión vino en la transferencia (no toca el cajón).
     await ok(registrarOperacionPac(e.ctx.cajero, e.motos.id, { tipo: "RETIRO", valor: 100000, comision: 2000, medio: "TRANSFERENCIA" }));
 
     const r = await verResumenDeCaja(e.ctx.admin, cajaId);
     expect(r?.pacOperaciones).toBe(3);
     expect(r?.pacEntra).toBe(152000);
-    expect(r?.pacSale).toBe(98000);
+    expect(r?.pacSale).toBe(100000);
     expect(r?.pacComisiones).toBe(5000);
-    expect(r?.esperado).toBe(100000 + 152000 - 98000);
+    expect(r?.esperado).toBe(100000 + 152000 - 100000);
     expect(r?.ventas).toBe(0);
 
     const ventas = await resumenVentas(e.ctx.admin, [e.motos.id], hoy(), hoy());
@@ -79,9 +79,9 @@ describe("operaciones del PAC", () => {
     expect(ventas.utilidadBruta).toBe(0);
 
     const lista = await listarOperacionesPac(e.ctx.admin, e.motos.id, hoy(), hoy());
-    expect(totalesPac(lista)).toMatchObject({ operaciones: 3, movido: 300000, comisiones: 5000, efectivoNeto: 54000 });
+    expect(totalesPac(lista)).toMatchObject({ operaciones: 3, movido: 300000, comisiones: 5000, efectivoNeto: 52000 });
 
-    const cierre = await cerrarCaja(e.ctx.admin, cajaId, 154000, null);
+    const cierre = await cerrarCaja(e.ctx.admin, cajaId, 152000, null);
     expect(cierre.ok && cierre.diferencia).toBe(0);
   });
 

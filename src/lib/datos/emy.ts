@@ -730,6 +730,7 @@ export async function borrarDatosDePrueba(tx: Tx, empresaId: string) {
   await tx.facturaCompra.deleteMany({ where: w });
   await tx.movimientoCaja.deleteMany({ where: w });
   await tx.operacionPac.deleteMany({ where: w });
+  await tx.movimientoCajita.deleteMany({ where: w });
   await tx.turnoCaja.deleteMany({ where: w });
   await tx.caja.deleteMany({ where: w });
   await tx.movimientoInventario.deleteMany({ where: w });

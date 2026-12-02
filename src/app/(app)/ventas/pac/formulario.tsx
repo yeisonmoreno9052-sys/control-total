@@ -18,11 +18,18 @@ const opcion = (activa: boolean) =>
     activa ? "border-primary bg-accent text-accent-foreground" : "bg-card hover:bg-muted",
   );
 
-/** Anotar una recarga o un retiro del PAC: tipo, valor, comisión y (en recargas) cómo pagó el cliente. */
-export function FormularioPac() {
+/**
+ * Anotar una recarga o un retiro del PAC: tipo, valor y comisión.
+ * Recarga: cómo pagó el cliente. Retiro: se entrega el valor completo y se pregunta cómo pagó
+ * la comisión (en la transferencia o en efectivo) y, al administrador, si la plata salió de la cajita.
+ */
+export function FormularioPac({ puedeUsarCajita = false }: { puedeUsarCajita?: boolean }) {
   const [estado, accion, guardando] = useActionState<EstadoPac, FormData>(registrarPacAccion, {});
   const [tipo, setTipo] = useState<"RECARGA" | "RETIRO">("RECARGA");
   const [medio, setMedio] = useState<"EFECTIVO" | "TRANSFERENCIA">("EFECTIVO");
+  // Retiro: cómo pagó la comisión (casi siempre viene en la misma transferencia: $ 202.000).
+  const [medioComision, setMedioComision] = useState<"EFECTIVO" | "TRANSFERENCIA">("TRANSFERENCIA");
+  const [desdeCajita, setDesdeCajita] = useState(false);
   const [valor, setValor] = useState<number | null>(null);
   const [comision, setComision] = useState<number | null>(null);
   const [otra, setOtra] = useState(false);
@@ -44,9 +51,17 @@ export function FormularioPac() {
   if (valor) {
     resumen =
       tipo === "RETIRO" ? (
-        <>
-          Entréguele al cliente <b>{formatearPesos(Math.max(valor - c, 0))}</b> en efectivo.
-        </>
+        medioComision === "TRANSFERENCIA" ? (
+          <>
+            El cliente le transfiere <b>{formatearPesos(valor + c)}</b>. Entréguele <b>{formatearPesos(valor)}</b> en efectivo
+            {desdeCajita ? " (de la cajita)" : ""}.
+          </>
+        ) : (
+          <>
+            El cliente le transfiere <b>{formatearPesos(valor)}</b> y le paga la comisión de <b>{formatearPesos(c)}</b> en
+            efectivo. Entréguele <b>{formatearPesos(valor)}</b>{desdeCajita ? " (de la cajita)" : ""}.
+          </>
+        )
       ) : medio === "EFECTIVO" ? (
         <>
           El cliente le entrega <b>{formatearPesos(valor + c)}</b> en efectivo.
@@ -61,7 +76,8 @@ export function FormularioPac() {
   return (
     <form action={accion} className="space-y-5 rounded-2xl border bg-card p-5 shadow-suave sm:p-6">
       <input type="hidden" name="tipo" value={tipo} />
-      <input type="hidden" name="medio" value={tipo === "RETIRO" ? "EFECTIVO" : medio} />
+      <input type="hidden" name="medio" value={tipo === "RETIRO" ? medioComision : medio} />
+      <input type="hidden" name="desdeCajita" value={tipo === "RETIRO" && desdeCajita ? "1" : "0"} />
       <input type="hidden" name="valor" value={valor ?? ""} />
       <input type="hidden" name="comision" value={comision ?? ""} />
 
@@ -143,6 +159,44 @@ export function FormularioPac() {
               className={opcion(medio === "TRANSFERENCIA")}
             >
               Transferencia
+            </button>
+          </div>
+        </fieldset>
+      )}
+
+      {tipo === "RETIRO" && (
+        <fieldset>
+          <legend className="mb-2 font-semibold">La comisión la pagó</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={medioComision === "TRANSFERENCIA"}
+              onClick={() => setMedioComision("TRANSFERENCIA")}
+              className={opcion(medioComision === "TRANSFERENCIA")}
+            >
+              En la transferencia
+            </button>
+            <button
+              type="button"
+              aria-pressed={medioComision === "EFECTIVO"}
+              onClick={() => setMedioComision("EFECTIVO")}
+              className={opcion(medioComision === "EFECTIVO")}
+            >
+              En efectivo
+            </button>
+          </div>
+        </fieldset>
+      )}
+
+      {tipo === "RETIRO" && puedeUsarCajita && (
+        <fieldset>
+          <legend className="mb-2 font-semibold">La plata que se entrega sale de</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={!desdeCajita} onClick={() => setDesdeCajita(false)} className={opcion(!desdeCajita)}>
+              La caja
+            </button>
+            <button type="button" aria-pressed={desdeCajita} onClick={() => setDesdeCajita(true)} className={opcion(desdeCajita)}>
+              La cajita
             </button>
           </div>
         </fieldset>

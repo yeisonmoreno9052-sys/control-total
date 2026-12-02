@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Printer, Wallet } from "lucide-react";
+import { PiggyBank, Printer, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { SelectorPeriodo } from "@/components/reportes/selector-periodo";
@@ -45,6 +45,15 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
       <EncabezadoPagina
         titulo={modoTurno ? "Cambio de turno" : "Cierre de caja"}
         volver={{ href: "/ventas", texto: "Volver a la caja" }}
+        acciones={
+          gestiona && (
+            <Button asChild variant="outline">
+              <Link href="/ventas/cajita">
+                <PiggyBank /> Cajita
+              </Link>
+            </Button>
+          )
+        }
         subtitulo={
           porCerrar ? `Caja del ${formatearDia(porCerrar.fecha)}, abierta a las ${formatearHora(porCerrar.abiertaEn)}` : undefined
         }
@@ -115,6 +124,8 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
                   </p>
                 </div>
               )}
+              {!!resumen.cajitaGuardado && <Fila nombre="Guardado en la cajita" valor={-resumen.cajitaGuardado} />}
+              {!!resumen.cajitaSacado && <Fila nombre="Sacado de la cajita al cajón" valor={resumen.cajitaSacado} />}
               <div className="flex justify-between border-t pt-2 text-base font-semibold">
                 <dt>Efectivo esperado</dt>
                 <dd className="tabular-nums">{formatearPesos(resumen.esperado)}</dd>

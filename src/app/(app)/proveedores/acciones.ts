@@ -175,6 +175,7 @@ const esquemaFactura = z.object({
       tipo: z.literal("contado"),
       medio,
       desdeCaja: z.boolean(),
+      desdeCajita: z.boolean().optional(),
       referencia: z.string().max(100).nullable().optional(),
     }),
     z.object({ tipo: z.literal("credito") }),
@@ -200,6 +201,7 @@ const esquemaAbono = z.object({
   valor: z.number().int(),
   medio,
   desdeCaja: z.boolean(),
+  desdeCajita: z.boolean().optional(),
   referencia: z.string().max(100).nullable().optional(),
   nota: z.string().max(300).nullable().optional(),
 });

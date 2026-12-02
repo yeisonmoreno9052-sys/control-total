@@ -98,6 +98,7 @@ model Empresa {
   avisosTalla        AvisoTalla[]
   vistasCatalogo     VistaCatalogo[]
   operacionesPac     OperacionPac[]
+  movimientosCajita  MovimientoCajita[]
 }
 
 /// Cada local dentro de la empresa (ej. "Repuestos de moto", "Ferretería").
@@ -174,6 +175,7 @@ model Negocio {
   movimientosCaja    MovimientoCaja[]
   lecturasFactura    LecturaFactura[]
   operacionesPac     OperacionPac[]
+  movimientosCajita  MovimientoCajita[]
 
   @@index([empresaId])
 }
@@ -202,29 +204,32 @@ model Usuario {
   creadoEn              DateTime  @default(now())
   actualizadoEn         DateTime  @updatedAt
 
-  empresa                 Empresa?               @relation(fields: [empresaId], references: [id])
-  negocios                UsuarioNegocio[]
-  movimientos             MovimientoInventario[]
-  auditorias              Auditoria[]
-  ventas                  Venta[]                @relation("VentaCajero")
-  ventasAnuladas          Venta[]                @relation("VentaAnulador")
-  devoluciones            Devolucion[]
-  cajasAbiertas           Caja[]                 @relation("CajaApertura")
-  cajasCerradas           Caja[]                 @relation("CajaCierre")
-  facturasCompra          FacturaCompra[]        @relation("FacturaRegistro")
-  facturasAnuladas        FacturaCompra[]        @relation("FacturaAnulador")
-  abonosFactura           AbonoFactura[]         @relation("AbonoRegistro")
-  abonosAnulados          AbonoFactura[]         @relation("AbonoAnulador")
-  abonosCredito           AbonoCredito[]         @relation("AbonoCreditoRegistro")
-  abonosCreditoAnulados   AbonoCredito[]         @relation("AbonoCreditoAnulador")
-  turnosCaja              TurnoCaja[]
-  movimientosCaja         MovimientoCaja[]       @relation("MovimientoCajaRegistro")
-  movimientosCajaAnulados MovimientoCaja[]       @relation("MovimientoCajaAnulador")
-  adjuntosFactura         AdjuntoFactura[]
-  accionesEmy             AccionEmy[]
-  lecturasFactura         LecturaFactura[]
-  operacionesPac          OperacionPac[]         @relation("OperacionPacRegistro")
-  operacionesPacAnuladas  OperacionPac[]         @relation("OperacionPacAnulador")
+  empresa                   Empresa?               @relation(fields: [empresaId], references: [id])
+  negocios                  UsuarioNegocio[]
+  movimientos               MovimientoInventario[]
+  auditorias                Auditoria[]
+  ventas                    Venta[]                @relation("VentaCajero")
+  ventasAnuladas            Venta[]                @relation("VentaAnulador")
+  devoluciones              Devolucion[]
+  cajasAbiertas             Caja[]                 @relation("CajaApertura")
+  cajasCerradas             Caja[]                 @relation("CajaCierre")
+  facturasCompra            FacturaCompra[]        @relation("FacturaRegistro")
+  facturasAnuladas          FacturaCompra[]        @relation("FacturaAnulador")
+  abonosFactura             AbonoFactura[]         @relation("AbonoRegistro")
+  abonosAnulados            AbonoFactura[]         @relation("AbonoAnulador")
+  abonosCredito             AbonoCredito[]         @relation("AbonoCreditoRegistro")
+  abonosCreditoAnulados     AbonoCredito[]         @relation("AbonoCreditoAnulador")
+  turnosCaja                TurnoCaja[]
+  movimientosCaja           MovimientoCaja[]       @relation("MovimientoCajaRegistro")
+  movimientosCajaAnulados   MovimientoCaja[]       @relation("MovimientoCajaAnulador")
+  adjuntosFactura           AdjuntoFactura[]
+  accionesEmy               AccionEmy[]
+  lecturasFactura           LecturaFactura[]
+  operacionesPac            OperacionPac[]         @relation("OperacionPacRegistro")
+  movimientosCajita         MovimientoCajita[]     @relation("MovimientoCajitaRegistro")
+  movimientosCajitaAnulados MovimientoCajita[]     @relation("MovimientoCajitaAnulador")
+  suscripcionesAviso        SuscripcionAviso[]
+  operacionesPacAnuladas    OperacionPac[]         @relation("OperacionPacAnulador")
 
   @@index([empresaId])
 }
@@ -515,18 +520,19 @@ model Caja {
   diferencia   Int?
   nota         String?
 
-  empresa        Empresa          @relation(fields: [empresaId], references: [id])
-  negocio        Negocio          @relation(fields: [negocioId], references: [id])
-  abiertaPor     Usuario          @relation("CajaApertura", fields: [abiertaPorId], references: [id])
-  cerradaPor     Usuario?         @relation("CajaCierre", fields: [cerradaPorId], references: [id])
-  ventas         Venta[]          @relation("VentaCaja")
-  anulaciones    Venta[]          @relation("VentaCajaAnulacion")
-  devoluciones   Devolucion[]
-  abonosFactura  AbonoFactura[]
-  abonosCredito  AbonoCredito[]
-  movimientos    MovimientoCaja[]
-  turnos         TurnoCaja[]
-  operacionesPac OperacionPac[]
+  empresa           Empresa            @relation(fields: [empresaId], references: [id])
+  negocio           Negocio            @relation(fields: [negocioId], references: [id])
+  abiertaPor        Usuario            @relation("CajaApertura", fields: [abiertaPorId], references: [id])
+  cerradaPor        Usuario?           @relation("CajaCierre", fields: [cerradaPorId], references: [id])
+  ventas            Venta[]            @relation("VentaCaja")
+  anulaciones       Venta[]            @relation("VentaCajaAnulacion")
+  devoluciones      Devolucion[]
+  abonosFactura     AbonoFactura[]
+  abonosCredito     AbonoCredito[]
+  movimientos       MovimientoCaja[]
+  turnos            TurnoCaja[]
+  operacionesPac    OperacionPac[]
+  movimientosCajita MovimientoCajita[]
 
   @@unique([negocioId, fecha])
   @@index([empresaId])
@@ -808,6 +814,8 @@ model AbonoFactura {
   referencia   String?
   nota         String?
   cajaId       String?
+  /// En efectivo, la plata salió de la cajita aparte y no del cajón de la caja.
+  desdeCajita  Boolean   @default(false)
   anulado      Boolean   @default(false)
   anuladoEn    DateTime?
   anuladoPorId String?
@@ -948,6 +956,8 @@ model MovimientoCaja {
   nota            String?
   /// Si fue en efectivo y salió (o entró) en la caja de ese día.
   cajaId          String?
+  /// Egreso en efectivo pagado con la plata de la cajita aparte, no del cajón.
+  desdeCajita     Boolean                 @default(false)
   usuarioId       String
   anulado         Boolean                 @default(false)
   anuladoEn       DateTime?
@@ -1045,6 +1055,8 @@ model OperacionPac {
   fecha           DateTime         @db.Date
   /// Caja abierta del día en que se hizo.
   cajaId          String?
+  /// Retiro pagado con la plata de la cajita aparte, no del cajón.
+  desdeCajita     Boolean          @default(false)
   usuarioId       String
   anulado         Boolean          @default(false)
   anuladoEn       DateTime?
@@ -1140,4 +1152,65 @@ model VistaCatalogo {
   @@unique([negocioId, clave, dia])
   @@index([empresaId])
   @@index([negocioId, dia])
+}
+
+enum TipoMovimientoCajita {
+  /// Plata que se guarda en la cajita (si la caja está abierta, sale del cajón).
+  GUARDAR
+  /// Plata que se saca de la cajita (para pagar algo, o para llevársela).
+  SACAR
+}
+
+/// La cajita aparte: el ahorro en efectivo que el dueño separa del cajón (los billetes grandes).
+/// Su saldo = lo guardado − lo sacado − lo pagado desde la cajita (egresos, abonos a facturas,
+/// retiros del PAC marcados "desde la cajita"). No se borra: se anula.
+model MovimientoCajita {
+  id              String               @id @default(cuid())
+  empresaId       String
+  negocioId       String
+  tipo            TipoMovimientoCajita
+  valor           Int
+  nota            String?
+  /// Si se guardó con la caja del día abierta: salió del cajón y cuenta en el cierre.
+  cajaId          String?
+  usuarioId       String
+  anulado         Boolean              @default(false)
+  anuladoEn       DateTime?
+  anuladoPorId    String?
+  motivoAnulacion String?
+  creadoEn        DateTime             @default(now())
+
+  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  caja       Caja?    @relation(fields: [cajaId], references: [id])
+  usuario    Usuario  @relation("MovimientoCajitaRegistro", fields: [usuarioId], references: [id])
+  anuladoPor Usuario? @relation("MovimientoCajitaAnulador", fields: [anuladoPorId], references: [id])
+
+  @@index([empresaId])
+  @@index([negocioId, creadoEn])
+  @@index([cajaId])
+}
+
+/// Celular o computador donde un usuario pidió avisos de venta (notificaciones web push).
+model SuscripcionAviso {
+  id        String   @id @default(cuid())
+  empresaId String
+  usuarioId String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  creadoEn  DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([empresaId])
+  @@index([usuarioId])
+}
+
+/// Claves del servidor para enviar avisos (VAPID). Una sola fila; se crea sola la primera vez.
+model ClaveAvisos {
+  id       Int      @id @default(1)
+  publica  String
+  privada  String
+  creadoEn DateTime @default(now())
 }

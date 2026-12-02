@@ -25,6 +25,8 @@ const esquema = z.object({
   pagadoA: z.string().max(80).optional(),
   nota: z.string().max(300).optional(),
   desdeCaja: z.string().optional(),
+  /** Egresos en efectivo: caja de hoy, cajita aparte u otra plata. */
+  origen: z.enum(["caja", "cajita", "afuera"]).optional(),
 });
 
 export async function registrarMovimientoAccion(_: EstadoAccion, f: FormData): Promise<EstadoAccion> {
@@ -35,8 +37,12 @@ export async function registrarMovimientoAccion(_: EstadoAccion, f: FormData): P
     const campo = String(datos.error.issues[0]?.path[0] ?? "");
     return { error: "Revisa los datos.", campos: campo ? { [campo]: "Revisa este dato." } : undefined };
   }
-  const { desdeCaja, ...resto } = datos.data;
-  const r = await registrarMovimientoCaja(ctx, ctx.negocioActivoId, { ...resto, desdeCaja: desdeCaja === "on" });
+  const { desdeCaja, origen, ...resto } = datos.data;
+  const r = await registrarMovimientoCaja(ctx, ctx.negocioActivoId, {
+    ...resto,
+    desdeCaja: origen ? origen === "caja" : desdeCaja === "on",
+    desdeCajita: origen === "cajita",
+  });
   if (!r.ok) return { error: r.error, campos: r.campos };
   revalidatePath("/caja");
   revalidatePath("/ventas", "layout");

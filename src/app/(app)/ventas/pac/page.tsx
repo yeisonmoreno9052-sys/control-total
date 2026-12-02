@@ -6,7 +6,7 @@ import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { SelectorPeriodo } from "@/components/reportes/selector-periodo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { listarOperacionesPac, NOMBRE_OPERACION_PAC, negocioUsaPac, totalesPac } from "@/lib/datos/pac";
+import { listarOperacionesPac, NOMBRE_OPERACION_PAC, negocioUsaPac, textoMedioPac, totalesPac } from "@/lib/datos/pac";
 import { formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeGestionar } from "@/lib/permisos";
@@ -69,7 +69,7 @@ export default async function Pac({ searchParams }: PageProps<"/ventas/pac">) {
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">
-        <FormularioPac />
+        <FormularioPac puedeUsarCajita={gestiona} />
 
         <section className="min-w-0 space-y-4">
           {gestiona && (
@@ -123,7 +123,7 @@ export default async function Pac({ searchParams }: PageProps<"/ventas/pac">) {
                     <p className="text-sm text-muted-foreground">
                       {variosDias && `${formatearFecha(o.fecha)} · `}
                       {formatearHora(o.creadoEn)} ·{" "}
-                      {o.tipo === "RETIRO" ? "Se entregó efectivo" : o.medio === "EFECTIVO" ? "Efectivo" : "Transferencia"}
+                      {textoMedioPac(o)}
                       {o.usuario && ` · ${o.usuario}`}
                       {o.anulado ? ` · ${o.motivoAnulacion ?? ""}` : o.nota ? ` · ${o.nota}` : ""}
                     </p>

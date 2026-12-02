@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
+import { AvisosVenta } from "@/components/cuenta/avisos-venta";
 import { InstalarApp } from "@/components/cuenta/instalar-app";
 import { FormularioContrasena } from "@/components/cuenta/formulario-contrasena";
 import { PreferenciaTeclado } from "@/components/cuenta/preferencia-teclado";
@@ -7,6 +8,7 @@ import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { Button } from "@/components/ui/button";
 import { listarNegocios } from "@/lib/datos/negocios";
 import { ROLES, type RolEmpresa } from "@/lib/datos/usuarios";
+import { puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 import { salir } from "../acciones";
 import { cambiarMiContrasenaAccion } from "./acciones";
@@ -48,6 +50,18 @@ export default async function MiCuenta() {
         </div>
         <InstalarApp />
       </section>
+      {puedeGestionar(ctx) && (
+        <section className="space-y-4 rounded-2xl border p-5 md:p-6 bg-card shadow-suave">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold">Avisos de venta</h2>
+            <p className="text-sm text-muted-foreground">
+              Cada vez que alguien registre una venta, te suena un aviso en este celular con el número, el valor y quién la
+              hizo. Actívalo en cada celular donde los quieras.
+            </p>
+          </div>
+          <AvisosVenta />
+        </section>
+      )}
       <section className="space-y-4 rounded-2xl border p-5 md:p-6 bg-card shadow-suave">
         <h2 className="text-lg font-semibold">Cambiar mi contraseña</h2>
         <FormularioContrasena accion={cambiarMiContrasenaAccion} pedirActual textoBoton="Cambiar contraseña" />
