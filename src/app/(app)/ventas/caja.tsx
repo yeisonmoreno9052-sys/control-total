@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { corregirLector } from "@/lib/inventario/lector";
-import { Clock, Minus, Pause, Percent, Plus, ScanBarcode, Search, ShoppingCart, Trash2, UserRound, X } from "lucide-react";
+import { Clock, Minus, PackagePlus, Pause, Percent, Plus, ScanBarcode, Search, ShoppingCart, Trash2, UserRound, X } from "lucide-react";
 import { esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
 import { Button } from "@/components/ui/button";
 import { Tecla } from "@/components/ui/dialogo";
@@ -25,7 +25,8 @@ import { DialogoCliente } from "./dialogo-cliente";
 import { DialogoTalla } from "./dialogo-talla";
 import { DialogoCobrar, type MediosExtra } from "./dialogo-cobrar";
 import { DialogoDejarEnEspera, DialogoEnEspera, guardarEnEspera, leerEnEspera, type VentaEnEspera } from "./dialogos-espera";
-import { DialogoCancelar, DialogoCantidad, DialogoDescuento, DialogoPresentacion } from "./dialogos-linea";
+import { DialogoCancelar, DialogoCantidad, DialogoDescuento, DialogoPresentacion, DialogoVarios } from "./dialogos-linea";
+import { nombreVarios } from "@/lib/ventas/varios";
 
 /** Con presentación (tubo completo), la cantidad es de paquetes y se cobra el precio del paquete. */
 export type Linea = {
@@ -43,6 +44,7 @@ const unidadCorta = (u: string) => UNIDADES[u as UnidadMedida]?.corto ?? "";
 
 /** El tubo por metros y el tubo completo van en líneas aparte. */
 export function claveLinea(l: Pick<Linea, "producto" | "presentacion">) {
+  if (l.producto.varios) return `varios:${l.producto.varios.clave}`;
   return l.presentacion ? `${l.producto.id}:${l.presentacion.id}` : l.producto.id;
 }
 
@@ -99,6 +101,7 @@ type Dialogo =
   | { tipo: "cancelar" }
   | { tipo: "dejarEnEspera" }
   | { tipo: "enEspera" }
+  | { tipo: "varios" }
   | null;
 
 function leerGuardado(clave: string): Guardado {
@@ -125,9 +128,12 @@ export function Caja({
   botones = [],
   permiteCredito = false,
   mediosExtra,
+  varios = null,
 }: {
   negocioId: string;
   botones?: BotonRapido[];
+  /** Producto escondido "Varios" del negocio, para vender lo que no está en inventario. */
+  varios?: ProductoCaja | null;
   permiteCredito?: boolean;
   /** Datáfono y Sistecrédito, si el negocio los usa. */
   mediosExtra?: MediosExtra;
@@ -174,6 +180,7 @@ export function Caja({
     const porId = new Map(frescos.map((p) => [p.id, p]));
     setLineas((ls) =>
       ls.flatMap((l) => {
+        if (l.producto.varios) return [l]; // lo escribió el cajero: no está en inventario
         const producto = porId.get(l.producto.id);
         if (!producto) return [];
         if (!l.presentacion) return [{ ...l, producto }];
@@ -406,7 +413,7 @@ export function Caja({
           </p>
         )}
 
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Cliente:</span>
           {cliente ? (
             <span className="inline-flex min-w-0 items-center gap-1 rounded-full border bg-muted/50 py-1 pr-1 pl-3">
@@ -435,6 +442,17 @@ export function Caja({
             >
               <UserRound className="size-4" /> Agregar cliente (opcional)
             </button>
+          )}
+          {varios && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDialogo({ tipo: "varios" })}
+              className="ml-auto h-10"
+              title="Para lo que no está en inventario: tornillos sueltos, cositas de segunda…"
+            >
+              <PackagePlus /> Varios
+            </Button>
           )}
         </div>
 
@@ -681,6 +699,27 @@ export function Caja({
           const error = fijarCantidad(dialogo.producto, cantidad, dialogo.nueva, dialogo.presentacion);
           if (!error) cerrarDialogo();
           return error;
+        }}
+        onCerrar={cerrarDialogo}
+      />
+
+      <DialogoVarios
+        abierto={dialogo?.tipo === "varios"}
+        onConfirmar={(descripcion, precio) => {
+          if (!varios) return;
+          const clave = Math.random().toString(36).slice(2, 10);
+          const producto: ProductoCaja = {
+            ...varios,
+            nombre: nombreVarios(descripcion),
+            precioVenta: precio,
+            controlaStock: false,
+            varios: { clave, descripcion },
+          };
+          const nuevas = [...lineasRef.current, { producto, presentacion: null, cantidad: "1", descuento: null }];
+          lineasRef.current = nuevas;
+          setLineas(nuevas);
+          setResaltado(`varios:${clave}`);
+          cerrarDialogo();
         }}
         onCerrar={cerrarDialogo}
       />

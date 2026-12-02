@@ -13,6 +13,7 @@ import { UNIDADES } from "@/lib/inventario/unidades";
 import type { Presentacion } from "@/lib/inventario/presentaciones";
 import { formatearPesos } from "@/lib/formato";
 import type { Descuento } from "@/lib/ventas/totales";
+import { limpiarDescripcion, MAXIMO_DESCRIPCION_VARIOS, problemaVarios } from "@/lib/ventas/varios";
 import { cn } from "@/lib/utils";
 import type { UnidadMedida } from "@/generated/prisma/enums";
 
@@ -328,5 +329,98 @@ export function DialogoCancelar({
         </Button>
       </div>
     </Dialogo>
+  );
+}
+
+const SUGERENCIAS_VARIOS = ["Tornillos", "Arandelas", "Cositas de segunda"];
+
+/** "Varios": lo que no está en inventario. Se escribe qué fue y cuánto vale; entra como una línea de la venta. */
+export function DialogoVarios({
+  abierto,
+  onConfirmar,
+  onCerrar,
+}: {
+  abierto: boolean;
+  onConfirmar: (descripcion: string, precio: number) => void;
+  onCerrar: () => void;
+}) {
+  return (
+    <Dialogo abierto={abierto} onCerrar={onCerrar} titulo="Varios (sin inventario)">
+      <FormularioVarios onConfirmar={onConfirmar} />
+    </Dialogo>
+  );
+}
+
+function FormularioVarios({ onConfirmar }: { onConfirmar: (descripcion: string, precio: number) => void }) {
+  const [descripcion, setDescripcion] = useState("");
+  const [precio, setPrecio] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function confirmar(e: React.FormEvent) {
+    e.preventDefault();
+    const problema = problemaVarios(descripcion, precio);
+    if (problema) return setError(problema);
+    onConfirmar(limpiarDescripcion(descripcion), precio!);
+  }
+
+  return (
+    <form onSubmit={confirmar} className="space-y-4" noValidate>
+      <p className="text-sm text-muted-foreground">
+        Para lo que no está en inventario. Sale en el recibo, en el cierre de caja y en los reportes como venta.
+      </p>
+      <div className="space-y-2">
+        <label htmlFor="varios-que" className="font-medium">
+          ¿Qué vendiste?
+        </label>
+        <Input
+          id="varios-que"
+          autoFocus
+          autoComplete="off"
+          maxLength={MAXIMO_DESCRIPCION_VARIOS}
+          value={descripcion}
+          onChange={(e) => {
+            setDescripcion(e.target.value);
+            setError(null);
+          }}
+          placeholder="Ej: tornillos"
+          className="h-12 text-lg"
+        />
+        <div className="flex flex-wrap gap-2">
+          {SUGERENCIAS_VARIOS.map((s) => (
+            <Button
+              key={s}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDescripcion(s);
+                setError(null);
+              }}
+            >
+              {s}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2">
+        <label htmlFor="varios-valor" className="font-medium">
+          Valor
+        </label>
+        <CampoPesos
+          id="varios-valor"
+          valor={precio}
+          onValor={(v) => {
+            setPrecio(v);
+            setError(null);
+          }}
+          className="h-14 text-2xl font-semibold"
+        />
+      </div>
+      <TecladoNumerico />
+      <AvisoError mensaje={error ?? undefined} />
+      <Button type="submit" size="lg" className="w-full">
+        Agregar a la venta
+      </Button>
+    </form>
   );
 }

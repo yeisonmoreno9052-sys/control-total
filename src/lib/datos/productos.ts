@@ -300,6 +300,11 @@ export type ProductoCaja = {
   color?: string | null;
   /** Promoción con fecha; la caja revisa si hoy está vigente. Puede faltar en copias sin internet viejas. */
   promo?: PromoCaja | null;
+  /**
+   * Solo en una línea de "Varios" (lo que no está en inventario): qué escribió el cajero y una clave
+   * propia, para que dos "Varios" en la misma venta sean líneas aparte. El valor va en precioVenta.
+   */
+  varios?: { clave: string; descripcion: string } | null;
 };
 
 const CAMPOS_CAJA = {

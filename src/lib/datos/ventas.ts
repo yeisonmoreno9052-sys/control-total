@@ -20,6 +20,7 @@ import {
 } from "@/lib/ventas/totales";
 import { datosDe } from "./alcance";
 import { cajaAbiertaDeHoy } from "./caja";
+import { limpiarDescripcion, nombreVarios, problemaVarios } from "@/lib/ventas/varios";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import {
@@ -47,10 +48,25 @@ function comoResultado(error: unknown): { ok: false; error: string } {
 
 const SIN_CAJA = "Abre la caja de hoy antes de cobrar.";
 
+/** Lo que el cajero escribió en "Varios": qué fue y el valor. */
+function leerVarios(descripcion: string | null | undefined, precio: number | null | undefined) {
+  const problema = problemaVarios(descripcion, precio);
+  if (problema) throw new ErrorVenta(`Varios: ${problema}`);
+  return { descripcion: limpiarDescripcion(descripcion!), precio: precio! };
+}
+
 // ─── Cobrar ─────────────────────────────────────────────────────────────────
 
 /** Con presentacionId, la cantidad es de paquetes (2 tubos completos) y se cobra el precio del paquete. */
-export type LineaVenta = { productoId: string; presentacionId?: string | null; cantidad: string; descuento?: Descuento | null };
+export type LineaVenta = {
+  productoId: string;
+  presentacionId?: string | null;
+  cantidad: string;
+  descuento?: Descuento | null;
+  /** Solo en el producto "Varios" (lo que no está en inventario): qué fue y cuánto vale cada uno. */
+  descripcion?: string | null;
+  precio?: number | null;
+};
 
 export type EntradaVenta = {
   lineas: LineaVenta[];
@@ -79,6 +95,7 @@ type ProductoBloqueado = {
   fraccionado: boolean;
   activo: boolean;
   controlaStock: boolean;
+  esVarios: boolean;
   stock: { toString(): string };
   presentaciones: unknown;
 };
@@ -87,7 +104,7 @@ type ProductoBloqueado = {
 export async function bloquearProductos(tx: Tx, ids: string[]) {
   const filas = await tx.$queryRaw<ProductoBloqueado[]>`
     SELECT "id", "empresaId", "negocioId", "codigo", "nombre", "unidad", "precioVenta", "costo",
-           "porcentajeIva", "fraccionado", "activo", "controlaStock", "stock", "presentaciones"
+           "porcentajeIva", "fraccionado", "activo", "controlaStock", "esVarios", "stock", "presentaciones"
     FROM "Producto" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
   return new Map(filas.map((f) => [f.id, f]));
 }
@@ -161,7 +178,9 @@ export async function registrarVenta(
           if (!p || p.empresaId !== ctx.empresaId || p.negocioId !== negocioId) {
             throw new ErrorVenta("Uno de los productos no existe en este negocio.");
           }
-          if (!p.activo) throw new ErrorVenta(`"${p.nombre}" está inactivo y no se puede vender.`);
+          if (!p.activo && !p.esVarios) throw new ErrorVenta(`"${p.nombre}" está inactivo y no se puede vender.`);
+          const varios = p.esVarios ? leerVarios(l.descripcion, l.precio) : null;
+          if (l.presentacionId && varios) throw new ErrorVenta("Varios no se vende por paquete.");
           const presentacion = l.presentacionId
             ? leerPresentaciones(p.presentaciones).find((x) => x.id === l.presentacionId)
             : null;
@@ -176,7 +195,7 @@ export async function registrarVenta(
           }
           const unidades = unidadesDe(cantidad, presentacion);
           pedido.set(p.id, (pedido.get(p.id) ?? new Decimal(0)).plus(unidades));
-          return { producto: p, presentacion, cantidad, unidades, descuento: l.descuento ?? null };
+          return { producto: p, presentacion, cantidad, unidades, descuento: l.descuento ?? null, varios };
         });
 
         for (const [id, cantidad] of pedido) {
@@ -194,7 +213,7 @@ export async function registrarVenta(
 
         const totales = calcularTotales(
           lineas.map((l) => ({
-            precioUnitario: l.presentacion?.precio ?? l.producto.precioVenta,
+            precioUnitario: l.varios?.precio ?? l.presentacion?.precio ?? l.producto.precioVenta,
             cantidad: l.cantidad,
             porcentajeIva: l.producto.porcentajeIva,
             descuento: l.descuento,
@@ -235,10 +254,10 @@ export async function registrarVenta(
               ventaId: venta.id,
               productoId: l.producto.id,
               codigo: l.producto.codigo,
-              nombre: l.producto.nombre,
+              nombre: l.varios ? nombreVarios(l.varios.descripcion) : l.producto.nombre,
               unidad: l.producto.unidad as never,
               cantidad: l.unidades.toString(),
-              precioUnitario: l.presentacion?.precio ?? l.producto.precioVenta,
+              precioUnitario: l.varios?.precio ?? l.presentacion?.precio ?? l.producto.precioVenta,
               costoUnitario: l.producto.costo,
               porcentajeIva: l.producto.porcentajeIva,
               ...(l.presentacion

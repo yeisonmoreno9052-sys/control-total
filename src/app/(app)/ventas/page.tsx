@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { botonesRapidos } from "@/lib/datos/productos";
+import { productoVarios } from "@/lib/datos/varios";
 import { formatearDia, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeAnotarGastos, puedeGestionar } from "@/lib/permisos";
@@ -118,7 +119,7 @@ export default async function Ventas() {
     );
   }
 
-  const botones = await botonesRapidos(ctx, negocioId);
+  const [botones, varios] = await Promise.all([botonesRapidos(ctx, negocioId), productoVarios(ctx, negocioId)]);
 
   return (
     <div className="space-y-4">
@@ -135,6 +136,7 @@ export default async function Ventas() {
         negocioId={negocioId}
         botones={botones}
         permiteCredito={fiar}
+        varios={varios}
         mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito }}
       />
     </div>

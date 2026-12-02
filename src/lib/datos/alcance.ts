@@ -90,7 +90,9 @@ const MODELOS: Record<string, ReglaModelo> = {
     porNegocio: true,
   },
   Producto: {
-    filtro: deNegocios,
+    // El producto escondido "Varios" (lo que se vende sin inventario) no sale en ninguna lista:
+    // solo lo usa la caja, desde ventas.ts.
+    filtro: (ctx) => ({ ...deNegocios(ctx), esVarios: false }),
     alCrear: deEmpresa,
     relaciones: ["empresa", "negocio", "categoria", "promocion", "movimientos", "detallesVenta", "detallesDevolucion", "detallesCompra", "foto"],
     porNegocio: true,
