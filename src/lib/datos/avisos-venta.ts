@@ -1,4 +1,4 @@
-// Avisos de venta al celular (notificaciones web push).
+// Avisos de venta (y del PAC) al celular (notificaciones web push).
 //
 // El administrador (o el socio) toca "Activar avisos" en Mi cuenta desde su celular y,
 // cada vez que alguien registra una venta en sus negocios, le suena una notificación:
@@ -118,6 +118,35 @@ export function avisarVenta(ctx: Contexto, ventaId: string) {
       etiqueta: `venta-${venta.id}`,
     });
   })().catch((error) => console.error("Aviso de venta:", error));
+}
+
+/** Avisa de una recarga o un retiro del PAC, igual que una venta: "PAC retiro $ 200.000 · comisión $ 2.000". */
+export function avisarPac(ctx: Contexto, operacionId: string) {
+  void (async () => {
+    const op = await prisma.operacionPac.findFirst({
+      where: { id: operacionId, empresaId: ctx.empresaId },
+      select: {
+        id: true, negocioId: true, tipo: true, valor: true, comision: true, medio: true, desdeCajita: true, usuarioId: true,
+        negocio: { select: { nombre: true } },
+      },
+    });
+    if (!op) return;
+    const lista = await destinatarios(ctx.empresaId, op.negocioId, op.usuarioId);
+    if (!lista.length) return;
+    const quien = await prisma.usuario.findUnique({ where: { id: op.usuarioId }, select: { nombre: true } });
+    const detalle =
+      op.tipo === "RETIRO"
+        ? `${op.desdeCajita ? "de la cajita" : "del cajón"} · comisión ${op.medio === "EFECTIVO" ? "en efectivo" : "por transferencia"}`
+        : op.medio === "EFECTIVO"
+          ? "efectivo"
+          : "transferencia";
+    await enviar(lista, {
+      titulo: `PAC ${op.tipo === "RETIRO" ? "retiro" : "recarga"} ${formatearPesos(op.valor)} · comisión ${formatearPesos(op.comision)}`,
+      cuerpo: [detalle, quien?.nombre, op.negocio.nombre].filter(Boolean).join(" · "),
+      url: "/ventas/pac",
+      etiqueta: `pac-${op.id}`,
+    });
+  })().catch((error) => console.error("Aviso del PAC:", error));
 }
 
 /** Aviso de prueba a los celulares de quien lo pide. */
