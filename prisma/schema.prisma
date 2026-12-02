@@ -343,6 +343,9 @@ model Producto {
   controlaStock  Boolean           @default(true)
   /// Aparece como cuadro para tocar en la caja (si el negocio usa botones rápidos).
   botonRapido    Boolean           @default(false)
+  /// Producto escondido "Varios" de cada negocio: lo que se vende sin inventario (tornillos sueltos,
+  /// cositas de segunda). En la caja se escribe qué fue y el valor. No aparece en inventario.
+  esVarios       Boolean           @default(false)
   /// Otras formas de vender el mismo producto, con precio propio:
   /// [{ id, nombre: "Tubo completo", cantidad: "6", precio: 20000 }]. El stock sigue en la unidad del producto.
   presentaciones Json              @default("[]")

@@ -18,6 +18,7 @@ import { datosDe } from "./alcance";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { exigirNegocioPermitido, registrarAuditoria, registrarMovimiento, type Tx } from "./inventario";
+import { nombreVarios, problemaVarios } from "@/lib/ventas/varios";
 import { bloquearProductos, siguienteConsecutivo } from "./ventas";
 
 export type LineaSinConexion = {
@@ -29,6 +30,8 @@ export type LineaSinConexion = {
   precioUnitario: number;
   porcentajeIva: number;
   descuento?: Descuento | null;
+  /** Solo en "Varios" (lo que no está en inventario): qué fue. El valor va en precioUnitario. */
+  descripcion?: string | null;
 };
 
 export type VentaSinConexion = {
@@ -194,7 +197,15 @@ export async function subirVentaSinConexion(
           if (!Number.isInteger(l.precioUnitario) || l.precioUnitario < 0 || ![0, 5, 19].includes(l.porcentajeIva)) {
             throw new ErrorSubida(`${p.nombre}: el precio guardado no es válido.`);
           }
-          const actual = presentacion
+          let nombre = p.nombre;
+          if (p.esVarios) {
+            const problema = problemaVarios(l.descripcion, l.precioUnitario);
+            if (problema || presentacion) throw new ErrorSubida(`Varios: ${problema ?? "no se vende por paquete."}`);
+            nombre = nombreVarios(l.descripcion!);
+          }
+          const actual = p.esVarios
+            ? undefined
+            : presentacion
             ? leerPresentaciones(p.presentaciones).find((x) => x.id === presentacion.id)?.precio
             : p.precioVenta;
           if (actual !== undefined && l.precioUnitario !== actual) {
@@ -208,6 +219,7 @@ export async function subirVentaSinConexion(
           pedido.set(p.id, (pedido.get(p.id) ?? new Decimal(0)).plus(unidades));
           return {
             producto: p,
+            nombre,
             cantidad,
             unidades,
             presentacion: presentacion && { nombre: presentacion.nombre.slice(0, 40), cantidad: presentacion.cantidad!.toString() },
@@ -257,7 +269,7 @@ export async function subirVentaSinConexion(
               ventaId: venta.id,
               productoId: l.producto.id,
               codigo: l.producto.codigo,
-              nombre: l.producto.nombre,
+              nombre: l.nombre,
               unidad: l.producto.unidad as never,
               cantidad: l.unidades.toString(),
               precioUnitario: l.precio,

@@ -54,6 +54,8 @@ const esquemaVenta = z.object({
         presentacionId: z.string().max(40).nullable().optional(),
         cantidad: z.string().max(20),
         descuento,
+        descripcion: z.string().max(100).nullable().optional(),
+        precio: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
       }),
     )
     .min(1)
@@ -99,6 +101,7 @@ const esquemaPendiente = z.object({
         precioUnitario: z.number().int().min(0),
         porcentajeIva: z.number().int(),
         descuento,
+        descripcion: z.string().max(100).nullable().optional(),
       }),
     )
     .min(1)
