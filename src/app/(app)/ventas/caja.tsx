@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { corregirLector } from "@/lib/inventario/lector";
 import { Clock, Minus, PackagePlus, Pause, Percent, Plus, ScanBarcode, Search, ShoppingCart, Trash2, UserRound, X } from "lucide-react";
-import { esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
+import { conLimite, esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
 import { Button } from "@/components/ui/button";
 import { Tecla } from "@/components/ui/dialogo";
 import type { ClienteVista } from "@/lib/datos/clientes";
@@ -163,7 +163,7 @@ export function Caja({
     async (q: string) => {
       if (enLineaRef.current) {
         try {
-          return await buscarProductoCaja(q);
+          return await conLimite(buscarProductoCaja(q), 6_000);
         } catch (error) {
           if (!esErrorDeRed(error)) throw error;
           marcarSinConexion();

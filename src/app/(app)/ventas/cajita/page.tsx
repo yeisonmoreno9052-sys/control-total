@@ -18,7 +18,9 @@ export const metadata: Metadata = { title: "Cajita · Control Total" };
 export default async function Cajita() {
   const ctx = await obtenerContexto();
   exigirModulo(ctx, "VENTAS");
-  if (!puedeGestionar(ctx) || !ctx.negocioActivoId) return <SinPermiso />;
+  if (!ctx.negocioActivoId) return <SinPermiso />;
+  // El cajero guarda plata y ve el saldo; sacar, anular y ver de dónde salió cada pago es de administración.
+  const gestiona = puedeGestionar(ctx);
   const { saldo, renglones, cajaAbierta } = await verCajita(ctx, ctx.negocioActivoId);
 
   return (
@@ -26,7 +28,7 @@ export default async function Cajita() {
       <EncabezadoPagina
         titulo="Cajita"
         subtitulo="La plata que separas del cajón. El número de aquí debe ser igual al de tu cajita."
-        volver={{ href: "/ventas/caja", texto: "Cierre de caja" }}
+        volver={{ href: "/ventas", texto: "Ventas" }}
       />
 
       <section className="rounded-2xl bg-gradient-to-br from-destacado-desde to-destacado-hasta p-6 text-white shadow-lg shadow-indigo-500/20">
@@ -34,7 +36,7 @@ export default async function Cajita() {
         <p className="text-5xl font-bold tabular-nums">{formatearPesos(saldo)}</p>
       </section>
 
-      <BotonesCajita saldo={saldo} cajaAbierta={cajaAbierta} />
+      <BotonesCajita saldo={saldo} cajaAbierta={cajaAbierta} puedeSacar={gestiona} />
 
       {renglones.length === 0 ? (
         <EstadoVacio
@@ -60,7 +62,7 @@ export default async function Cajita() {
                   {r.usuario && ` · ${r.usuario}`}
                   {r.anulado && r.motivoAnulacion ? ` · ${r.motivoAnulacion}` : r.detalle ? ` · ${r.detalle}` : ""}
                 </p>
-                {!r.propio && r.enlace && !r.anulado && (
+                {gestiona && !r.propio && r.enlace && !r.anulado && (
                   <Link href={r.enlace} className="text-sm text-primary hover:underline">
                     Ver dónde se registró
                   </Link>
@@ -77,7 +79,7 @@ export default async function Cajita() {
                   {r.valor > 0 ? "+ " : "− "}
                   {formatearPesos(Math.abs(r.valor))}
                 </p>
-                {r.propio && !r.anulado && (
+                {gestiona && r.propio && !r.anulado && (
                   <BotonAnularCajita id={r.id} descripcion={`${r.titulo} de ${formatearPesos(Math.abs(r.valor))}`} />
                 )}
               </div>

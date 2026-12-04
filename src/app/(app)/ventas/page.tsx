@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HandCoins, History, Lock, PiggyBank, Receipt, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
+import { ListoSinInternet } from "@/components/sin-conexion/listo";
 import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
@@ -45,14 +46,12 @@ export default async function Ventas() {
           </Link>
         </Button>
       )}
-      {puedeGestionar(ctx) && (
-        // La cajita aparte: solo administradores y socios, nunca los cajeros.
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/ventas/cajita">
-            <PiggyBank /> Cajita
-          </Link>
-        </Button>
-      )}
+      {/* La cajita aparte: el cajero guarda plata; sacar es solo de administración. */}
+      <Button asChild variant="ghost" size="sm">
+        <Link href="/ventas/cajita">
+          <PiggyBank /> Cajita
+        </Link>
+      </Button>
       <Button asChild variant="ghost" size="sm">
         <Link href="/ventas/historial">
           <History /> Historial
@@ -147,6 +146,7 @@ export default async function Ventas() {
         varios={varios}
         mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito }}
       />
+      <ListoSinInternet />
     </div>
   );
 }

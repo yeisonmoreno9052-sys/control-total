@@ -119,8 +119,15 @@ describe("cajita", () => {
     expect((await anularMovimientoCajita(e.ctx.admin, g.id, "error")).ok).toBe(false);
   });
 
-  it("el cajero no usa la cajita y el socio de la ferretería no ve la de motos", async () => {
-    await expect(registrarMovimientoCajita(e.ctx.cajero, e.motos.id, { tipo: "GUARDAR", valor: 1000, conCajon: false })).rejects.toThrow();
+  it("el cajero guarda plata y ve la cajita, pero no saca ni anula; el socio de la ferretería no ve la de motos", async () => {
+    const g = await registrarMovimientoCajita(e.ctx.cajero, e.motos.id, { tipo: "GUARDAR", valor: 1000, conCajon: false });
+    expect(g.ok).toBe(true);
+    const s = await registrarMovimientoCajita(e.ctx.cajero, e.motos.id, { tipo: "SACAR", valor: 500, conCajon: false, nota: "x" });
+    expect(s.ok).toBe(false);
+    if (!g.ok) throw new Error();
+    await expect(anularMovimientoCajita(e.ctx.cajero, g.id, "error")).rejects.toThrow();
+    expect((await verCajita(e.ctx.cajero, e.motos.id)).saldo).toBeGreaterThanOrEqual(1000);
+    await expect(verCajita(e.ctx.cajero, e.ferreteria.id)).rejects.toThrow();
     await expect(verCajita(e.ctx.socio, e.motos.id)).rejects.toThrow();
   });
 });

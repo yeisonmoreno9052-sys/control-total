@@ -86,9 +86,13 @@ export async function registrarMovimientoCajita(
   negocioId: string,
   entrada: EntradaCajita,
 ): Promise<Resultado<{ id: string }>> {
-  exigirGestion(ctx);
+  // El cajero también guarda plata en la cajita (Camila, 04/12/2026: así ella sabe qué quedó
+  // en el cajón y qué en la cajita cuando el cajero está solo). Sacar es solo de administración.
   exigirNegocioPermitido(ctx, negocioId);
   if (entrada.tipo !== "GUARDAR" && entrada.tipo !== "SACAR") return { ok: false, error: "Elige si guardas o sacas." };
+  if (entrada.tipo === "SACAR" && !puedeGestionar(ctx)) {
+    return { ok: false, error: "Solo el administrador puede sacar plata de la cajita." };
+  }
   if (!Number.isInteger(entrada.valor) || entrada.valor <= 0) {
     return { ok: false, error: "Escribe el valor.", campos: { valor: "Debe ser mayor que cero." } };
   }
@@ -192,7 +196,7 @@ export type RenglonCajita = {
 
 /** Saldo y movimientos de la cajita, lo más nuevo primero. */
 export async function verCajita(ctx: Contexto, negocioId: string, limite = 200) {
-  exigirGestion(ctx);
+  // El cajero la ve (saldo y movimientos) para guardar plata; solo en sus negocios.
   exigirNegocioPermitido(ctx, negocioId);
   const datos = datosDe(ctx);
   const w = { negocioId };
