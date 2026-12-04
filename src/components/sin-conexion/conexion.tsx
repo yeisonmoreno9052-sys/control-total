@@ -43,9 +43,34 @@ export function useConexion() {
   return c;
 }
 
-/** true si el error es de red (no llegó al servidor), no un error del servidor. */
+/** true si el error es de red (no llegó al servidor, o no respondió a tiempo), no un error del servidor. */
 export function esErrorDeRed(error: unknown) {
-  return error instanceof TypeError || (typeof navigator !== "undefined" && !navigator.onLine);
+  return (
+    error instanceof TypeError ||
+    (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) ||
+    (typeof navigator !== "undefined" && !navigator.onLine)
+  );
+}
+
+/**
+ * Espera una petición al servidor máximo `ms`. Cuando se va la luz, a veces el router sigue
+ * prendido pero sin internet: las peticiones no fallan, se quedan esperando para siempre y la
+ * caja parecía congelada. Pasado el tiempo cuenta como "sin internet" (esErrorDeRed).
+ */
+export function conLimite<T>(promesa: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolver, rechazar) => {
+    const t = setTimeout(() => rechazar(new TypeError("El servidor no respondió a tiempo")), ms);
+    promesa.then(
+      (v) => {
+        clearTimeout(t);
+        resolver(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        rechazar(e);
+      },
+    );
+  });
 }
 
 const CADA_CUANTO_CATALOGO = 5 * 60 * 1000;
@@ -115,7 +140,10 @@ export function ProveedorConexion({
     const completo = !meta || Date.now() - new Date(meta.completoEn).getTime() > COPIA_COMPLETA_CADA;
     // Un minuto de margen: una venta que se estaba guardando justo en ese momento no se pierde.
     const desde = completo ? null : new Date(new Date(meta.hasta).getTime() - 60_000).toISOString();
-    const r = await fetch(`/api/caja/catalogo${desde ? `?desde=${encodeURIComponent(desde)}` : ""}`, { cache: "no-store" });
+    const r = await fetch(`/api/caja/catalogo${desde ? `?desde=${encodeURIComponent(desde)}` : ""}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(60_000),
+    });
     if (!r.ok) return;
     const datos = (await r.json()) as RespuestaCatalogo;
     if (datos.negocioId !== negocioId) return; // cambió de negocio mientras tanto
@@ -171,7 +199,7 @@ export function ProveedorConexion({
       for (const v of await listarVentas()) {
         if (v.error && !v.reintentar) continue; // espera revisión
         try {
-          const r = await subirVentaPendiente({
+          const r = await conLimite(subirVentaPendiente({
             negocioId: v.negocioId,
             idLocal: v.idLocal,
             numeroProvisional: v.numeroProvisional,
@@ -182,7 +210,7 @@ export function ProveedorConexion({
             clienteId: v.clienteId,
             total: v.total,
             pago: v.pago,
-          });
+          }), 30_000);
           if (r.ok) {
             await borrarVenta(v.idLocal);
             subidas += 1;
@@ -233,7 +261,7 @@ export function ProveedorConexion({
     if (!enLinea) {
       const probar = async () => {
         try {
-          const r = await fetch("/api/caja/estado", { cache: "no-store" });
+          const r = await fetch("/api/caja/estado", { cache: "no-store", signal: AbortSignal.timeout(5_000) });
           if (r.ok) {
             enLineaRef.current = true;
             setEnLinea(true);

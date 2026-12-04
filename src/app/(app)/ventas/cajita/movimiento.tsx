@@ -16,17 +16,28 @@ import { anularCajitaAccion, moverCajitaAccion } from "./acciones";
 type Tipo = "GUARDAR" | "SACAR";
 
 /** Botones "Guardar plata" y "Sacar plata" de la cajita. */
-export function BotonesCajita({ saldo, cajaAbierta }: { saldo: number; cajaAbierta: boolean }) {
+export function BotonesCajita({
+  saldo,
+  cajaAbierta,
+  puedeSacar,
+}: {
+  saldo: number;
+  cajaAbierta: boolean;
+  /** El cajero solo guarda; sacar es de administración. */
+  puedeSacar: boolean;
+}) {
   const [tipo, setTipo] = useState<Tipo | null>(null);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={cn("grid gap-3", puedeSacar && "grid-cols-2")}>
         <Button size="lg" className="h-14 text-lg" onClick={() => setTipo("GUARDAR")}>
           <ArrowDownToLine /> Guardar plata
         </Button>
-        <Button size="lg" variant="outline" className="h-14 text-lg" onClick={() => setTipo("SACAR")} disabled={saldo <= 0}>
-          <ArrowUpFromLine /> Sacar plata
-        </Button>
+        {puedeSacar && (
+          <Button size="lg" variant="outline" className="h-14 text-lg" onClick={() => setTipo("SACAR")} disabled={saldo <= 0}>
+            <ArrowUpFromLine /> Sacar plata
+          </Button>
+        )}
       </div>
       <Dialogo
         abierto={tipo !== null}

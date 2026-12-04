@@ -15,7 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { AvisoError } from "@/components/layout/campo";
-import { esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
+import { conLimite, esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
 import { Button } from "@/components/ui/button";
 import { Dialogo, Tecla } from "@/components/ui/dialogo";
 import { Input } from "@/components/ui/input";
@@ -218,7 +218,9 @@ function FormularioPago({
       return;
     }
     try {
-      const r = await cobrar({
+      // Si el servidor no responde, la venta se guarda en el computador con el mismo código
+      // (idLocal): si alcanzó a llegar, al subirla no se repite.
+      const r = await conLimite(cobrar({
         idLocal,
         negocioId,
         lineas: lineas.map((l) => ({
@@ -232,7 +234,7 @@ function FormularioPago({
         clienteId: cliente?.id ?? null,
         totalEsperado: total,
         pago,
-      });
+      }), 20_000);
       if (r.ok) {
         onVendida({ local: false, id: r.id, consecutivo: r.consecutivo, total: r.total, cambio: r.cambio });
         return;

@@ -3,6 +3,9 @@
 // - Páginas: siempre del servidor; si no hay internet, se muestra la caja guardada.
 const VERSION = "caja-v2";
 const CAJA = "/ventas/sin-conexion";
+// Cuándo fue la última vez que el servidor no respondió: durante un corte, las siguientes
+// páginas abren la caja guardada de una vez, sin volver a esperar.
+let ultimaFalla = 0;
 
 async function guardarCaja() {
   const copia = await caches.open(VERSION);
@@ -81,13 +84,32 @@ self.addEventListener("fetch", (evento) => {
   if (pedido.mode === "navigate") {
     evento.respondWith(
       (async () => {
+        const caja = await caches.match(CAJA);
+        const red = fetch(pedido);
+        red.catch(() => undefined); // si gana el reloj, el error de después no importa
+        if (!caja) return red;
+        const respaldo = () => (url.pathname === CAJA ? caja.clone() : Response.redirect(CAJA, 302));
+        // Cuando se va la luz, a veces el router queda prendido pero sin internet: la página no
+        // falla, se queda cargando para siempre. Si no responde a tiempo, abre la caja guardada.
+        if (Date.now() - ultimaFalla < 30000) {
+          red.then(() => (ultimaFalla = 0), () => undefined);
+          return respaldo();
+        }
+        const deCaja = url.pathname === "/" || url.pathname === "/panel" || url.pathname.startsWith("/ventas");
+        let reloj;
+        const espera = new Promise((resolver) => {
+          reloj = setTimeout(() => resolver("tarde"), deCaja ? 4000 : 12000);
+        });
         try {
-          return await fetch(pedido);
-        } catch (error) {
-          const caja = await caches.match(CAJA);
-          if (!caja) throw error;
-          if (url.pathname === CAJA) return caja;
-          return Response.redirect(CAJA, 302);
+          const r = await Promise.race([red, espera]);
+          if (r !== "tarde") return r;
+          ultimaFalla = Date.now();
+          return respaldo();
+        } catch {
+          ultimaFalla = Date.now();
+          return respaldo();
+        } finally {
+          clearTimeout(reloj);
         }
       })(),
     );
