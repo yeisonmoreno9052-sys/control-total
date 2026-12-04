@@ -1,7 +1,7 @@
 // Service worker de Control Total: guarda la caja para que abra aunque no haya internet.
 // - Archivos de la aplicación (/_next/static): se guardan y se sirven desde la copia.
 // - Páginas: siempre del servidor; si no hay internet, se muestra la caja guardada.
-const VERSION = "caja-v1";
+const VERSION = "caja-v2";
 const CAJA = "/ventas/sin-conexion";
 
 async function guardarCaja() {
@@ -10,10 +10,33 @@ async function guardarCaja() {
   // Sin sesión el servidor manda a /ingresar: no hay nada que guardar todavía.
   if (!respuesta.ok || respuesta.redirected) return;
   const html = await respuesta.clone().text();
+  // Todos los archivos de la aplicación, no solo los del HTML: la caja carga otros después
+  // (la caja misma, los diálogos, el lector de códigos) y sin ellos salía "Algo salió mal".
+  const enHtml = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]);
+  let todos = [];
+  try {
+    const lista = await fetch("/api/caja/archivos", { cache: "no-store" });
+    if (lista.ok) todos = (await lista.json()).archivos || [];
+  } catch {
+    // Sin la lista se guardan al menos los del HTML.
+  }
+  const archivos = new Set([...enHtml, ...todos]);
+  const yaGuardados = new Set((await copia.keys()).map((p) => new URL(p.url).pathname));
+  const faltan = [...archivos].filter((url) => !yaGuardados.has(url));
+  // De a pocos, para no saturar la conexión del local.
+  for (let i = 0; i < faltan.length; i += 8) {
+    await Promise.all(faltan.slice(i, i + 8).map((url) => copia.add(url).catch(() => undefined)));
+  }
+  // La página se guarda al final, cuando ya están sus archivos: así nunca queda una caja
+  // guardada que pide archivos que no están.
   await copia.put(CAJA, respuesta);
-  // Los archivos que usa la página (programas y estilos), para que funcione sin red.
-  const archivos = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]));
-  await Promise.all([...archivos].map((url) => copia.add(url).catch(() => undefined)));
+  // Archivos de versiones anteriores que ya nadie usa.
+  if (todos.length) {
+    for (const p of await copia.keys()) {
+      const ruta = new URL(p.url).pathname;
+      if (ruta.startsWith("/_next/static/") && !archivos.has(ruta)) await copia.delete(p);
+    }
+  }
 }
 
 self.addEventListener("install", (evento) => {

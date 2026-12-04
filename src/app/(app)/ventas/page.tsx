@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, History, Lock, Receipt, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
+import { HandCoins, History, Lock, PiggyBank, Receipt, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
@@ -42,6 +42,14 @@ export default async function Ventas() {
         <Button asChild variant="ghost" size="sm">
           <Link href="/ventas/pac">
             <Smartphone /> PAC
+          </Link>
+        </Button>
+      )}
+      {puedeGestionar(ctx) && (
+        // La cajita aparte: solo administradores y socios, nunca los cajeros.
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/ventas/cajita">
+            <PiggyBank /> Cajita
           </Link>
         </Button>
       )}
