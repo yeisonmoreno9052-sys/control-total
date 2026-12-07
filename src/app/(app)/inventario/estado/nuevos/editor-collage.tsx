@@ -131,7 +131,7 @@ export function EditorCollage({
   const lista = resultados ?? novedades;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
       <Lienzo lienzo={lienzo} listo={!!fuentes} />
 
       <div className="space-y-5">
