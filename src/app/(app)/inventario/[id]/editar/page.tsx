@@ -6,9 +6,9 @@ import { slugCatalogo } from "@/lib/datos/catalogo";
 import { listarCategorias, obtenerMargenNegocio } from "@/lib/datos/categorias";
 import { MAX_FOTOS_EXTRA, obtenerGaleria } from "@/lib/datos/fotos-catalogo";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
-import { obtenerProducto } from "@/lib/datos/productos";
+import { costoParaEditar, obtenerProducto } from "@/lib/datos/productos";
 import { exigirModulo } from "@/lib/modulos";
-import { puedeEditarProductos, puedeGestionar, puedeVerCostos } from "@/lib/permisos";
+import { puedeEditarProductos, puedeEscribirCostos, puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 import { FormularioProducto } from "../../formulario-producto";
 import { FotoProducto } from "./foto-producto";
@@ -23,11 +23,12 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
   const { id } = await params;
   const producto = await obtenerProducto(ctx, id);
   if (!producto) return <NoEncontrado />;
-  const [categorias, margen, preferencias, catalogo] = await Promise.all([
+  const [categorias, margen, preferencias, catalogo, costo] = await Promise.all([
     listarCategorias(ctx, producto.negocioId),
     obtenerMargenNegocio(ctx, producto.negocioId),
     obtenerPreferenciasVenta(ctx, producto.negocioId),
     slugCatalogo(ctx, producto.negocioId),
+    costoParaEditar(ctx, producto.id),
   ]);
   // Las fotos extra solo sirven si la tienda tiene el catálogo en línea prendido.
   const galeria = catalogo ? await obtenerGaleria(ctx, producto.id) : null;
@@ -46,7 +47,7 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
         margenNegocio={margen}
         ivaPorDefecto={preferencias.ivaPorDefecto}
         usaBotonesRapidos={preferencias.botonesRapidos}
-        verCostos={puedeVerCostos(ctx)}
+        verCostos={puedeEscribirCostos(ctx)}
         crearCategorias={puedeGestionar(ctx)}
         valores={{
           id: producto.id,
@@ -55,7 +56,7 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
           nombre: producto.nombre,
           descripcion: producto.descripcion ?? "",
           categoriaId: producto.categoriaId ?? "",
-          costo: producto.costo ?? 0,
+          costo: producto.costo ?? costo ?? 0,
           precioVenta: producto.precioVenta,
           stockMinimo: producto.stockMinimo,
           unidad: producto.unidad,

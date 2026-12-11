@@ -31,6 +31,7 @@ export default async function EditarUsuario({ params }: PageProps<"/configuracio
           negocios: usuario.rol === "ADMINISTRADOR" ? [] : usuario.negocios.map((n) => n.id),
           puedeCrearProductos: usuario.puedeCrearProductos,
           puedeRegistrarGastos: usuario.puedeRegistrarGastos,
+          puedePonerCostos: usuario.puedePonerCostos,
         }}
         roles={OPCIONES_ROL}
         negocios={negocios.map((n) => ({ id: n.id, nombre: n.nombre }))}

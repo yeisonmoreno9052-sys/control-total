@@ -236,6 +236,7 @@ async function prepararEmpresa() {
       debeCambiarContrasena: false,
       puedeCrearProductos: false,
       puedeRegistrarGastos: false,
+      puedePonerCostos: false,
     });
     const [ua, uc] = USUARIOS_DEMO;
     await tx.usuarioNegocio.deleteMany({ where: { empresaId: empresa.id } });

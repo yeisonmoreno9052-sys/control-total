@@ -36,6 +36,8 @@ export type UsuarioVista = {
   puedeCrearProductos: boolean;
   /** Cajero que puede anotar gastos de la caja. */
   puedeRegistrarGastos: boolean;
+  /** Cajero que crea productos y escribe su precio de compra. */
+  puedePonerCostos: boolean;
   debeCambiarContrasena: boolean;
   bloqueado: boolean;
 };
@@ -54,6 +56,7 @@ export async function listarUsuarios(ctx: Contexto, ahora = new Date()): Promise
         activo: true,
         puedeCrearProductos: true,
         puedeRegistrarGastos: true,
+        puedePonerCostos: true,
         debeCambiarContrasena: true,
         bloqueadoHasta: true,
       },
@@ -70,6 +73,7 @@ export async function listarUsuarios(ctx: Contexto, ahora = new Date()): Promise
     activo: u.activo,
     puedeCrearProductos: u.rol === "CAJERO" && u.puedeCrearProductos,
     puedeRegistrarGastos: u.rol === "CAJERO" && u.puedeRegistrarGastos,
+    puedePonerCostos: u.rol === "CAJERO" && u.puedeCrearProductos && u.puedePonerCostos,
     debeCambiarContrasena: u.debeCambiarContrasena,
     bloqueado: !!u.bloqueadoHasta && u.bloqueadoHasta > ahora,
     negocios:
@@ -96,6 +100,8 @@ const datosBase = {
   /** Solo cuenta para cajeros. */
   puedeCrearProductos: z.boolean().default(false),
   puedeRegistrarGastos: z.boolean().default(false),
+  /** Solo cuenta si además crea productos. */
+  puedePonerCostos: z.boolean().default(false),
 };
 
 export const esquemaNuevoUsuario = z.object({
@@ -169,6 +175,7 @@ export async function crearUsuario(ctx: Contexto, entrada: unknown): Promise<Res
           rol: d.rol,
           puedeCrearProductos: d.rol === "CAJERO" && d.puedeCrearProductos,
           puedeRegistrarGastos: d.rol === "CAJERO" && d.puedeRegistrarGastos,
+          puedePonerCostos: d.rol === "CAJERO" && d.puedeCrearProductos && d.puedePonerCostos,
           hashContrasena: hash,
           debeCambiarContrasena: true,
         },
@@ -190,6 +197,7 @@ export async function crearUsuario(ctx: Contexto, entrada: unknown): Promise<Res
           negocios: await nombresNegocios(tx, ctx, negocios),
           puedeCrearProductos: d.rol === "CAJERO" && d.puedeCrearProductos,
           puedeRegistrarGastos: d.rol === "CAJERO" && d.puedeRegistrarGastos,
+          puedePonerCostos: d.rol === "CAJERO" && d.puedeCrearProductos && d.puedePonerCostos,
         },
       });
       return u.id;
@@ -222,9 +230,10 @@ export async function editarUsuario(ctx: Contexto, id: string, entrada: unknown)
       const antes = await tx.usuarioNegocio.findMany({ where: { usuarioId: id }, select: { negocioId: true } });
       const creaProductos = d.rol === "CAJERO" && d.puedeCrearProductos;
       const anotaGastos = d.rol === "CAJERO" && d.puedeRegistrarGastos;
+      const poneCostos = creaProductos && d.puedePonerCostos;
       await tx.usuario.update({
         where: { id },
-        data: { nombre: d.nombre, rol: d.rol, puedeCrearProductos: creaProductos, puedeRegistrarGastos: anotaGastos },
+        data: { nombre: d.nombre, rol: d.rol, puedeCrearProductos: creaProductos, puedeRegistrarGastos: anotaGastos, puedePonerCostos: poneCostos },
       });
       await tx.usuarioNegocio.deleteMany({ where: { usuarioId: id } });
       if (negocios.length) {
@@ -246,6 +255,7 @@ export async function editarUsuario(ctx: Contexto, id: string, entrada: unknown)
             negocios: await nombresNegocios(tx, ctx, negociosAntes),
             puedeCrearProductos: u.rol === "CAJERO" && u.puedeCrearProductos,
             puedeRegistrarGastos: u.rol === "CAJERO" && u.puedeRegistrarGastos,
+            puedePonerCostos: u.rol === "CAJERO" && u.puedeCrearProductos && u.puedePonerCostos,
           },
           despues: {
             nombre: d.nombre,
@@ -253,6 +263,7 @@ export async function editarUsuario(ctx: Contexto, id: string, entrada: unknown)
             negocios: await nombresNegocios(tx, ctx, negocios),
             puedeCrearProductos: creaProductos,
             puedeRegistrarGastos: anotaGastos,
+            puedePonerCostos: poneCostos,
           },
         },
       });

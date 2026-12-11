@@ -9,7 +9,7 @@ import { Decimal, formatearCantidad, leerCantidad, MENSAJES_CANTIDAD, validarCan
 import { leerPresentaciones, type Presentacion } from "@/lib/inventario/presentaciones";
 import { formatearPesos } from "@/lib/formato";
 import type { ProductoEntrada } from "@/lib/inventario/esquemas";
-import { exigirEdicionProductos, exigirGestion, puedeVerCostos } from "@/lib/permisos";
+import { exigirEdicionProductos, exigirGestion, puedeEscribirCostos } from "@/lib/permisos";
 import { AccesoDenegado, datosDe } from "./alcance";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
@@ -164,7 +164,7 @@ export async function crearProducto(
   exigirEdicionProductos(ctx);
   exigirNegocioPermitido(ctx, negocioId);
   // El cajero con permiso no ve costos: su producto nace con costo 0 y el administrador lo completa.
-  if (!puedeVerCostos(ctx)) entrada = { ...entrada, costo: 0 };
+  if (!puedeEscribirCostos(ctx)) entrada = { ...entrada, costo: 0 };
 
   const stockInicial = stockInicialTexto.trim() ? leerCantidad(stockInicialTexto) : new Decimal(0);
   const errorStock = validarCantidad(stockInicial, { fraccionado: entrada.fraccionado });
@@ -208,7 +208,7 @@ export async function actualizarProducto(ctx: Contexto, id: string, entrada: Pro
   });
   if (!actual) return { ok: false, error: "No encontramos ese producto." };
   // Quien no ve costos tampoco los cambia: se deja el que tenía.
-  if (!puedeVerCostos(ctx)) entrada = { ...entrada, costo: actual.costo };
+  if (!puedeEscribirCostos(ctx)) entrada = { ...entrada, costo: actual.costo };
 
   if (!entrada.fraccionado && !new Decimal(actual.stock.toString()).isInteger()) {
     return {

@@ -18,6 +18,7 @@ export type UsuarioFormulario = {
   negocios: string[];
   puedeCrearProductos: boolean;
   puedeRegistrarGastos: boolean;
+  puedePonerCostos: boolean;
 };
 
 /** Contraseña temporal fácil de dictar: palabra + 4 números. */
@@ -71,6 +72,7 @@ export function FormularioUsuario({
 }) {
   const [estado, accion, guardando] = useActionState<EstadoUsuario, FormData>(guardarUsuarioAccion, {});
   const [rol, setRol] = useState(usuario?.rol ?? "CAJERO");
+  const [creaProductos, setCreaProductos] = useState(usuario?.puedeCrearProductos ?? false);
   const e = estado.campos ?? {};
 
   return (
@@ -175,13 +177,31 @@ export function FormularioUsuario({
           <input
             type="checkbox"
             name="puedeCrearProductos"
-            defaultChecked={usuario?.puedeCrearProductos ?? false}
+            checked={creaProductos}
+            onChange={(ev) => setCreaProductos(ev.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-primary"
           />
           <span>
             <span className="block font-medium">Puede crear y editar productos</span>
             <span className="block text-sm text-muted-foreground">
-              Nombre, precio, foto y botón de la caja. Sigue sin ver costos ni ganancias, y no ajusta el stock.
+              Nombre, precio, foto y botón de la caja. No ve reportes ni ganancias, y no ajusta el stock.
+            </span>
+          </span>
+        </label>
+      )}
+
+      {rol === "CAJERO" && creaProductos && (
+        <label className="ml-6 flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 shadow-suave hover:bg-muted/40">
+          <input
+            type="checkbox"
+            name="puedePonerCostos"
+            defaultChecked={usuario?.puedePonerCostos ?? false}
+            className="mt-0.5 size-5 shrink-0 accent-primary"
+          />
+          <span>
+            <span className="block font-medium">Puede poner el precio de compra</span>
+            <span className="block text-sm text-muted-foreground">
+              Escribe lo que costó cada producto cuando llega mercancía. Sigue sin ver reportes, utilidades ni cierres.
             </span>
           </span>
         </label>
