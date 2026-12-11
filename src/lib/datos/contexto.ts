@@ -18,6 +18,8 @@ export type Contexto = {
   puedeCrearProductos: boolean;
   /** Cajero con permiso para anotar gastos pagados con plata de la caja. */
   puedeRegistrarGastos: boolean;
+  /** Cajero que crea productos y puede escribir su precio de compra. */
+  puedePonerCostos: boolean;
 };
 
 /**
@@ -62,5 +64,6 @@ export async function cargarContexto(usuarioId: string): Promise<Contexto | null
     debeCambiarContrasena: usuario.debeCambiarContrasena,
     puedeCrearProductos: usuario.rol === "CAJERO" && usuario.puedeCrearProductos,
     puedeRegistrarGastos: usuario.rol === "CAJERO" && usuario.puedeRegistrarGastos,
+    puedePonerCostos: usuario.rol === "CAJERO" && usuario.puedeCrearProductos && usuario.puedePonerCostos,
   };
 }

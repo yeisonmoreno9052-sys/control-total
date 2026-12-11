@@ -16,7 +16,7 @@ import { corregirLector } from "@/lib/inventario/lector";
 import { paraBuscar } from "@/lib/texto";
 import { Decimal } from "@/lib/inventario/cantidades";
 import { erroresPorCampo } from "@/lib/inventario/esquemas";
-import { exigirEdicionProductos, exigirGestion, puedeVerCostos } from "@/lib/permisos";
+import { exigirEdicionProductos, exigirGestion, puedeEscribirCostos } from "@/lib/permisos";
 import { datosDe } from "./alcance";
 import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
@@ -123,7 +123,7 @@ export async function crearPrenda(
   if (!r.success) return { ok: false, error: "Revisa los campos marcados.", campos: erroresPorCampo(r.error) };
   const p = r.data;
   // Quien no ve costos crea con costo 0; el administrador lo completa.
-  const costo = puedeVerCostos(ctx) ? p.costo : 0;
+  const costo = puedeEscribirCostos(ctx) ? p.costo : 0;
   if (!(await validarCategoria(ctx, negocioId, p.categoriaId))) {
     return { ok: false, error: "Esa categoría no existe en este negocio.", campos: { categoriaId: "Elige otra." } };
   }

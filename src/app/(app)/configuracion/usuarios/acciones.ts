@@ -30,6 +30,7 @@ export async function guardarUsuarioAccion(_: EstadoUsuario, f: FormData): Promi
     negocios: f.getAll("negocios").map(String),
     puedeCrearProductos: f.get("puedeCrearProductos") === "on",
     puedeRegistrarGastos: f.get("puedeRegistrarGastos") === "on",
+    puedePonerCostos: f.get("puedePonerCostos") === "on",
   };
   const r = id
     ? await editarUsuario(ctx, id, datos)

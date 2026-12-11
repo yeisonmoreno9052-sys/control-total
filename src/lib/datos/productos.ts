@@ -7,7 +7,7 @@ import type { PromoCaja } from "@/lib/ventas/promociones";
 import { corregirLector } from "@/lib/inventario/lector";
 import { leerPresentaciones, type Presentacion } from "@/lib/inventario/presentaciones";
 import { ordenarConPrendas } from "@/lib/inventario/prendas";
-import { puedeVerCostos } from "@/lib/permisos";
+import { puedeEscribirCostos, puedeVerCostos } from "@/lib/permisos";
 import { AccesoDenegado, datosDe } from "./alcance";
 import type { Contexto } from "./contexto";
 import { urlFoto } from "./fotos-producto";
@@ -214,6 +214,16 @@ export async function obtenerProducto(ctx: Contexto, id: string) {
   if (!fila) return null;
   const categorias = await nombresCategorias(ctx, [fila.categoriaId]);
   return aVista(fila as Fila, categorias);
+}
+
+/**
+ * Costo de un producto para el formulario de edición del cajero que tiene el permiso
+ * "Puede poner el precio de compra". A quien no lo tiene no se le entrega nunca.
+ */
+export async function costoParaEditar(ctx: Contexto, id: string): Promise<number | null> {
+  if (!puedeEscribirCostos(ctx)) return null;
+  const fila = await datosDe(ctx).producto.findFirst({ where: { id }, select: { costo: true } });
+  return fila?.costo ?? null;
 }
 
 /** Cantidad de productos activos con stock en o por debajo del mínimo. */

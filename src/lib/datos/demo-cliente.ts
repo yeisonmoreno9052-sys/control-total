@@ -146,6 +146,7 @@ export async function crearDemoCliente(
     debeCambiarContrasena: false,
     puedeCrearProductos: false,
     puedeRegistrarGastos: false,
+    puedePonerCostos: false,
   };
   const trabajo = armando.then(() =>
     armar(ctx, ctx, [{ id: creado.negocioId, demo: plantilla }], opciones.dias ?? DIAS_HISTORIA, randomInt(1, 1_000_000)),

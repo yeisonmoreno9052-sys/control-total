@@ -24,6 +24,15 @@ export function puedeEditarProductos(ctx: Pick<Contexto, "rol" | "puedeCrearProd
   return puedeGestionar(ctx) || (ctx.rol === "CAJERO" && ctx.puedeCrearProductos);
 }
 
+/**
+ * Escribir el precio de compra (costo) al crear o editar productos: quien ve costos, o un
+ * cajero que crea productos y tiene además el permiso "Puede poner el precio de compra".
+ * Ese cajero sigue sin ver reportes, utilidades ni el costo en las demás pantallas.
+ */
+export function puedeEscribirCostos(ctx: Pick<Contexto, "rol" | "puedeCrearProductos" | "puedePonerCostos">) {
+  return puedeVerCostos(ctx) || (ctx.rol === "CAJERO" && ctx.puedeCrearProductos && ctx.puedePonerCostos);
+}
+
 export function exigirEdicionProductos(ctx: Pick<Contexto, "rol" | "puedeCrearProductos">) {
   if (!puedeEditarProductos(ctx)) throw new AccesoDenegado("no tienes permiso para crear o editar productos");
 }

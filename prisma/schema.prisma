@@ -194,6 +194,8 @@ model Usuario {
   puedeCrearProductos   Boolean   @default(false)
   /// Cajero que puede anotar gastos pagados con plata de la caja (sin ver reportes ni utilidades).
   puedeRegistrarGastos  Boolean   @default(false)
+  /// Cajero que crea productos y además escribe el precio de compra (costo). Sigue sin ver reportes ni utilidades.
+  puedePonerCostos      Boolean   @default(false)
   /// Contraseña temporal puesta por el administrador: debe cambiarla al entrar.
   debeCambiarContrasena Boolean   @default(false)
   /// Intentos fallidos seguidos; al llegar a 5 se bloquea 15 minutos.

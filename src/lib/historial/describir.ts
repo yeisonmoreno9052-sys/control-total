@@ -206,6 +206,11 @@ export function describirAuditoria(
             ? "ahora puede anotar gastos"
             : "ya no puede anotar gastos"
           : "",
+        !!antes.puedePonerCostos !== !!despues.puedePonerCostos
+          ? despues.puedePonerCostos
+            ? "ahora puede poner el precio de compra"
+            : "ya no puede poner el precio de compra"
+          : "",
       ].filter(Boolean);
       return {
         frase: `cambió los permisos de ${texto(d.nombre)}`,
