@@ -11,6 +11,7 @@ import { puedeEscribirCostos, puedeVerCostos } from "@/lib/permisos";
 import { AccesoDenegado, datosDe } from "./alcance";
 import type { Contexto } from "./contexto";
 import { urlFoto } from "./fotos-producto";
+import { apartadosDe } from "./pedidos";
 
 export const POR_PAGINA = 50;
 
@@ -315,6 +316,8 @@ export type ProductoCaja = {
    * propia, para que dos "Varios" en la misma venta sean líneas aparte. El valor va en precioVenta.
    */
   varios?: { clave: string; descripcion: string } | null;
+  /** Unidades apartadas por pedidos del catálogo que no han vencido: no se le venden a otra persona. */
+  apartado?: number;
 };
 
 const CAMPOS_CAJA = {
@@ -350,10 +353,15 @@ function aCaja<T extends FilaCaja>({ fotoEn, presentaciones, promocionId, ...p }
   };
 }
 
-/** Igual que aCaja, para una lista, trayendo antes sus promociones. */
+/** Igual que aCaja, para una lista, trayendo antes sus promociones y lo apartado por pedidos. */
 async function aCajaTodas<T extends FilaCaja>(ctx: Contexto, filas: T[]) {
-  const promos = await promosDe(ctx, filas);
-  return filas.map((f) => aCaja(f, promos));
+  if (!filas.length) return [];
+  const [promos, apartados] = await Promise.all([promosDe(ctx, filas), apartadosDe(ctx, filas.map((f) => f.id))]);
+  return filas.map((f) => {
+    const p = aCaja(f, promos);
+    const apartado = apartados.get(f.id);
+    return apartado ? { ...p, apartado } : p;
+  });
 }
 
 /**

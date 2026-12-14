@@ -22,6 +22,7 @@ import { datosDe } from "./alcance";
 import { cajaAbiertaDeHoy } from "./caja";
 import { limpiarDescripcion, nombreVarios, problemaVarios } from "@/lib/ventas/varios";
 import { prisma } from "./cliente";
+import { apartadosEnVenta, marcarPedidoCobrado } from "./pedidos";
 import type { Contexto } from "./contexto";
 import {
   exigirNegocioPermitido,
@@ -80,6 +81,8 @@ export type EntradaVenta = {
    * internet, la caja la guarda para subirla después con el mismo código y no queda repetida.
    */
   idLocal?: string | null;
+  /** Pedido del catálogo que se está cobrando: queda pagado y sus tallas apartadas sí se pueden vender. */
+  pedidoId?: string | null;
 };
 
 type ProductoBloqueado = {
@@ -198,6 +201,8 @@ export async function registrarVenta(
           return { producto: p, presentacion, cantidad, unidades, descuento: l.descuento ?? null, varios };
         });
 
+        // Lo apartado por pedidos del catálogo (menos el que se está cobrando) no se le vende a otra persona.
+        const apartados = await apartadosEnVenta(tx, ctx, negocioId, entrada.pedidoId ?? null);
         for (const [id, cantidad] of pedido) {
           const p = productos.get(id)!;
           if (!p.controlaStock) continue; // tinto, jugos: se venden siempre
@@ -207,6 +212,12 @@ export async function registrarVenta(
               stock.lte(0)
                 ? `No hay stock de "${p.nombre}".`
                 : `No hay suficiente stock de "${p.nombre}": solo quedan ${formatearCantidad(stock)}.`,
+            );
+          }
+          const apartado = apartados.cantidades.get(id) ?? 0;
+          if (apartado && cantidad.greaterThan(stock.minus(apartado))) {
+            throw new ErrorVenta(
+              `"${p.nombre}" está apartada para el ${apartados.quien.get(id)}. Si ya no la quiere, cancela ese pedido en Ventas → Pedidos.`,
             );
           }
         }
@@ -281,6 +292,9 @@ export async function registrarVenta(
             cantidad: cantidad.negated(),
             nota: `Venta Nº ${consecutivo}`,
           });
+        }
+        if (entrada.pedidoId && !(await marcarPedidoCobrado(tx, ctx, negocioId, entrada.pedidoId, venta.id))) {
+          throw new ErrorVenta("Ese pedido ya se cobró o se canceló. Quítalo de la caja y revisa en Pedidos.");
         }
         return { ok: true as const, id: venta.id, consecutivo, total: totales.total, cambio: pago.cambio };
       },

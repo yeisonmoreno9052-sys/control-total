@@ -1,7 +1,8 @@
 "use client";
 
 // Bolsa de compras del catálogo: el cliente junta varias prendas y manda un solo
-// WhatsApp con todo el pedido. Se guarda en este celular (no en el servidor).
+// WhatsApp con todo el pedido. La bolsa se guarda en este celular; al pedir, el pedido
+// queda guardado en Control Total con su número ("Pedido #12") y aparta las tallas.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { describirLinea, linkWhatsapp, mensajePedido, type LineaPedido } from "@/lib/catalogo/catalogo";
@@ -55,6 +56,26 @@ function leer(clave: string): ItemBolsa[] {
 
 const montado = () => () => {};
 
+const LLAVE_NOMBRE = "ct-nombre";
+
+/** Nombre que la clienta escribió en la bolsa (opcional), para que la tienda sepa de quién es el pedido. */
+function leerNombre(): string | null {
+  try {
+    return localStorage.getItem(LLAVE_NOMBRE)?.trim().slice(0, 60) || null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarNombre(nombre: string) {
+  try {
+    if (nombre.trim()) localStorage.setItem(LLAVE_NOMBRE, nombre.trim().slice(0, 60));
+    else localStorage.removeItem(LLAVE_NOMBRE);
+  } catch {
+    // Sin almacenamiento: el pedido sale sin nombre.
+  }
+}
+
 export function contarEvento(slug: string, tipo: "vista" | "pedido", claves: string[]) {
   try {
     const cuerpo = JSON.stringify({ tipo, claves });
@@ -92,7 +113,30 @@ export function ProveedorBolsa({ slug, tienda, whatsapp, children }: { slug: str
     (lineas: LineaPedido[], claves: string[]) => {
       if (!whatsapp) return;
       contarEvento(slug, "pedido", claves);
-      window.open(linkWhatsapp(whatsapp, mensajePedido(tienda, lineas)), "_blank", "noopener");
+      // La pestaña se abre ya, en el toque: si se abre después de guardar, el celular la bloquea.
+      const ventana = window.open("", "_blank");
+      if (ventana) ventana.opener = null;
+      const cliente = leerNombre();
+      const ir = (numero: number | null) => {
+        const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, cliente));
+        if (ventana && !ventana.closed) ventana.location.href = url;
+        else window.location.href = url;
+      };
+      const conProducto = lineas.filter((l) => l.productoId);
+      if (!conProducto.length) return ir(null);
+      // Si guardar el pedido falla o tarda, el WhatsApp sale igual, solo que sin número.
+      const control = new AbortController();
+      const espera = setTimeout(() => control.abort(), 5000);
+      fetch(`/c/${slug}/pedido`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lineas: conProducto.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })), cliente }),
+        signal: control.signal,
+      })
+        .then((r) => r.json() as Promise<{ ok: boolean; numero?: number }>)
+        .then((r) => ir(r.ok && r.numero ? r.numero : null))
+        .catch(() => ir(null))
+        .finally(() => clearTimeout(espera));
     },
     [slug, tienda, whatsapp],
   );
@@ -192,6 +236,7 @@ export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
 function PanelBolsa({ cerrar }: { cerrar: () => void }) {
   const { items, cambiar, pedir, whatsapp } = useBolsa();
   const total = items.reduce((s, i) => s + i.cantidad * i.precio, 0);
+  const [nombre, setNombre] = useState(() => leerNombre() ?? "");
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
     window.addEventListener("keydown", esc);
@@ -266,12 +311,28 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
                 <span className="text-[11px] font-medium tracking-[0.22em] text-[var(--ct-gris)] uppercase">Total</span>
                 <span className="text-2xl font-semibold tracking-[0.04em]">{formatearPesos(total)}</span>
               </div>
+              {whatsapp && (
+                <label className="block">
+                  <span className="text-[11px] font-medium tracking-[0.22em] text-[var(--ct-gris)] uppercase">Tu nombre (opcional)</span>
+                  <input
+                    value={nombre}
+                    onChange={(e) => {
+                      setNombre(e.target.value);
+                      guardarNombre(e.target.value);
+                    }}
+                    maxLength={60}
+                    autoComplete="given-name"
+                    placeholder="Para saber de quién es el pedido"
+                    className="mt-1 h-11 w-full border-b border-[var(--ct-borde)] bg-transparent text-base outline-none placeholder:text-[var(--ct-gris)]/70 focus:border-[var(--ct-acento)]"
+                  />
+                </label>
+              )}
               {whatsapp ? (
                 <button
                   type="button"
                   onClick={() =>
                     pedir(
-                      items.map((i) => ({ nombre: i.nombre, talla: i.talla, color: i.color, cantidad: i.cantidad, precio: i.precio, link: i.link })),
+                      items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, talla: i.talla, color: i.color, cantidad: i.cantidad, precio: i.precio, link: i.link })),
                       items.map((i) => i.clave),
                     )
                   }
@@ -282,7 +343,7 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
               ) : (
                 <p className="text-center text-sm text-[var(--ct-gris)]">Pídele a la tienda su número de WhatsApp.</p>
               )}
-              <p className="text-center text-xs text-[var(--ct-gris)]">La tienda te confirma por WhatsApp si todo está disponible.</p>
+              <p className="text-center text-xs text-[var(--ct-gris)]">Te apartamos tus tallas por 24 horas mientras confirmas por WhatsApp.</p>
             </div>
           </>
         )}

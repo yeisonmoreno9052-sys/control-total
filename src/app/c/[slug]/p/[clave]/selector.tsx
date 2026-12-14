@@ -82,7 +82,7 @@ export function SelectorPrenda({
     setFalta(true);
     return false;
   };
-  const linea = () => ({ nombre: tarjeta.nombre, talla: variante?.talla ?? null, color: variante?.color ?? null, cantidad: 1, precio, link: linkPrenda });
+  const linea = () => ({ productoId: variante?.id, nombre: tarjeta.nombre, talla: variante?.talla ?? null, color: variante?.color ?? null, cantidad: 1, precio, link: linkPrenda });
 
   return (
     <div className="md:grid md:grid-cols-2 md:gap-8 md:px-4 md:pt-6">

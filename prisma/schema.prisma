@@ -96,6 +96,7 @@ model Empresa {
   accionesEmy        AccionEmy[]
   lecturasFactura    LecturaFactura[]
   avisosTalla        AvisoTalla[]
+  pedidos            Pedido[]
   vistasCatalogo     VistaCatalogo[]
   operacionesPac     OperacionPac[]
   movimientosCajita  MovimientoCajita[]
@@ -118,6 +119,8 @@ model Negocio {
   /// Último consecutivo usado. Se incrementa dentro de la misma transacción de la venta.
   consecutivoVenta        Int      @default(0)
   consecutivoDevolucion   Int      @default(0)
+  /// Último número de pedido del catálogo en línea ("Pedido #12").
+  consecutivoPedido       Int      @default(0)
   /// Margen sugerido por defecto, en % sobre el costo. Las categorías pueden tener el suyo.
   margenSugerido          Decimal  @default(30) @db.Decimal(6, 2)
   /// IVA con el que nacen los productos nuevos (formulario e importación). 0 si el local no cobra IVA.
@@ -153,6 +156,7 @@ model Negocio {
   promociones        Promocion[]
   avisosTalla        AvisoTalla[]
   vistasCatalogo     VistaCatalogo[]
+  pedidos            Pedido[]
   productos          Producto[]
   movimientos        MovimientoInventario[]
   auditorias         Auditoria[]
@@ -1112,6 +1116,46 @@ model Promocion {
 
 /// "Avísame cuando llegue mi talla": un cliente del catálogo en línea deja su WhatsApp para una
 /// talla o color agotado. Al registrar "Llegó mercancía" de esa prenda, el negocio ve la lista.
+/// Estado de un pedido del catálogo en línea.
+enum EstadoPedido {
+  /// Llegó por WhatsApp; sus tallas quedan apartadas hasta apartadoHasta.
+  NUEVO
+  /// Se cobró en caja (ventaId): falta entregarlo.
+  PAGADO
+  ENTREGADO
+  CANCELADO
+}
+
+/// Pedido que la clienta manda desde el catálogo en línea. Mientras está NUEVO y no vence,
+/// aparta sus tallas: la caja no las vende a otra persona. Se cobra en caja como una venta normal.
+model Pedido {
+  id            String       @id @default(cuid())
+  empresaId     String
+  negocioId     String
+  /// Número del negocio que ve la clienta en WhatsApp ("Pedido #12").
+  numero        Int
+  estado        EstadoPedido @default(NUEVO)
+  /// Nombre que escribió la clienta (opcional).
+  cliente       String?
+  /// [{ productoId, nombre, talla, color, cantidad, precio }] con el precio que vio la clienta.
+  lineas        Json
+  total         Int
+  apartadoHasta DateTime
+  /// Venta con la que se cobró.
+  ventaId       String?      @unique
+  /// Huella (hash) de quien lo mandó, para frenar pedidos en cadena. No es el IP.
+  huella        String?
+  creadoEn      DateTime     @default(now())
+  actualizadoEn DateTime     @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@unique([negocioId, numero])
+  @@index([empresaId])
+  @@index([negocioId, estado, creadoEn])
+}
+
 model AvisoTalla {
   id         String    @id @default(cuid())
   empresaId  String

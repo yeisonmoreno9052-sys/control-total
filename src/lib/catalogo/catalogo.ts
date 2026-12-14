@@ -57,6 +57,8 @@ export function linkWhatsapp(numero: string, mensaje: string) {
 }
 
 export type LineaPedido = {
+  /** Talla y color exactos: con esto el pedido queda guardado en Control Total. */
+  productoId?: string;
   nombre: string;
   talla?: string | null;
   color?: string | null;
@@ -71,13 +73,22 @@ export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color"
   return [l.nombre, l.talla ? `Talla ${l.talla}` : null, l.color].filter(Boolean).join(" · ");
 }
 
-/** El mensaje que le llega al negocio por WhatsApp. Una prenda o la bolsa completa. */
-export function mensajePedido(negocio: string, lineas: LineaPedido[]) {
+/**
+ * El mensaje que le llega al negocio por WhatsApp. Una prenda o la bolsa completa.
+ * numero: el pedido quedó guardado en Control Total ("Pedido #12"); null si no se pudo guardar.
+ */
+export function mensajePedido(negocio: string, lineas: LineaPedido[], numero: number | null = null, cliente: string | null = null) {
+  const encabezado = [
+    numero ? `🧾 *Pedido #${numero}*` : null,
+    cliente ? `A nombre de: ${cliente}` : null,
+  ].filter((x): x is string => !!x);
+  const cabeza = encabezado.length ? [...encabezado, ""] : [];
   if (lineas.length === 1 && lineas[0].cantidad === 1) {
     const l = lineas[0];
     return [
       `¡Hola ${negocio}! Me interesa esta prenda del catálogo:`,
       "",
+      ...cabeza,
       `🛍️ *${l.nombre}*`,
       l.talla ? `Talla: *${l.talla}*` : null,
       l.color ? `Color: *${l.color}*` : null,
@@ -94,6 +105,7 @@ export function mensajePedido(negocio: string, lineas: LineaPedido[]) {
   return [
     `¡Hola ${negocio}! Quiero hacer este pedido del catálogo:`,
     "",
+    ...cabeza,
     ...lineas.map((l, i) => `${i + 1}. ${describirLinea(l)}${l.cantidad > 1 ? ` x${l.cantidad}` : ""} = ${formatearPesos(l.precio * l.cantidad)}`),
     "",
     `*Total: ${formatearPesos(total)}* (${unidades} ${unidades === 1 ? "prenda" : "prendas"})`,

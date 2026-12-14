@@ -92,13 +92,15 @@ export type PreferenciasVenta = {
   aceptaTarjeta: boolean;
   aceptaSistecredito: boolean;
   usaPac: boolean;
+  /** Solo lectura aquí: con catálogo en línea la caja muestra los pedidos. Se cambia en Catálogo en línea. */
+  catalogoActivo?: boolean;
 };
 
 /** IVA con el que nacen los productos y si la caja usa botones rápidos. */
 export async function obtenerPreferenciasVenta(ctx: Contexto, negocioId: string): Promise<PreferenciasVenta> {
   const n = await datosDe(ctx).negocio.findFirst({
     where: { id: negocioId },
-    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, aceptaTarjeta: true, aceptaSistecredito: true, usaPac: true },
+    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, aceptaTarjeta: true, aceptaSistecredito: true, usaPac: true, catalogoActivo: true },
   });
   return (
     n ?? {
@@ -136,7 +138,7 @@ export async function guardarPreferenciasVenta(ctx: Contexto, negocioId: string,
     await tx.negocio.update({ where: { id: negocioId }, data: datos.data });
     const cambios: Record<string, { antes: number | boolean; despues: number | boolean }> = {};
     for (const [campo, valor] of Object.entries(datos.data)) {
-      const previo = antes[campo as keyof PreferenciasVenta];
+      const previo = antes[campo as keyof PreferenciasVenta] ?? false;
       if (previo !== valor) cambios[campo] = { antes: previo, despues: valor };
     }
     if (Object.keys(cambios).length) {
