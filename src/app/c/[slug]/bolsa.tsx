@@ -204,20 +204,22 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
         aria-modal="true"
         aria-label="Mi bolsa"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-3xl bg-[var(--ct-fondo)] sm:rounded-3xl"
+        className="flex max-h-[88dvh] w-full max-w-lg flex-col bg-[var(--ct-fondo)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--ct-borde)] px-5 py-4">
-          <h2 className="text-xl font-bold">Mi bolsa</h2>
+          <h2 className="font-[family-name:var(--ct-serif)] text-[28px] leading-none font-medium">
+            Mi <i className="text-[var(--ct-acento)]">bolsa</i>
+          </h2>
           <button type="button" onClick={cerrar} aria-label="Cerrar" className="flex size-10 items-center justify-center rounded-full bg-black/5">
             <X className="size-5" />
           </button>
         </div>
         {items.length === 0 ? (
           <div className="space-y-2 px-6 py-12 text-center">
-            <p className="text-4xl">🛍️</p>
-            <p className="font-semibold">Tu bolsa está vacía</p>
+            <ShoppingBag className="mx-auto size-9 text-[var(--ct-acento)]" strokeWidth={1.25} aria-hidden="true" />
+            <p className="font-[family-name:var(--ct-serif)] text-2xl font-medium">Tu bolsa está vacía</p>
             <p className="text-sm text-[var(--ct-gris)]">Escoge una prenda, su talla y su color, y toca &quot;Agregar a la bolsa&quot;.</p>
-            <button type="button" onClick={cerrar} className="mt-3 h-12 rounded-xl bg-[var(--ct-noche)] px-6 font-semibold text-white">
+            <button type="button" onClick={cerrar} className="mt-3 h-12 bg-[var(--ct-noche)] px-6 text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase">
               Ver el catálogo
             </button>
           </div>
@@ -226,16 +228,16 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
             <ul className="flex-1 divide-y divide-[var(--ct-borde)] overflow-y-auto px-5">
               {items.map((i) => (
                 <li key={i.productoId} className="flex items-center gap-3 py-3">
-                  <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-[var(--ct-suave)]">
+                  <div className="h-20 w-16 shrink-0 overflow-hidden bg-[var(--ct-suave)]">
                     {i.foto && (
                       // eslint-disable-next-line @next/next/no-img-element -- foto ya achicada al subirla
                       <img src={i.foto} alt="" className="size-full object-cover" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{i.nombre}</p>
+                    <p className="truncate font-[family-name:var(--ct-serif)] text-lg leading-tight font-medium">{i.nombre}</p>
                     <p className="text-sm text-[var(--ct-gris)]">{describirLinea({ nombre: "", talla: i.talla, color: i.color }).replace(/^ · /, "") || " "}</p>
-                    <p className="font-bold">{formatearPesos(i.precio * i.cantidad)}</p>
+                    <p className="text-sm font-semibold tracking-[0.04em]">{formatearPesos(i.precio * i.cantidad)}</p>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -261,8 +263,8 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
             </ul>
             <div className="space-y-3 border-t border-[var(--ct-borde)] px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
-                <span className="text-[var(--ct-gris)]">Total</span>
-                <span className="text-2xl font-extrabold">{formatearPesos(total)}</span>
+                <span className="text-[11px] font-medium tracking-[0.22em] text-[var(--ct-gris)] uppercase">Total</span>
+                <span className="text-2xl font-semibold tracking-[0.04em]">{formatearPesos(total)}</span>
               </div>
               {whatsapp ? (
                 <button
@@ -273,9 +275,9 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
                       items.map((i) => i.clave),
                     )
                   }
-                  className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#25d366] text-lg font-bold text-white"
+                  className="flex h-14 w-full items-center justify-center gap-2.5 bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase"
                 >
-                  <IconoWhatsapp className="size-6" /> Enviar pedido por WhatsApp
+                  <IconoWhatsapp className="size-5" /> Enviar pedido por WhatsApp
                 </button>
               ) : (
                 <p className="text-center text-sm text-[var(--ct-gris)]">Pídele a la tienda su número de WhatsApp.</p>

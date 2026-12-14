@@ -59,3 +59,13 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Catálogo en línea: la foto de la portada se acerca despacio y el nombre aparece suave. */
+@keyframes ct-acercar {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+@keyframes ct-aparecer {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

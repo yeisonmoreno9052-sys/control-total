@@ -56,7 +56,7 @@ export function Muestras({ colores, max = 5 }: { colores: { color: string; dispo
           <span
             key={c.color}
             title={c.color}
-            className="size-3.5 rounded-full ring-1 ring-black/15 ring-inset"
+            className="size-3.5 rounded-full ring-1 ring-black/30"
             style={{ background: hex ?? "linear-gradient(135deg,#ddd,#999)" }}
           />
         );
@@ -124,7 +124,7 @@ export function TarjetaPrenda({ tienda, tarjeta, prioridad = false }: { tienda: 
       <div className="space-y-1 pt-2.5">
         <p className={`${serif} line-clamp-2 text-[18px] leading-tight font-medium`}>{tarjeta.nombre}</p>
         <Precio tarjeta={tarjeta} />
-        {tallas.length > 0 && <p className="truncate text-[11px] tracking-wide text-[var(--ct-gris)]">{tallas.join(" · ")}</p>}
+        {tallas.length > 0 && <p className="truncate text-[11.5px] font-medium tracking-wide text-[var(--ct-tinta)]/70">{tallas.join(" · ")}</p>}
         {tarjeta.promo?.termina && <p className="text-[11px] font-semibold text-[#8c2a2a]">{tarjeta.promo.termina}</p>}
         <Muestras colores={tarjeta.colores} />
       </div>

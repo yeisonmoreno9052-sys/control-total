@@ -254,6 +254,18 @@ export async function hayPromociones(tienda: TiendaPublica) {
   return n > 0;
 }
 
+/** Qué secciones tienen prendas hoy, para no mostrar "Lo nuevo" o "Últimas unidades" vacías. */
+export async function seccionesCatalogo(tienda: TiendaPublica) {
+  const ligeras = await prisma.producto.findMany({
+    where: vendible(tienda.negocioId),
+    select: { id: true, prendaId: true },
+    take: 20_000,
+  });
+  const claves = [...new Set(ligeras.map((l) => l.prendaId ?? l.id))];
+  const tarjetas = await tarjetasDe(tienda.negocioId, claves, diaEnBogota());
+  return { nuevo: tarjetas.some((t) => t.nuevo), ultimas: tarjetas.some((t) => t.ultimas) };
+}
+
 /** Foto de un producto, solo si es de esta tienda y está activo. */
 export async function fotoPublica(tienda: TiendaPublica, productoId: string) {
   const foto = await prisma.fotoProducto.findFirst({
