@@ -262,22 +262,28 @@ function AvisoTalla({ slug, clave, talla, color }: { slug: string; clave: string
 
   if (estado.ok) {
     return (
-      <div className="rounded-2xl bg-emerald-50 p-4 text-emerald-900 ring-1 ring-emerald-200">
-        <p className="font-bold">¡Listo! Te avisamos por WhatsApp 🎉</p>
-        <p className="text-sm">Apenas llegue {que ? `la ${que}` : "esta prenda"}, la tienda te escribe.</p>
+      <div className="space-y-1 border border-[var(--ct-acento)]/50 bg-[var(--ct-suave)] p-5">
+        <p className="font-[family-name:var(--ct-serif)] text-2xl font-medium">Listo, te avisamos por WhatsApp</p>
+        <p className="text-sm text-[var(--ct-gris)]">Apenas llegue {que ? `la ${que}` : "esta prenda"}, la tienda te escribe.</p>
       </div>
     );
   }
   return (
-    <div className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-[var(--ct-borde)]">
-      <p className="font-semibold">😢 Se agotó {que ? `la ${que}` : "esta opción"}</p>
+    <div className="space-y-3 border border-[var(--ct-borde)] bg-white p-5">
+      <div className="space-y-0.5">
+        <p className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-acento)] uppercase">Agotada por ahora</p>
+        <p className="font-[family-name:var(--ct-serif)] text-2xl leading-tight font-medium">
+          {que ? `La ${que} se agotó` : "Esta opción se agotó"}
+        </p>
+        <p className="text-sm text-[var(--ct-gris)]">Déjanos tu WhatsApp y te escribimos apenas llegue.</p>
+      </div>
       {!abierto ? (
         <button
           type="button"
           onClick={() => setAbierto(true)}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--ct-noche)] text-base font-bold text-[var(--ct-acentoClaro)]"
+          className="flex h-14 w-full items-center justify-center gap-2.5 bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase"
         >
-          <BellRing className="size-5" /> Avísame cuando llegue
+          <BellRing className="size-4" /> Avísame cuando llegue
         </button>
       ) : (
         <form
@@ -299,17 +305,17 @@ function AvisoTalla({ slug, clave, talla, color }: { slug: string; clave: string
           className="space-y-3"
         >
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Tu nombre</span>
+            <span className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-gris)] uppercase">Tu nombre</span>
             <input
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
               maxLength={60}
               autoComplete="given-name"
-              className="h-12 w-full rounded-xl bg-[var(--ct-fondo)] px-4 text-base ring-1 ring-[var(--ct-borde)] outline-none focus:ring-2 focus:ring-[var(--ct-acento)]"
+              className="h-12 w-full border-b border-[var(--ct-tinta)]/60 bg-transparent px-1 text-base outline-none focus:border-[var(--ct-acento)]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-semibold">Tu WhatsApp</span>
+            <span className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-gris)] uppercase">Tu WhatsApp</span>
             <input
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
@@ -318,14 +324,14 @@ function AvisoTalla({ slug, clave, talla, color }: { slug: string; clave: string
               autoComplete="tel"
               placeholder="300 123 4567"
               maxLength={20}
-              className="h-12 w-full rounded-xl bg-[var(--ct-fondo)] px-4 text-base ring-1 ring-[var(--ct-borde)] outline-none focus:ring-2 focus:ring-[var(--ct-acento)]"
+              className="h-12 w-full border-b border-[var(--ct-tinta)]/60 bg-transparent px-1 text-base outline-none focus:border-[var(--ct-acento)]"
             />
           </label>
           {estado.error && <p className="text-sm font-semibold text-[#c62f3f]">{estado.error}</p>}
           <button
             type="submit"
             disabled={estado.enviando}
-            className="h-14 w-full rounded-2xl bg-[var(--ct-noche)] text-base font-bold text-[var(--ct-acentoClaro)] disabled:opacity-60"
+            className="h-14 w-full bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase disabled:opacity-60"
           >
             {estado.enviando ? "Guardando…" : "Avisarme por WhatsApp"}
           </button>

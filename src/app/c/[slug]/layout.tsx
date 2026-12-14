@@ -22,7 +22,8 @@ export default function LayoutCatalogo({ children, params }: LayoutProps<"/c/[sl
 async function Marco({ children, params }: { children: React.ReactNode; params: LayoutProps<"/c/[slug]">["params"] }) {
   const tienda = await tiendaDe((await params).slug);
   // Si el link no sirve, la página muestra "no disponible" (not-found.tsx).
-  if (!tienda) return children;
+  // Va con las letras del catálogo y el negro y dorado, para que no se vea como otra página.
+  if (!tienda) return <div className={`${serifa.variable} ${limpia.variable} font-[family-name:var(--ct-sans)]`}>{children}</div>;
   return (
     <div
       id="catalogo-raiz"
@@ -41,10 +42,10 @@ function Cargando() {
     <div className="min-h-dvh bg-[#f7f2ea]" aria-busy="true" aria-label="Cargando el catálogo">
       <div className="h-16 bg-[#0d0c0b]" />
       <div className="mx-auto max-w-5xl space-y-4 px-4 pt-4">
-        <div className="h-12 animate-pulse rounded-2xl bg-black/5" />
+        <div className="h-12 animate-pulse bg-black/5" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="aspect-[4/6] animate-pulse rounded-2xl bg-black/5" />
+            <div key={i} className="aspect-[4/5] animate-pulse bg-black/5" />
           ))}
         </div>
       </div>

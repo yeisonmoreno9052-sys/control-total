@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
-import { categoriasCatalogo, FILTROS, hayPromociones, listarCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
-import { diaEnBogota } from "@/lib/formato";
+import { categoriasCatalogo, FILTROS, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
+import { diaEnBogota, formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa, IconoWhatsapp } from "./bolsa";
-import { Encabezado, Pie, serif, TarjetaPrenda, urlFotoPublica, versalitas } from "./componentes";
+import { Encabezado, Pie, serif, TarjetaPrenda } from "./componentes";
+import { Portada } from "./portada";
 import { tiendaDe } from "./tienda";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -49,6 +50,15 @@ const TITULOS: Record<FiltroCatalogo, string> = {
   ultimas: "Últimas unidades",
 };
 
+/** Qué decir cuando no hay prendas, según lo que la clienta estaba mirando. */
+const VACIO: Record<FiltroCatalogo | "busqueda" | "categoria", [string, string]> = {
+  busqueda: ["No encontramos prendas con eso", "Prueba con otra palabra o escríbenos: te ayudamos a encontrarla."],
+  categoria: ["Por ahora no hay prendas aquí", "Llegan prendas nuevas seguido. Mira el resto del catálogo."],
+  nuevo: ["Pronto llega lo nuevo", "Mientras tanto, mira todo lo que tenemos."],
+  promo: ["Hoy no hay promociones", "Vuelve pronto o mira todo el catálogo."],
+  ultimas: ["Tenemos de todo en buena cantidad", "No hay prendas a punto de agotarse. Mira todo el catálogo."],
+};
+
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
@@ -62,10 +72,11 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const filtro = (FILTROS as readonly string[]).includes(f) ? (f as FiltroCatalogo) : undefined;
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
 
-  const [{ tarjetas, total, paginas }, categorias, promos] = await Promise.all([
+  const [{ tarjetas, total, paginas }, categorias, promos, secciones] = await Promise.all([
     listarCatalogo(tienda, { q, categoria: cat, filtro, pagina }),
     categoriasCatalogo(tienda),
     hayPromociones(tienda),
+    seccionesCatalogo(tienda),
   ]);
   const grupos = agrupar(categorias);
   const grupoActivo = cat.split(" - ")[0];
@@ -91,8 +102,14 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
       : cat
         ? cat.replace(" - ", " · ")
         : null;
-  // Portada solo en la entrada del catálogo, con la foto de la prenda más nueva.
-  const portada = !q && !filtro && !cat && pagina === 1 ? tarjetas.find((t) => t.foto) : undefined;
+  // Portada solo en la entrada del catálogo: va pasando por las 5 prendas más nuevas con foto.
+  const portada =
+    !q && !filtro && !cat && pagina === 1
+      ? tarjetas
+          .filter((t) => t.foto)
+          .slice(0, 5)
+          .map((t) => ({ clave: t.clave, foto: t.foto!, nombre: t.nombre, precio: formatearPesos(t.precioPromo ?? t.precio) }))
+      : [];
   const mes = MESES[Number(diaEnBogota().slice(5, 7)) - 1];
 
   return (
@@ -112,27 +129,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <BotonBolsa />
       </Encabezado>
 
-      {portada && (
-        <section className="relative h-60 overflow-hidden bg-[var(--ct-noche)] text-white">
-          {/* eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada */}
-          <img src={urlFotoPublica(tienda.slug, portada.foto!)} alt="" className="absolute top-0 right-0 h-full w-3/5 object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--ct-noche)] from-40% to-transparent to-80%" />
-          <div className="absolute inset-x-5 bottom-6">
-            <p className={`${versalitas} text-[var(--ct-acentoClaro)]`}>Colección de {mes}</p>
-            <p className={`${serif} mt-2 mb-4 text-[40px] leading-[1.02] font-medium`}>
-              Descubre
-              <br />
-              lo <i className="text-[var(--ct-acentoClaro)]">nuevo</i>
-            </p>
-            <Link
-              href={`/c/${tienda.slug}/p/${portada.clave}`}
-              className="inline-flex h-10 items-center border border-white/80 px-5 text-[11px] font-medium tracking-[0.2em] uppercase"
-            >
-              Ver la prenda
-            </Link>
-          </div>
-        </section>
-      )}
+      <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />
 
       <form action={`/c/${tienda.slug}`} className="px-4 pt-4">
         {cat && <input type="hidden" name="cat" value={cat} />}
@@ -152,9 +149,11 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <Link href={`/c/${tienda.slug}`} className={chip(!cat && !filtro && !q)}>
           Todo
         </Link>
-        <Link href={href({ f: "nuevo", cat: undefined, q: undefined, pagina: undefined })} className={chip(filtro === "nuevo")}>
-          Lo nuevo
-        </Link>
+        {(secciones.nuevo || filtro === "nuevo") && (
+          <Link href={href({ f: "nuevo", cat: undefined, q: undefined, pagina: undefined })} className={chip(filtro === "nuevo")}>
+            Lo nuevo
+          </Link>
+        )}
         {promos && (
           <Link href={href({ f: "promo", cat: undefined, q: undefined })} className={chip(filtro === "promo")}>
             Promociones
@@ -165,9 +164,11 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
             {g}
           </Link>
         ))}
-        <Link href={href({ f: "ultimas", cat: undefined, q: undefined })} className={chip(filtro === "ultimas")}>
-          Últimas unidades
-        </Link>
+        {(secciones.ultimas || filtro === "ultimas") && (
+          <Link href={href({ f: "ultimas", cat: undefined, q: undefined })} className={chip(filtro === "ultimas")}>
+            Últimas unidades
+          </Link>
+        )}
       </nav>
       {subcategorias.length > 0 && (
         <nav aria-label={`Categorías de ${grupoActivo}`} className="flex gap-6 overflow-x-auto px-4 pt-1 [scrollbar-width:none]">
@@ -197,8 +198,8 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
 
       {tarjetas.length === 0 ? (
         <div className="mx-4 space-y-3 bg-white p-8 text-center ring-1 ring-[var(--ct-borde)]">
-          <p className={`${serif} text-2xl font-medium`}>No encontramos prendas con eso</p>
-          <p className="text-sm text-[var(--ct-gris)]">Prueba con otra palabra o escríbenos: te ayudamos a encontrarla.</p>
+          <p className={`${serif} text-2xl font-medium`}>{VACIO[filtro ?? (q ? "busqueda" : "categoria")][0]}</p>
+          <p className="text-sm text-[var(--ct-gris)]">{VACIO[filtro ?? (q ? "busqueda" : "categoria")][1]}</p>
           <Link href={`/c/${tienda.slug}`} className="inline-flex h-11 items-center bg-[var(--ct-noche)] px-5 text-xs font-semibold tracking-[0.18em] text-[var(--ct-acentoClaro)] uppercase">
             Ver todo el catálogo
           </Link>
