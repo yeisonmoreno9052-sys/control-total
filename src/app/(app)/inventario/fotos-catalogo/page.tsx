@@ -112,7 +112,7 @@ export default async function FotosCatalogoPagina({ searchParams }: PageProps<"/
                     )}
                     <span className="flex items-center gap-2">
                       <span className="flex gap-1" aria-hidden>
-                        {Array.from({ length: MAX_FOTOS_EXTRA + 1 }, (_, i) => (
+                        {Array.from({ length: Math.min(5, MAX_FOTOS_EXTRA + 1) }, (_, i) => (
                           <span key={i} className={`h-1.5 w-5 rounded-full ${i < fotos ? "bg-primary" : "bg-muted"}`} />
                         ))}
                       </span>
