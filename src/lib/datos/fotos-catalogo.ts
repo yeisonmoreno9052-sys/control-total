@@ -14,8 +14,11 @@ import type { Contexto } from "./contexto";
 import { FOTO_MAXIMO, guardarFotoProducto, obtenerFotoProducto, urlFoto } from "./fotos-producto";
 import { exigirNegocioPermitido, type Resultado } from "./inventario";
 
-/** Fotos extra por color (más la principal: hasta 5 en la galería). */
-export const MAX_FOTOS_EXTRA = 4;
+/**
+ * Fotos extra por color (más la principal: hasta 10 en la galería de cada color).
+ * Cada foto pesa máximo 400 KB, así que una prenda de 3 colores llena ocupa unos 12 MB.
+ */
+export const MAX_FOTOS_EXTRA = 9;
 
 const mismoColor = (a: string | null | undefined, b: string | null | undefined) => normalizar(a ?? "") === normalizar(b ?? "");
 
@@ -115,7 +118,7 @@ export async function agregarFotoCatalogo(
   });
   const delColor = existentes.filter((f) => mismoColor(f.color, colorFinal));
   if (delColor.length >= MAX_FOTOS_EXTRA) {
-    return { ok: false, error: `Ya tiene ${MAX_FOTOS_EXTRA} fotos extra en este color. Quita una para poner otra.` };
+    return { ok: false, error: `Este color ya tiene ${MAX_FOTOS_EXTRA + 1} fotos, que es el máximo. Quita una para poner otra.` };
   }
   const creada = await prisma.fotoCatalogo.create({
     data: {
