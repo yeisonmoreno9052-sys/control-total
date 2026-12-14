@@ -53,7 +53,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "negocios", "usuarios", "usuarioNegocios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja", "accionesEmy",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
     ],
   },
   Negocio: {
@@ -63,7 +63,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "empresa", "usuarios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
     ],
   },
   Usuario: {
@@ -258,6 +258,14 @@ const MODELOS: Record<string, ReglaModelo> = {
   // Los avisos y las vistas los crea solo el catálogo en línea (catalogo-publico.ts).
   // Desde la app los avisos se marcan como avisados; las vistas solo se leen.
   AvisoTalla: {
+    filtro: deNegocios,
+    alCrear: null,
+    relaciones: ["empresa", "negocio"],
+    porNegocio: true,
+  },
+  // Los pedidos los crea solo el catálogo en línea (pedidos.ts). Desde la app se cobran,
+  // se entregan o se cancelan (cambia el estado); nunca se borran.
+  Pedido: {
     filtro: deNegocios,
     alCrear: null,
     relaciones: ["empresa", "negocio"],

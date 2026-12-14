@@ -50,6 +50,8 @@ export function DialogoCobrar(props: {
   mediosExtra?: MediosExtra;
   /** Arranca con "Fiado" elegido (al volver de escoger el cliente). */
   formaInicial?: FormaPago["forma"];
+  /** Pedido del catálogo que se cobra con esta venta. */
+  pedidoId?: string | null;
   /** Abre la ventana para escoger o crear el cliente al que se le fía. */
   onElegirCliente?: () => void;
   onVendida: () => void;
@@ -118,6 +120,7 @@ function FormularioPago({
   permiteCredito = false,
   mediosExtra,
   formaInicial,
+  pedidoId,
   onElegirCliente,
   onVendida,
   onPreciosCambiaron,
@@ -130,6 +133,7 @@ function FormularioPago({
   permiteCredito?: boolean;
   mediosExtra?: MediosExtra;
   formaInicial?: FormaPago["forma"];
+  pedidoId?: string | null;
   onElegirCliente?: () => void;
   onVendida: (v: Vendida) => void;
   onPreciosCambiaron: () => void;
@@ -209,6 +213,10 @@ function FormularioPago({
     setError(null);
     const idLocal = idLocalActual();
     if (!enLinea) {
+      if (pedidoId) {
+        setEnviando(false);
+        return setError("Sin internet no se puede cobrar un pedido del catálogo. Espera a que vuelva el internet.");
+      }
       if (fiado || esDeTercero(forma)) {
         setEnviando(false);
         return setError(`Sin internet no se puede ${fiado ? "fiar" : "cobrar así"}. Cobra en efectivo o transferencia.`);
@@ -233,6 +241,7 @@ function FormularioPago({
         descuentoGeneral,
         clienteId: cliente?.id ?? null,
         totalEsperado: total,
+        pedidoId: pedidoId ?? null,
         pago,
       }), 20_000);
       if (r.ok) {

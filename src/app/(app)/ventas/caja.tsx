@@ -37,8 +37,23 @@ export type Linea = {
   /** Nombre de la promoción con fecha que puso el descuento (se calcula, no se guarda). */
   promo?: string | null;
 };
+/**
+ * Pedido del catálogo que se está cobrando. reservado: lo que el mismo pedido tiene apartado,
+ * que sí se puede vender aquí (a otra venta no).
+ */
+export type PedidoCaja = { id: string; numero: number; cliente: string | null; reservado: Record<string, number> };
+
+/** Lo que manda la página al abrir /ventas?pedido=…: el pedido para cargar en la caja. */
+export type PedidoACargar = { id: string; numero: number; cliente: string | null; lineas: { productoId: string; cantidad: number }[] };
+
 /** nombreEspera: si la venta salió de "en espera", con qué nombre estaba, para volver a dejarla igual. */
-type Guardado = { lineas: Linea[]; descuentoGeneral: Descuento | null; cliente: ClienteVista | null; nombreEspera?: string | null };
+type Guardado = {
+  lineas: Linea[];
+  descuentoGeneral: Descuento | null;
+  cliente: ClienteVista | null;
+  nombreEspera?: string | null;
+  pedido?: PedidoCaja | null;
+};
 
 const unidadCorta = (u: string) => UNIDADES[u as UnidadMedida]?.corto ?? "";
 
@@ -80,13 +95,20 @@ export function totalesDe(lineas: Linea[], descuentoGeneral: Descuento | null): 
   }
 }
 
-/** Mensaje si la cantidad pedida no está en stock; null si alcanza. */
-export function faltaStock(producto: ProductoCaja, cantidad: Decimal) {
+/**
+ * Mensaje si la cantidad pedida no está en stock; null si alcanza.
+ * propio: unidades que aparta el mismo pedido que se está cobrando (esas sí se pueden vender).
+ */
+export function faltaStock(producto: ProductoCaja, cantidad: Decimal, propio = 0) {
   if (producto.controlaStock === false) return null; // tinto, jugos: se venden siempre
   const stock = new Decimal(producto.stock);
   if (stock.lte(0)) return `No hay stock de "${producto.nombre}".`;
   if (cantidad.gt(stock)) {
     return `No hay suficiente stock de "${producto.nombre}": solo quedan ${formatearCantidad(stock)} ${unidadCorta(producto.unidad)}.`;
+  }
+  const apartado = Math.max(0, (producto.apartado ?? 0) - propio);
+  if (apartado > 0 && cantidad.gt(stock.minus(apartado))) {
+    return `"${producto.nombre}" está apartada para un pedido del catálogo. Míralo en Ventas → Pedidos.`;
   }
   return null;
 }
@@ -114,12 +136,13 @@ function leerGuardado(clave: string): Guardado {
         descuentoGeneral: g.descuentoGeneral ?? null,
         cliente: g.cliente ?? null,
         nombreEspera: g.nombreEspera ?? null,
+        pedido: g.pedido ?? null,
       };
     }
   } catch {
     // Carrito dañado o navegador sin almacenamiento: se empieza vacío.
   }
-  return { lineas: [], descuentoGeneral: null, cliente: null, nombreEspera: null };
+  return { lineas: [], descuentoGeneral: null, cliente: null, nombreEspera: null, pedido: null };
 }
 
 /** La caja solo se dibuja en el navegador (ver caja-cliente.tsx), así puede leer el carrito guardado desde el inicio. */
@@ -129,8 +152,11 @@ export function Caja({
   permiteCredito = false,
   mediosExtra,
   varios = null,
+  pedidoACargar = null,
 }: {
   negocioId: string;
+  /** Pedido del catálogo que se abrió desde Ventas → Pedidos para cobrarlo. */
+  pedidoACargar?: PedidoACargar | null;
   botones?: BotonRapido[];
   /** Producto escondido "Varios" del negocio, para vender lo que no está en inventario. */
   varios?: ProductoCaja | null;
@@ -146,6 +172,7 @@ export function Caja({
   const [descuentoGeneral, setDescuentoGeneral] = useState<Descuento | null>(inicial.descuentoGeneral);
   const [cliente, setCliente] = useState<ClienteVista | null>(inicial.cliente);
   const [nombreEspera, setNombreEspera] = useState<string | null>(inicial.nombreEspera ?? null);
+  const [pedido, setPedido] = useState<PedidoCaja | null>(inicial.pedido ?? null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const claveEspera = `espera:${negocioId}`;
   const [enEspera, setEnEspera] = useState<VentaEnEspera[]>(() => leerEnEspera(claveEspera));
@@ -207,14 +234,14 @@ export function Caja({
   useEffect(() => {
     try {
       if (lineas.length || cliente) {
-        localStorage.setItem(clave, JSON.stringify({ lineas, descuentoGeneral, cliente, nombreEspera } satisfies Guardado));
+        localStorage.setItem(clave, JSON.stringify({ lineas, descuentoGeneral, cliente, nombreEspera, pedido } satisfies Guardado));
       } else {
         localStorage.removeItem(clave);
       }
     } catch {
       // Sin almacenamiento: el carrito vive solo en la pantalla.
     }
-  }, [clave, lineas, descuentoGeneral, cliente, nombreEspera]);
+  }, [clave, lineas, descuentoGeneral, cliente, nombreEspera, pedido]);
 
   useEffect(() => {
     guardarEnEspera(claveEspera, enEspera);
@@ -226,6 +253,7 @@ export function Caja({
    */
   const nombreSugerido = (lista: VentaEnEspera[]) => {
     if (nombreEspera) return nombreEspera;
+    if (pedido) return `Pedido #${pedido.numero}`;
     if (cliente) return cliente.nombre;
     let n = 1;
     while (lista.some((v) => v.nombre === `Venta ${n}`)) n++;
@@ -239,6 +267,7 @@ export function Caja({
     lineas,
     descuentoGeneral,
     cliente,
+    pedido,
   });
 
   const enfocar = useCallback(() => {
@@ -255,6 +284,7 @@ export function Caja({
     setDescuentoGeneral(null);
     setCliente(null);
     setNombreEspera(null);
+    setPedido(null);
     setAviso(null);
   }, []);
 
@@ -264,6 +294,61 @@ export function Caja({
   useEffect(() => {
     lineasRef.current = lineas;
   }, [lineas]);
+  const pedidoRef = useRef(pedido);
+  useEffect(() => {
+    pedidoRef.current = pedido;
+  }, [pedido]);
+
+  // ─── Pedido del catálogo abierto desde Ventas → Pedidos ─────────────────
+  const pedidoCargado = useRef(false);
+  useEffect(() => {
+    if (!pedidoACargar || pedidoCargado.current) return;
+    pedidoCargado.current = true;
+    // Sin ?pedido en la dirección: al recargar no se vuelve a cargar encima.
+    window.history.replaceState(null, "", "/ventas");
+    if (pedidoRef.current?.id === pedidoACargar.id) return;
+    refrescarCarrito(pedidoACargar.lineas.map((l) => l.productoId)).then(
+      (frescos) => {
+        const porId = new Map(frescos.map((p) => [p.id, p]));
+        const nuevas: Linea[] = pedidoACargar.lineas.flatMap((l) => {
+          const producto = porId.get(l.productoId);
+          return producto ? [{ producto, cantidad: String(l.cantidad), descuento: null }] : [];
+        });
+        // Lo que estaba en la caja no se pierde: pasa a "en espera".
+        const actuales = lineasRef.current;
+        if (actuales.length) {
+          setEnEspera((lista) => [
+            ...lista,
+            {
+              id: crypto.randomUUID(),
+              nombre: nombreSugerido(lista),
+              creada: new Date().toISOString(),
+              lineas: actuales,
+              descuentoGeneral,
+              cliente,
+              pedido: pedidoRef.current,
+            },
+          ]);
+        }
+        setLineas(nuevas);
+        setDescuentoGeneral(null);
+        setCliente(null);
+        setNombreEspera(null);
+        setPedido({
+          id: pedidoACargar.id,
+          numero: pedidoACargar.numero,
+          cliente: pedidoACargar.cliente,
+          reservado: Object.fromEntries(pedidoACargar.lineas.map((l) => [l.productoId, l.cantidad])),
+        });
+        setAviso(
+          nuevas.length < pedidoACargar.lineas.length ? "Alguna prenda del pedido ya no está en el inventario: revisa antes de cobrar." : null,
+        );
+      },
+      () => setAviso("No pudimos abrir el pedido. Revisa el internet y vuelve a intentarlo desde Pedidos."),
+    );
+    // Solo al abrir la caja con un pedido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedidoACargar]);
 
   const fijarCantidad = useCallback(
     (producto: ProductoCaja, cantidad: Decimal, sumar: boolean, presentacion: Presentacion | null = null) => {
@@ -276,7 +361,8 @@ export function Caja({
         (a, l, j) => (j !== i && l.producto.id === producto.id ? a.plus(unidadesDe(l.cantidad, l.presentacion)) : a),
         new Decimal(0),
       );
-      const error = enLineaRef.current ? faltaStock(producto, otras.plus(unidadesDe(total, presentacion))) : null;
+      const propio = pedidoRef.current?.reservado[producto.id] ?? 0;
+      const error = enLineaRef.current ? faltaStock(producto, otras.plus(unidadesDe(total, presentacion)), propio) : null;
       setAviso(error);
       if (error) return error;
       const nuevas =
@@ -566,6 +652,22 @@ export function Caja({
             modoBotones && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-0 lg:gap-4",
           )}
         >
+          {pedido && (
+            <div className="flex items-start justify-between gap-2 rounded-xl bg-menu px-4 py-3 text-white">
+              <div className="min-w-0">
+                <p className="text-xs font-bold tracking-wider text-menu-resalte uppercase">Cobrando pedido #{pedido.numero}</p>
+                <p className="truncate font-semibold">{pedido.cliente ?? "Pedido del catálogo"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPedido(null)}
+                aria-label="Ya no es un pedido del catálogo"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
           {modoBotones && (
             <PedidoCompacto
               nombre={nombreEspera}
@@ -789,6 +891,7 @@ export function Caja({
           setDescuentoGeneral(v.descuentoGeneral);
           setCliente(v.cliente);
           setNombreEspera(v.nombre);
+          setPedido(v.pedido ?? null);
           setAviso(null);
           // Los precios y el stock pudieron cambiar mientras esperaba.
           if (enLinea) actualizarPrecios(v.lineas);
@@ -807,6 +910,7 @@ export function Caja({
         total={t?.total ?? 0}
         permiteCredito={permiteCredito}
         mediosExtra={mediosExtra}
+        pedidoId={pedido?.id ?? null}
         formaInicial={dialogo?.tipo === "cobrar" && dialogo.fiado ? "credito" : undefined}
         onElegirCliente={() => setDialogo({ tipo: "cliente", paraFiar: true })}
         onVendida={limpiar}

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, History, Lock, PiggyBank, Receipt, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
+import { HandCoins, History, Lock, PiggyBank, Receipt, ShoppingBag, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { ListoSinInternet } from "@/components/sin-conexion/listo";
 import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
+import { contarPedidosNuevos, pedidoParaCaja } from "@/lib/datos/pedidos";
 import { botonesRapidos } from "@/lib/datos/productos";
 import { productoVarios } from "@/lib/datos/varios";
 import { formatearDia, formatearPesos } from "@/lib/formato";
@@ -17,7 +18,7 @@ import { CajaCliente } from "./caja-cliente";
 
 export const metadata: Metadata = { title: "Ventas · Control Total" };
 
-export default async function Ventas() {
+export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
   const ctx = await obtenerContexto();
   exigirModulo(ctx, "VENTAS");
   if (!ctx.negocioActivoId) {
@@ -29,9 +30,17 @@ export default async function Ventas() {
     obtenerPreferenciasVenta(ctx, negocioId),
   ]);
   const fiar = preferencias.permiteCredito;
+  const pedidosNuevos = preferencias.catalogoActivo ? await contarPedidosNuevos(ctx, negocioId) : 0;
 
   const enlaces = (
     <div className="flex flex-wrap gap-1">
+      {preferencias.catalogoActivo && (
+        <Button asChild variant={pedidosNuevos ? "secondary" : "ghost"} size="sm">
+          <Link href="/ventas/pedidos">
+            <ShoppingBag /> Pedidos{pedidosNuevos > 0 && ` (${pedidosNuevos})`}
+          </Link>
+        </Button>
+      )}
       {fiar && (
         <Button asChild variant="ghost" size="sm">
           <Link href="/ventas/creditos">
@@ -126,7 +135,13 @@ export default async function Ventas() {
     );
   }
 
-  const [botones, varios] = await Promise.all([botonesRapidos(ctx, negocioId), productoVarios(ctx, negocioId)]);
+  const sp = await searchParams;
+  const idPedido = typeof sp.pedido === "string" ? sp.pedido.slice(0, 40) : null;
+  const [botones, varios, pedido] = await Promise.all([
+    botonesRapidos(ctx, negocioId),
+    productoVarios(ctx, negocioId),
+    idPedido ? pedidoParaCaja(ctx, negocioId, idPedido) : null,
+  ]);
 
   return (
     <div className="space-y-4">
@@ -144,6 +159,7 @@ export default async function Ventas() {
         botones={botones}
         permiteCredito={fiar}
         varios={varios}
+        pedidoACargar={pedido}
         mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito }}
       />
       <ListoSinInternet />
