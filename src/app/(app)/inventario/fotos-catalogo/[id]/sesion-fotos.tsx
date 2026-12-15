@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Camera, Check, ChevronRight, ExternalLink, ImageIcon, Images, Loader2, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { achicarFoto } from "@/lib/achicar-foto";
 import { colorMuestra } from "@/lib/catalogo/colores";
 import { CONSEJOS, type Revision } from "@/lib/retoque/calidad";
-import { prepararRetoque, retocarFoto, revisarFoto } from "@/lib/retoque/retoque";
+import { retocarFoto, revisarFoto } from "@/lib/retoque/retoque";
 import { cn } from "@/lib/utils";
 import { agregarFotoCatalogoAccion, guardarFotoAccion } from "../../acciones";
 
@@ -63,11 +63,6 @@ export function SesionFotos({
   const galeria = useRef<HTMLInputElement>(null);
   const paso = pasos[indice];
   const hex = colorMuestra(color);
-
-  // El motor del retoque se descarga mientras ella acomoda la prenda.
-  useEffect(() => {
-    prepararRetoque().catch(() => {});
-  }, []);
 
   function limpiar() {
     imagen.current?.close();
@@ -282,7 +277,6 @@ export function SesionFotos({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white">
               <Sparkles className="size-10 animate-pulse" />
               <p className="text-lg font-semibold drop-shadow">Dejándola elegante…</p>
-              <p className="text-sm drop-shadow">La primera vez tarda un poquito más.</p>
             </div>
           </div>
         )}
@@ -292,7 +286,7 @@ export function SesionFotos({
             {fase.retocada ? (
               <>
                 <AntesDespues antes={original.url} despues={fase.retocada.url} />
-                <p className="text-center text-sm text-muted-foreground">Fondo de estudio, centrada y con mejor luz.</p>
+                <p className="text-center text-sm text-muted-foreground">Completa, con mejor luz y más nítida.</p>
                 <Button type="button" className="h-12 w-full text-base" onClick={() => guardar(fase.retocada!.blob)}>
                   <Sparkles /> Usar la retocada
                 </Button>
@@ -310,7 +304,7 @@ export function SesionFotos({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={original.url} alt="La foto que tomaste" className="aspect-[4/5] w-full rounded-2xl bg-muted object-contain" />
                 <p className="rounded-xl bg-muted p-3 text-sm">
-                  En esta foto no pudimos separar la prenda del fondo (pasa en las fotos muy de cerca). Se puede guardar tal como está.
+                  No pudimos retocar esta foto en este equipo. Se puede guardar tal como está.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" className="h-12" onClick={() => guardar(null)}>
