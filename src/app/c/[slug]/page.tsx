@@ -145,7 +145,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </label>
       </form>
 
-      <nav aria-label="Filtros" className="flex gap-6 overflow-x-auto px-4 pt-2 [scrollbar-width:none]">
+      <nav aria-label="Filtros" className="flex gap-6 overflow-x-auto px-4 pt-2 [scrollbar-width:none] md:flex-wrap md:gap-x-7 md:gap-y-0 md:overflow-visible">
         <Link href={`/c/${tienda.slug}`} className={chip(!cat && !filtro && !q)}>
           Todo
         </Link>
@@ -171,7 +171,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         )}
       </nav>
       {subcategorias.length > 0 && (
-        <nav aria-label={`Categorías de ${grupoActivo}`} className="flex gap-6 overflow-x-auto px-4 pt-1 [scrollbar-width:none]">
+        <nav aria-label={`Categorías de ${grupoActivo}`} className="flex gap-6 overflow-x-auto px-4 pt-1 [scrollbar-width:none] md:flex-wrap md:gap-x-7 md:gap-y-0 md:overflow-visible">
           <Link href={href({ cat: grupoActivo })} className={chip(cat === grupoActivo)}>
             Todo {grupoActivo}
           </Link>
