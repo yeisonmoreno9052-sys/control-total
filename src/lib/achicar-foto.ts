@@ -60,7 +60,7 @@ function suave(dibujo: CanvasRenderingContext2D) {
  * Achica de a mitades hasta quedar cerca del tamaño final. Achicar de un solo golpe una foto
  * de 4000 px a 1000 px en el celular deja rayas onduladas en telas finas como el jean (moiré).
  */
-function reducirPorMitades(imagen: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, ancho: number, alto: number): CanvasImageSource {
+export function reducirPorMitades(imagen: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, ancho: number, alto: number): CanvasImageSource {
   let fuente: CanvasImageSource = imagen;
   let x = sx;
   let y = sy;
