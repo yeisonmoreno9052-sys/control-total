@@ -212,6 +212,7 @@ export function PanelFinalizar({
                     />
                   ))}
                 </div>
+                {pago.titular && pago.cuentas.length > 0 && <p className="text-sm text-[var(--ct-gris)]">Cuentas a nombre de: {pago.titular}</p>}
               </div>
             )}
 

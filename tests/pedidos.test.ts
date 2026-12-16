@@ -149,6 +149,7 @@ describe("pago y entrega del pedido", () => {
     const m = mensajePedido("DB Shop", [{ nombre: "Jean", cantidad: 2, precio: 89000 }], 3, "Laura", bloqueEntregaYPago(pago, d));
     expect(m).toContain("*Entrega:* Envío a Medellín, Cra 50 # 10-20");
     expect(m).toContain("*Pago:* Nequi 3023473588");
+    expect(bloqueEntregaYPago({ ...pago, titular: "Dianis B" }, d).join("\n")).toContain("Nequi 3023473588 (a nombre de Dianis B)");
     expect(m).toContain("comprobante");
     expect(m).not.toContain("¿Está todo disponible?");
     const tienda = bloqueEntregaYPago(pago, { ...base, entrega: "RECOGER", formaPago: PAGO_EN_TIENDA }).join("\n");
