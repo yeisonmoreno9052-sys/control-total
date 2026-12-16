@@ -1,17 +1,18 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Check, Copy, ExternalLink, Printer, Share2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Plus, Printer, Share2 } from "lucide-react";
 import { AvisoError, Campo } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MAX_CUENTAS, NOTA_ENVIO_POR_DEFECTO, NOTA_PEDIDO_POR_DEFECTO, type DatosPago } from "@/lib/catalogo/pago";
 import type { ConfigCatalogo } from "@/lib/datos/catalogo";
 import { guardarCatalogoAccion, type EstadoCatalogo } from "./acciones";
 
 function Interruptor({ name, defaultChecked, titulo, ayuda }: { name: string; defaultChecked: boolean; titulo: string; ayuda: string }) {
   return (
     <label className="flex items-start gap-3 rounded-lg border p-3">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-5 accent-[var(--primary)]" />
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
       <span>
         <span className="font-medium">{titulo}</span>
         <span className="block text-sm text-muted-foreground">{ayuda}</span>
@@ -68,6 +69,7 @@ export function FormularioCatalogo({ config, base }: { config: ConfigCatalogo; b
         titulo="Poner mi logo sobre las fotos"
         ayuda="Un logo pequeño en la esquina de cada foto. Si otra tienda copia la foto con un pantallazo, se sabe que es tuya."
       />
+      <DatosDePago pago={config.pago} />
       <AvisoError mensaje={estado.error} />
       <div className="flex items-center gap-3">
         <Button type="submit" size="lg" disabled={guardando}>
@@ -80,6 +82,75 @@ export function FormularioCatalogo({ config, base }: { config: ConfigCatalogo; b
         )}
       </div>
     </form>
+  );
+}
+
+/** Cuentas, entrega y textos que ve la clienta cuando manda el pedido. */
+function DatosDePago({ pago }: { pago: DatosPago }) {
+  const [filas, setFilas] = useState(() => Math.min(MAX_CUENTAS, Math.max(1, pago.cuentas.length)));
+  return (
+    <fieldset className="space-y-4 rounded-xl border p-4">
+      <legend className="px-1 text-base font-semibold">Pagos y entregas de los pedidos</legend>
+      <p className="text-sm text-muted-foreground">
+        Antes de enviar el pedido, la clienta escribe su nombre, escoge si recoge o le envían y cómo va a pagar. Después ve estos datos en
+        la pantalla y le llegan en el mensaje de WhatsApp.
+      </p>
+
+      <div className="space-y-2">
+        <p className="font-medium">Cuentas para pagar</p>
+        {Array.from({ length: filas }, (_, i) => (
+          <div key={i} className="grid grid-cols-2 gap-2">
+            <Input
+              name="cuentaBanco"
+              aria-label={`Banco o app ${i + 1}`}
+              defaultValue={pago.cuentas[i]?.banco ?? ""}
+              maxLength={40}
+              placeholder={["Nequi", "Bancolombia ahorros", "Llave", "Daviplata"][i]}
+            />
+            <Input
+              name="cuentaNumero"
+              aria-label={`Número ${i + 1}`}
+              defaultValue={pago.cuentas[i]?.numero ?? ""}
+              maxLength={40}
+              inputMode="text"
+              placeholder="Número"
+            />
+          </div>
+        ))}
+        {filas < MAX_CUENTAS && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setFilas((n) => n + 1)}>
+            <Plus className="size-4" /> Agregar otra cuenta
+          </Button>
+        )}
+        <p className="text-sm text-muted-foreground">Deja vacía una fila para quitarla. Si no hay cuentas, la clienta solo puede pagar en la tienda.</p>
+      </div>
+
+      <Campo id="titular" etiqueta="A nombre de (opcional)" ayuda="El nombre del titular. Da confianza al transferir." className="max-w-sm">
+        <Input id="titular" name="titular" defaultValue={pago.titular ?? ""} maxLength={80} placeholder="Nombre del titular" />
+      </Campo>
+
+      <Interruptor name="recoger" defaultChecked={pago.recoger} titulo="Se puede recoger en la tienda" ayuda="La clienta puede pagar al recoger." />
+      <Interruptor
+        name="envios"
+        defaultChecked={pago.envios}
+        titulo="Hacemos envíos a domicilio"
+        ayuda="Le pide ciudad y dirección. Con envío, paga a una de las cuentas."
+      />
+      <Campo id="envioNota" etiqueta="Qué decir del envío (opcional)" ayuda={`Valor, días o empresa. Vacío: "${NOTA_ENVIO_POR_DEFECTO}"`}>
+        <Input id="envioNota" name="envioNota" defaultValue={pago.envioNota ?? ""} maxLength={200} placeholder={NOTA_ENVIO_POR_DEFECTO} />
+      </Campo>
+      <Campo id="notaPedido" etiqueta="Mensaje después de pedir (opcional)" ayuda="Lo ve la clienta en la pantalla con los datos de pago.">
+        <textarea
+          id="notaPedido"
+          name="notaPedido"
+          defaultValue={pago.notaPedido ?? ""}
+          maxLength={300}
+          rows={3}
+          placeholder={NOTA_PEDIDO_POR_DEFECTO}
+          className="w-full rounded-md border bg-background px-3 py-2 text-base outline-none focus:ring-2 focus:ring-ring"
+        />
+      </Campo>
+    </fieldset>
   );
 }
 
@@ -149,8 +220,9 @@ export function LinkCatalogo({ link, qr, negocio, logoUrl }: { link: string; qr:
   );
 }
 
-export function TextosWhatsapp({ link, negocio }: { link: string; negocio: string }) {
+export function TextosWhatsapp({ link, negocio, pago }: { link: string; negocio: string; pago: DatosPago }) {
   const { copiado, copiar } = useCopiar();
+  const cuentas = pago.cuentas.map((c) => `• ${c.banco}: ${c.numero}`).join("\n");
   const textos = [
     {
       id: "bienvenida",
@@ -171,6 +243,19 @@ export function TextosWhatsapp({ link, negocio }: { link: string; negocio: strin
       donde: "Atajo: tallas",
       texto: `En el catálogo ves las tallas que hay de cada prenda 👉 ${link}\nSi la tuya está agotada, toca "Avísame cuando llegue" y te escribimos apenas llegue.`,
     },
+    ...(cuentas
+      ? [
+          {
+            id: "r-pagos",
+            titulo: "Respuesta rápida /pagos",
+            donde: "Atajo: pagos",
+            texto: `Puedes pagar a:\n${cuentas}${pago.titular ? `\nA nombre de: ${pago.titular}` : ""}\nCuando pagues, envíanos el comprobante por aquí 🙌`,
+          },
+        ]
+      : []),
+    ...(pago.envios
+      ? [{ id: "r-envios", titulo: "Respuesta rápida /envios", donde: "Atajo: envios", texto: `¡Sí hacemos envíos! 🚚 ${pago.envioNota ?? NOTA_ENVIO_POR_DEFECTO}\nEscoge tus prendas aquí 👉 ${link}` }]
+      : []),
   ];
   return (
     <div className="grid gap-3 md:grid-cols-2">

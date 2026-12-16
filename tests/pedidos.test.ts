@@ -2,6 +2,7 @@
 // no le vende a otra persona, cobro del pedido en caja y aislamiento entre empresas.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { mensajePedido } from "@/lib/catalogo/catalogo";
+import { bloqueEntregaYPago, errorDatosClienta, formasDePago, leerCuentas, limpiarDatosClienta, PAGO_EN_TIENDA, type DatosPago } from "@/lib/catalogo/pago";
 import { apartadosPorProducto, estadoVisible, leerLineas } from "@/lib/catalogo/pedidos";
 import { abrirCaja } from "@/lib/datos/caja";
 import { guardarConfigCatalogo } from "@/lib/datos/catalogo";
@@ -106,6 +107,87 @@ describe("crear el pedido desde el catálogo", () => {
     expect(m).toContain("*Pedido #12*");
     expect(m).toContain("A nombre de: Laura");
     expect(mensajePedido("DB Shop", [{ nombre: "Jean", cantidad: 1, precio: 89000 }])).not.toContain("Pedido #");
+  });
+});
+
+describe("pago y entrega del pedido", () => {
+  const pago: DatosPago = {
+    cuentas: [
+      { banco: "Nequi", numero: "3023473588" },
+      { banco: "Bancolombia ahorros", numero: "25320986977" },
+    ],
+    titular: null,
+    recoger: true,
+    envios: true,
+    envioNota: null,
+    notaPedido: null,
+  };
+  const base = { nombre: "Laura", entrega: null, ciudad: null, direccion: null, formaPago: null };
+
+  it("pide nombre, entrega, dirección si es envío y forma de pago", () => {
+    expect(errorDatosClienta(pago, { ...base, nombre: " " })).toBe("Escribe tu nombre.");
+    expect(errorDatosClienta(pago, base)).toMatch(/recoges/);
+    expect(errorDatosClienta(pago, { ...base, entrega: "ENVIO", ciudad: "Medellín" })).toBe("Escribe la dirección.");
+    expect(errorDatosClienta(pago, { ...base, entrega: "RECOGER" })).toMatch(/pagar/);
+    expect(errorDatosClienta(pago, { ...base, entrega: "RECOGER", formaPago: PAGO_EN_TIENDA })).toBeNull();
+    // Con envío no se puede pagar en la tienda.
+    expect(formasDePago(pago, "ENVIO")).toEqual(["Nequi", "Bancolombia ahorros"]);
+    expect(errorDatosClienta(pago, { ...base, entrega: "ENVIO", ciudad: "Bello", direccion: "Cra 1", formaPago: PAGO_EN_TIENDA })).toMatch(/pagar/);
+    // Sin envíos ni cuentas no hay nada que escoger: recoge y paga en la tienda.
+    const sencilla = { ...pago, cuentas: [], envios: false };
+    expect(errorDatosClienta(sencilla, base)).toBeNull();
+    expect(limpiarDatosClienta(sencilla, base)).toMatchObject({ entrega: "RECOGER", formaPago: PAGO_EN_TIENDA });
+  });
+
+  it("lee cuentas sin confiar en el JSON", () => {
+    expect(leerCuentas([{ banco: " Nequi ", numero: "300" }, { banco: "", numero: "1" }, "x", null])).toEqual([{ banco: "Nequi", numero: "300" }]);
+    expect(leerCuentas(null)).toEqual([]);
+  });
+
+  it("el mensaje lleva la entrega y la cuenta escogida", () => {
+    const d = { ...base, entrega: "ENVIO" as const, ciudad: "Medellín", direccion: "Cra 50 # 10-20", formaPago: "Nequi" };
+    const m = mensajePedido("DB Shop", [{ nombre: "Jean", cantidad: 2, precio: 89000 }], 3, "Laura", bloqueEntregaYPago(pago, d));
+    expect(m).toContain("*Entrega:* Envío a Medellín, Cra 50 # 10-20");
+    expect(m).toContain("*Pago:* Nequi 3023473588");
+    expect(m).toContain("comprobante");
+    expect(m).not.toContain("¿Está todo disponible?");
+    const tienda = bloqueEntregaYPago(pago, { ...base, entrega: "RECOGER", formaPago: PAGO_EN_TIENDA }).join("\n");
+    expect(tienda).toContain("en la tienda, al recoger");
+  });
+
+  it("se configura por negocio y el pedido guarda nombre, entrega y pago", async () => {
+    const id = await crear();
+    await tienda();
+    const r = await guardarConfigCatalogo(e.ctx.admin, e.motos.id, {
+      activo: true,
+      slug: "tienda-motos",
+      whatsapp: "300 123 4567",
+      pago: { cuentas: [{ banco: "Nequi", numero: "3023473588" }, { banco: "", numero: "" }], titular: "Dianis", recoger: true, envios: true, envioNota: "", notaPedido: "" },
+    });
+    expect(r.ok).toBe(true);
+    const t = await buscarTienda("tienda-motos");
+    expect(t?.pago).toMatchObject({ cuentas: [{ banco: "Nequi", numero: "3023473588" }], titular: "Dianis", envios: true, envioNota: null });
+
+    const malo = await crearPedido(t!, { lineas: [{ productoId: id, cantidad: 1 }], cliente: "Ana", entrega: "ENVIO", formaPago: "Nequi" });
+    expect(malo).toMatchObject({ ok: false, error: "Escribe la ciudad o el barrio." });
+    const bueno = await crearPedido(t!, {
+      lineas: [{ productoId: id, cantidad: 1 }],
+      cliente: "Ana",
+      entrega: "ENVIO",
+      ciudad: "Bello",
+      direccion: "Cl 50 # 1-2",
+      formaPago: "Nequi",
+    });
+    expect(bueno.ok).toBe(true);
+    const { pedidos } = await listarPedidos(e.ctx.cajero, e.motos.id, "nuevos");
+    expect(pedidos[0]).toMatchObject({ cliente: "Ana", entrega: "ENVIO", ciudad: "Bello", direccion: "Cl 50 # 1-2", formaPago: "Nequi" });
+  });
+
+  it("otra empresa no puede cambiar los datos de pago de este negocio", async () => {
+    await expect(
+      guardarConfigCatalogo(e.ctx.adminOtra, e.motos.id, { activo: true, slug: "robada", whatsapp: "300 123 4567", pago: { cuentas: [{ banco: "Nequi", numero: "1" }] } }),
+    ).rejects.toThrow();
+    expect((await prisma.negocio.findUniqueOrThrow({ where: { id: e.motos.id } })).catalogoCuentas).toBeNull();
   });
 });
 

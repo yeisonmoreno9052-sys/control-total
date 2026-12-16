@@ -14,6 +14,7 @@ import {
   type EstadoVisible,
   type LineaGuardada,
 } from "@/lib/catalogo/pedidos";
+import { errorDatosClienta, limpiarDatosClienta } from "@/lib/catalogo/pago";
 import { diaEnBogota } from "@/lib/formato";
 import { datosDe } from "./alcance";
 import type { TiendaPublica } from "./catalogo-publico";
@@ -39,6 +40,10 @@ const esquemaPedido = z.object({
     .min(1)
     .max(30),
   cliente: z.string().trim().max(60).optional().nullable(),
+  entrega: z.enum(["RECOGER", "ENVIO"]).optional().nullable(),
+  ciudad: z.string().trim().max(60).optional().nullable(),
+  direccion: z.string().trim().max(120).optional().nullable(),
+  formaPago: z.string().trim().max(40).optional().nullable(),
 });
 
 export type PedidoCreado = { ok: true; numero: number; total: number } | { ok: false; error: string };
@@ -47,7 +52,19 @@ export type PedidoCreado = { ok: true; numero: number; total: number } | { ok: f
 export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huella: string | null = null): Promise<PedidoCreado> {
   const r = esquemaPedido.safeParse(entrada);
   if (!r.success) return { ok: false, error: "Revisa tu pedido." };
-  const { lineas, cliente } = r.data;
+  const { lineas } = r.data;
+  const crudos = {
+    nombre: r.data.cliente ?? null,
+    entrega: r.data.entrega ?? null,
+    ciudad: r.data.ciudad ?? null,
+    direccion: r.data.direccion ?? null,
+    formaPago: r.data.formaPago ?? null,
+  };
+  // Un catálogo abierto antes de esta versión manda el pedido sin entrega ni pago: se acepta igual.
+  // El nombre lo exige la pantalla; aquí es opcional.
+  const errorDatos = crudos.entrega || crudos.formaPago ? errorDatosClienta(tienda.pago, crudos, false) : null;
+  if (errorDatos) return { ok: false, error: errorDatos };
+  const datos = limpiarDatosClienta(tienda.pago, crudos);
 
   if (huella) {
     const recientes = await prisma.pedido.count({
@@ -102,7 +119,11 @@ export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huell
         empresaId: tienda.empresaId,
         negocioId: tienda.negocioId,
         numero: n,
-        cliente: cliente || null,
+        cliente: datos.nombre,
+        entrega: datos.entrega,
+        ciudad: datos.ciudad,
+        direccion: datos.direccion,
+        formaPago: datos.formaPago,
         lineas: guardadas,
         total,
         apartadoHasta: horasDesdeAhora(HORAS_APARTADO),
@@ -129,6 +150,10 @@ export type PedidoVista = {
   id: string;
   numero: number;
   cliente: string | null;
+  entrega: string | null;
+  ciudad: string | null;
+  direccion: string | null;
+  formaPago: string | null;
   estado: EstadoVisible;
   total: number;
   creadoEn: Date;
@@ -146,7 +171,21 @@ export async function listarPedidos(ctx: Contexto, negocioId: string, pestana: P
       where: { negocioId, estado, ...(estado === "NUEVO" ? { apartadoHasta: { gt: horasDesdeAhora(-24 * 7) } } : {}) },
       orderBy: estado === "NUEVO" ? { creadoEn: "desc" } : { actualizadoEn: "desc" },
       take: 100,
-      select: { id: true, numero: true, cliente: true, estado: true, total: true, creadoEn: true, apartadoHasta: true, ventaId: true, lineas: true },
+      select: {
+        id: true,
+        numero: true,
+        cliente: true,
+        entrega: true,
+        ciudad: true,
+        direccion: true,
+        formaPago: true,
+        estado: true,
+        total: true,
+        creadoEn: true,
+        apartadoHasta: true,
+        ventaId: true,
+        lineas: true,
+      },
     }),
     db.pedido.count({ where: { negocioId, estado: "NUEVO", apartadoHasta: { gt: horasDesdeAhora(-24 * 7) } } }),
     db.pedido.count({ where: { negocioId, estado: "PAGADO" } }),

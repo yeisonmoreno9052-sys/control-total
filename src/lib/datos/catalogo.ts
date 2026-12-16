@@ -2,6 +2,7 @@
 // piden los clientes y a quién avisarle cuando llega una talla.
 import { z } from "zod";
 import { errorSlug, numeroWhatsapp, sugerirSlug } from "@/lib/catalogo/catalogo";
+import { esquemaDatosPago, leerCuentas, type DatosPago } from "@/lib/catalogo/pago";
 import { fechaDeHoy } from "@/lib/formato";
 import { exigirGestion } from "@/lib/permisos";
 import { datosDe } from "./alcance";
@@ -15,16 +16,34 @@ export type ConfigCatalogo = {
   whatsapp: string;
   mostrarCantidad: boolean;
   marcaAgua: boolean;
+  /** Cuentas para pagar, entrega y textos que ve la clienta al pedir. */
+  pago: DatosPago;
   /** Teléfono del negocio, que se usa si no se escribe otro WhatsApp. */
   telefonoNegocio: string | null;
   nombreNegocio: string;
 };
 
+const CAMPOS_CONFIG = {
+  nombre: true,
+  telefono: true,
+  catalogoActivo: true,
+  catalogoSlug: true,
+  catalogoWhatsapp: true,
+  catalogoMostrarCantidad: true,
+  catalogoMarcaAgua: true,
+  catalogoCuentas: true,
+  catalogoTitular: true,
+  catalogoRecoger: true,
+  catalogoEnvios: true,
+  catalogoEnvioNota: true,
+  catalogoNotaPedido: true,
+} as const;
+
 export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): Promise<ConfigCatalogo | null> {
   exigirNegocioPermitido(ctx, negocioId);
   const n = await datosDe(ctx).negocio.findFirst({
     where: { id: negocioId },
-    select: { nombre: true, telefono: true, catalogoActivo: true, catalogoSlug: true, catalogoWhatsapp: true, catalogoMostrarCantidad: true, catalogoMarcaAgua: true },
+    select: CAMPOS_CONFIG,
   });
   if (!n) return null;
   return {
@@ -33,6 +52,14 @@ export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): P
     whatsapp: n.catalogoWhatsapp ?? "",
     mostrarCantidad: n.catalogoMostrarCantidad,
     marcaAgua: n.catalogoMarcaAgua,
+    pago: {
+      cuentas: leerCuentas(n.catalogoCuentas),
+      titular: n.catalogoTitular,
+      recoger: n.catalogoRecoger,
+      envios: n.catalogoEnvios,
+      envioNota: n.catalogoEnvioNota,
+      notaPedido: n.catalogoNotaPedido,
+    },
     telefonoNegocio: n.telefono,
     nombreNegocio: n.nombre,
   };
@@ -51,6 +78,7 @@ export const esquemaConfigCatalogo = z.object({
   whatsapp: z.string().trim().max(30).default(""),
   mostrarCantidad: z.boolean().default(false),
   marcaAgua: z.boolean().default(true),
+  pago: esquemaDatosPago.optional(),
 });
 
 export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, entrada: unknown): Promise<Resultado> {
@@ -65,7 +93,7 @@ export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, en
   if (d.whatsapp && !numeroWhatsapp(d.whatsapp)) campos.whatsapp = "Ese número no parece un celular. Escríbelo así: 300 123 4567.";
   const antes = await datosDe(ctx).negocio.findFirst({
     where: { id: negocioId },
-    select: { nombre: true, telefono: true, catalogoActivo: true, catalogoSlug: true, catalogoWhatsapp: true, catalogoMostrarCantidad: true, catalogoMarcaAgua: true },
+    select: CAMPOS_CONFIG,
   });
   if (!antes) return { ok: false, error: "No encontramos ese negocio." };
   if (d.activo && !d.whatsapp && !numeroWhatsapp(antes.telefono)) {
@@ -84,13 +112,21 @@ export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, en
     catalogoWhatsapp: d.whatsapp || null,
     catalogoMostrarCantidad: d.mostrarCantidad,
     catalogoMarcaAgua: d.marcaAgua,
+    ...(d.pago && {
+      catalogoCuentas: d.pago.cuentas,
+      catalogoTitular: d.pago.titular,
+      catalogoRecoger: d.pago.recoger,
+      catalogoEnvios: d.pago.envios,
+      catalogoEnvioNota: d.pago.envioNota,
+      catalogoNotaPedido: d.pago.notaPedido,
+    }),
   };
   await prisma.$transaction(async (tx) => {
     await tx.negocio.update({ where: { id: negocioId }, data: nuevo });
     const cambios: Record<string, { antes: unknown; despues: unknown }> = {};
     for (const [k, v] of Object.entries(nuevo)) {
       const previo = antes[k as keyof typeof antes];
-      if (previo !== v) cambios[k] = { antes: previo, despues: v };
+      if (JSON.stringify(previo ?? null) !== JSON.stringify(v ?? null)) cambios[k] = { antes: previo, despues: v };
     }
     if (Object.keys(cambios).length) {
       await registrarAuditoria(tx, ctx, {

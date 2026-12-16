@@ -8,6 +8,7 @@
 //   - lo único que se escribe son los avisos de talla y el conteo de vistas y pedidos.
 import { z } from "zod";
 import { armarTarjetas, numeroWhatsapp, type FilaCatalogo, type TarjetaCatalogo } from "@/lib/catalogo/catalogo";
+import { leerCuentas, type DatosPago } from "@/lib/catalogo/pago";
 import { diaEnBogota, fechaDeHoy } from "@/lib/formato";
 import { esPaleta, PALETA_POR_DEFECTO, type Paleta } from "@/lib/paletas";
 import { paraBuscar } from "@/lib/texto";
@@ -25,6 +26,8 @@ export type TiendaPublica = {
   /** Poner el logo pequeño sobre las fotos (solo si la empresa tiene logo). */
   marcaAgua: boolean;
   paleta: Paleta;
+  /** Cuentas para pagar, si recoge o envían y los textos que ve la clienta al pedir. */
+  pago: DatosPago;
 };
 
 /** La tienda de un link, o null si el catálogo no está disponible. */
@@ -42,6 +45,12 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoWhatsapp: true,
       catalogoMostrarCantidad: true,
       catalogoMarcaAgua: true,
+      catalogoCuentas: true,
+      catalogoTitular: true,
+      catalogoRecoger: true,
+      catalogoEnvios: true,
+      catalogoEnvioNota: true,
+      catalogoNotaPedido: true,
       empresa: { select: { activo: true, estadoSuscripcion: true, pruebaHasta: true, logoTipo: true, actualizadoEn: true, paleta: true, modulosActivos: true } },
     },
   });
@@ -61,6 +70,14 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
     logoUrl: e.logoTipo ? `/c/${slug}/logo?v=${e.actualizadoEn.getTime()}` : null,
     marcaAgua: n.catalogoMarcaAgua && !!e.logoTipo,
     paleta: esPaleta(e.paleta) ? e.paleta : PALETA_POR_DEFECTO,
+    pago: {
+      cuentas: leerCuentas(n.catalogoCuentas),
+      titular: n.catalogoTitular,
+      recoger: n.catalogoRecoger,
+      envios: n.catalogoEnvios,
+      envioNota: n.catalogoEnvioNota,
+      notaPedido: n.catalogoNotaPedido,
+    },
   };
 }
 

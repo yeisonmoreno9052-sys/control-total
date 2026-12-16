@@ -133,7 +133,7 @@ export default async function PaginaCatalogo() {
                   bienvenida, Mensaje de ausencia y Respuestas rápidas.
                 </p>
               </div>
-              <TextosWhatsapp link={link} negocio={config.nombreNegocio} />
+              <TextosWhatsapp link={link} negocio={config.nombreNegocio} pago={config.pago} />
             </section>
           )}
         </>
