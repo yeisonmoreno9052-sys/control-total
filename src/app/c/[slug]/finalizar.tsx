@@ -208,11 +208,10 @@ export function PanelFinalizar({
                       activa={datos.formaPago === f}
                       onClick={() => poner({ formaPago: f })}
                       titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
-                      detalle={cuentaDe(pago, f)?.numero}
+                      detalle={cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
                     />
                   ))}
                 </div>
-                {pago.titular && pago.cuentas.length > 0 && <p className="text-sm text-[var(--ct-gris)]">Cuentas a nombre de: {pago.titular}</p>}
               </div>
             )}
 
