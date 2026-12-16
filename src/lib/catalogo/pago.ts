@@ -115,7 +115,7 @@ export function bloqueEntregaYPago(p: DatosPago, d: DatosClienta): string[] {
   if (d.formaPago === PAGO_EN_TIENDA) lineas.push("💵 *Pago:* en la tienda, al recoger");
   else if (d.formaPago) {
     const c = cuentaDe(p, d.formaPago);
-    lineas.push(`💳 *Pago:* ${d.formaPago}${c ? ` ${c.numero}` : ""}`);
+    lineas.push(`💳 *Pago:* ${d.formaPago}${c ? ` ${c.numero}` : ""}${c && p.titular ? ` (a nombre de ${p.titular})` : ""}`);
   }
   if (!lineas.length) return [];
   const cierre = d.formaPago && d.formaPago !== PAGO_EN_TIENDA ? "Ya les envío el comprobante por aquí 🙌" : "¿Me confirman, por favor? 🙌";
