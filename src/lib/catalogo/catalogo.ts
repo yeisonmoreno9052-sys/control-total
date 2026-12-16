@@ -77,7 +77,14 @@ export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color"
  * El mensaje que le llega al negocio por WhatsApp. Una prenda o la bolsa completa.
  * numero: el pedido quedó guardado en Control Total ("Pedido #12"); null si no se pudo guardar.
  */
-export function mensajePedido(negocio: string, lineas: LineaPedido[], numero: number | null = null, cliente: string | null = null) {
+export function mensajePedido(
+  negocio: string,
+  lineas: LineaPedido[],
+  numero: number | null = null,
+  cliente: string | null = null,
+  /** Entrega y pago (bloqueEntregaYPago): reemplaza la pregunta del final. */
+  cierre: string[] = [],
+) {
   const encabezado = [
     numero ? `🧾 *Pedido #${numero}*` : null,
     cliente ? `A nombre de: ${cliente}` : null,
@@ -95,7 +102,7 @@ export function mensajePedido(negocio: string, lineas: LineaPedido[], numero: nu
       `Precio: *${formatearPesos(l.precio)}*`,
       l.link ?? null,
       "",
-      "¿Está disponible?",
+      ...(cierre.length ? cierre : ["¿Está disponible?"]),
     ]
       .filter((x) => x !== null)
       .join("\n");
@@ -110,7 +117,7 @@ export function mensajePedido(negocio: string, lineas: LineaPedido[], numero: nu
     "",
     `*Total: ${formatearPesos(total)}* (${unidades} ${unidades === 1 ? "prenda" : "prendas"})`,
     "",
-    "¿Está todo disponible?",
+    ...(cierre.length ? cierre : ["¿Está todo disponible?"]),
   ].join("\n");
 }
 

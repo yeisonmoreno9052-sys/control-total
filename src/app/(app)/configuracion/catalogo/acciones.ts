@@ -17,6 +17,14 @@ export async function guardarCatalogoAccion(_: EstadoCatalogo, formulario: FormD
     whatsapp: String(formulario.get("whatsapp") ?? ""),
     mostrarCantidad: formulario.get("mostrarCantidad") === "on",
     marcaAgua: formulario.get("marcaAgua") === "on",
+    pago: {
+      cuentas: formulario.getAll("cuentaBanco").map((b, i) => ({ banco: String(b), numero: String(formulario.getAll("cuentaNumero")[i] ?? "") })),
+      titular: String(formulario.get("titular") ?? ""),
+      recoger: formulario.get("recoger") === "on",
+      envios: formulario.get("envios") === "on",
+      envioNota: String(formulario.get("envioNota") ?? ""),
+      notaPedido: String(formulario.get("notaPedido") ?? ""),
+    },
   });
   if (!r.ok) return { error: r.error, campos: r.campos };
   revalidatePath("/configuracion/catalogo");

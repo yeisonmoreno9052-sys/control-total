@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Lock, ShoppingBag, TimerOff } from "lucide-react";
+import { CreditCard, Lock, ShoppingBag, Store, TimerOff, Truck } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
+import { PAGO_EN_TIENDA } from "@/lib/catalogo/pago";
 import { listarPedidos, PESTANAS, type PedidoVista, type PestanaPedidos } from "@/lib/datos/pedidos";
 import { formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
@@ -118,6 +119,30 @@ function TarjetaPedido({ pedido: p }: { pedido: PedidoVista }) {
         <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", etiqueta.clase)}>{etiqueta.texto}</span>
       </div>
       <p className="text-sm text-muted-foreground">{[p.cliente, hace(p.creadoEn)].filter(Boolean).join(" · ")}</p>
+
+      {(p.entrega || p.formaPago) && (
+        <div className="mt-3 space-y-1.5 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+          {p.entrega === "RECOGER" && (
+            <p className="flex items-center gap-2">
+              <Store className="size-4 shrink-0" /> Recoge en la tienda
+            </p>
+          )}
+          {p.entrega === "ENVIO" && (
+            <p className="flex items-start gap-2">
+              <Truck className="mt-0.5 size-4 shrink-0" />
+              <span>
+                <b>Envío:</b> {[p.ciudad, p.direccion].filter(Boolean).join(", ")}
+              </span>
+            </p>
+          )}
+          {p.formaPago && (
+            <p className="flex items-center gap-2">
+              <CreditCard className="size-4 shrink-0" />
+              {p.formaPago === PAGO_EN_TIENDA ? "Paga en la tienda al recoger" : `Paga por ${p.formaPago}: pídele el comprobante`}
+            </p>
+          )}
+        </div>
+      )}
 
       <ul className="mt-3 space-y-2">
         {p.lineas.map((l) => (

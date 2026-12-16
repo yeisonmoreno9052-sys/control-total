@@ -144,6 +144,18 @@ model Negocio {
   catalogoMostrarCantidad Boolean  @default(false)
   /// Logo pequeño de la tienda sobre las fotos del catálogo (para que se sepa de quién son).
   catalogoMarcaAgua       Boolean  @default(true)
+  /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
+  catalogoCuentas         Json?
+  /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).
+  catalogoTitular         String?
+  /// Si en el catálogo se puede escoger "Recoger en la tienda".
+  catalogoRecoger         Boolean  @default(true)
+  /// Si en el catálogo se puede pedir envío a domicilio (pide ciudad y dirección).
+  catalogoEnvios          Boolean  @default(false)
+  /// Lo que se le dice a la clienta del envío (valor, días). Vacío = "te confirmamos el valor por WhatsApp".
+  catalogoEnvioNota       String?
+  /// Texto que cierra el mensaje del pedido. Vacío = el texto de siempre (comprobante + apartado 24 h).
+  catalogoNotaPedido      String?
   /// PAC (corresponsal): recargas y retiros que hace el local y le dejan una comisión. Aparte de las ventas.
   usaPac                  Boolean  @default(false)
   activo                  Boolean  @default(true)
@@ -1137,6 +1149,12 @@ model Pedido {
   estado        EstadoPedido @default(NUEVO)
   /// Nombre que escribió la clienta (opcional).
   cliente       String?
+  /// RECOGER (en la tienda) o ENVIO (a domicilio). Vacío en pedidos viejos.
+  entrega       String?
+  ciudad        String?
+  direccion     String?
+  /// Cómo dijo que paga: el nombre de la cuenta ("Nequi") o "En la tienda".
+  formaPago     String?
   /// [{ productoId, nombre, talla, color, cantidad, precio }] con el precio que vio la clienta.
   lineas        Json
   total         Int
