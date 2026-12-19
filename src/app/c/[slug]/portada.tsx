@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useBolsa } from "./bolsa";
 
 export type Diapositiva = { clave: string; foto: string; nombre: string; precio: string };
 
@@ -13,6 +14,7 @@ const CADA_MS = 5000;
  * para que el texto se lea. Quien pide menos movimiento ve solo la primera.
  */
 export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string; diapositivas: Diapositiva[] }) {
+  const { palabras } = useBolsa();
   const [actual, setActual] = useState(0);
   const [quieta, setQuieta] = useState(false);
   const hay = diapositivas.length;
@@ -70,7 +72,7 @@ export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string
             href={`/c/${slug}/p/${d.clave}`}
             className="inline-flex h-10 items-center border border-white/80 px-5 text-[11px] font-medium tracking-[0.2em] uppercase backdrop-blur-[2px] transition hover:bg-white hover:text-[var(--ct-noche)]"
           >
-            Ver la prenda
+            Ver {palabras.laCosa} {palabras.cosa}
           </Link>
           {hay > 1 && (
             <span className="flex items-center gap-1.5" role="tablist" aria-label="Prendas de la portada">

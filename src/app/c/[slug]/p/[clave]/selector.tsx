@@ -30,7 +30,7 @@ export function SelectorPrenda({
   /** Logo de la tienda para poner sobre las fotos (null = sin logo). */
   marcaAgua: string | null;
 }) {
-  const { agregar, pedir, abrir } = useBolsa();
+  const { agregar, pedir, abrir, palabras } = useBolsa();
   const tallas = useMemo(() => [...tarjeta.tallas].sort((a, b) => ordenTalla(a.talla, b.talla)), [tarjeta.tallas]);
   const colores = tarjeta.colores;
   const [talla, setTalla] = useState<string | null>(() => (tallas.length === 1 ? tallas[0].talla : null));
@@ -62,7 +62,10 @@ export function SelectorPrenda({
 
   // Fotos del color escogido: la principal (la del producto) y luego las extra de ese color.
   const fotoDeColor = (c: string | null) => (c ? tarjeta.variantes.find((v) => v.foto && igual(v.color, c))?.foto : null) ?? null;
-  const principal = fotoDeColor(color) ?? tarjeta.foto;
+  // En belleza cada aroma tiene su propia foto: al tocar "Mango" se ve el frasco de mango.
+  const fotoDeTalla = (t: string | null) =>
+    palabras.cosa !== "prenda" && t ? (tarjeta.variantes.find((v) => v.foto && igual(v.talla, t) && (!color || igual(v.color, color)))?.foto ?? null) : null;
+  const principal = fotoDeTalla(talla) ?? fotoDeColor(color) ?? tarjeta.foto;
   const colorFotos = color ?? tarjeta.variantes.find((v) => v.foto === principal)?.color ?? null;
   const fotos = useMemo(
     () => [
@@ -73,6 +76,7 @@ export function SelectorPrenda({
   );
   const foto = principal;
   // Si hay foto de cada color, los colores se escogen tocando la foto.
+  const conFotoPorTalla = palabras.cosa !== "prenda" && new Set(tarjeta.variantes.map((v) => v.foto).filter(Boolean)).size > 1;
   const conFotoPorColor = colores.length > 1 && colores.some((c) => fotoDeColor(c.color) && fotoDeColor(c.color) !== tarjeta.foto);
 
   const precio = variante ? (variante.precioPromo ?? variante.precio) : (tarjeta.precioPromo ?? tarjeta.precio);
@@ -105,7 +109,7 @@ export function SelectorPrenda({
         {tallas.length > 0 && (
           <div>
             <p className={`border-t border-[var(--ct-borde)] pt-5 pb-3 text-[13px] font-semibold ${falta && !talla ? "text-[#8c2a2a]" : ""}`}>
-              {falta && !talla ? "Escoge tu talla" : "Talla"}
+              {falta && !talla ? `Escoge tu ${palabras.tallaMin}` : palabras.talla}
             </p>
             <div className="flex flex-wrap gap-2">
               {tallas.map((t) => {
@@ -133,6 +137,9 @@ export function SelectorPrenda({
                 );
               })}
             </div>
+            {conFotoPorTalla && (
+              <p className="pt-3 text-xs text-[var(--ct-acento)] italic">✦ Toca {palabras.laTalla === "la" ? "una" : "un"} {palabras.tallaMin} y la foto cambia</p>
+            )}
           </div>
         )}
 
@@ -202,7 +209,7 @@ export function SelectorPrenda({
         {completa && !agotada && variante && (
           <p className="text-[13px] font-medium text-emerald-700">
             ● {mostrarCantidad && variante.stock < 99 ? `Disponible: ${variante.stock === 1 ? "queda 1" : `quedan ${variante.stock}`}` : "Disponible"}
-            {variante.talla ? ` en talla ${variante.talla}` : ""}
+            {variante.talla ? ` en ${palabras.tallaMin} ${variante.talla}` : ""}
             {variante.color ? ` ${variante.color.toLowerCase()}` : ""}
           </p>
         )}
@@ -254,26 +261,28 @@ export function SelectorPrenda({
 }
 
 function AvisoTalla({ slug, clave, talla, color }: { slug: string; clave: string; talla: string | null; color: string | null }) {
+  const { palabras: p } = useBolsa();
   const [abierto, setAbierto] = useState(false);
   const [cliente, setCliente] = useState("");
   const [telefono, setTelefono] = useState("");
   const [estado, setEstado] = useState<{ ok?: boolean; error?: string; enviando?: boolean }>({});
-  const que = [talla ? `talla ${talla}` : null, color?.toLowerCase()].filter(Boolean).join(" ");
+  const que = [talla ? `${p.tallaMin} ${talla}` : null, color?.toLowerCase()].filter(Boolean).join(" ");
+  const art = talla ? p.laTalla : "la";
 
   if (estado.ok) {
     return (
       <div className="space-y-1 border border-[var(--ct-acento)]/50 bg-[var(--ct-suave)] p-5">
         <p className="font-[family-name:var(--ct-serif)] text-2xl font-medium">Listo, te avisamos por WhatsApp</p>
-        <p className="text-sm text-[var(--ct-gris)]">Apenas llegue {que ? `la ${que}` : "esta prenda"}, la tienda te escribe.</p>
+        <p className="text-sm text-[var(--ct-gris)]">Apenas llegue {que ? `${art} ${que}` : `${p.esta} ${p.cosa}`}, la tienda te escribe.</p>
       </div>
     );
   }
   return (
     <div className="space-y-3 border border-[var(--ct-borde)] bg-white p-5">
       <div className="space-y-0.5">
-        <p className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-acento)] uppercase">Agotada por ahora</p>
+        <p className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-acento)] uppercase">Agotad{p.o} por ahora</p>
         <p className="font-[family-name:var(--ct-serif)] text-2xl leading-tight font-medium">
-          {que ? `La ${que} se agotó` : "Esta opción se agotó"}
+          {que ? `${art === "la" ? "La" : "El"} ${que} se agotó` : "Esta opción se agotó"}
         </p>
         <p className="text-sm text-[var(--ct-gris)]">Déjanos tu WhatsApp y te escribimos apenas llegue.</p>
       </div>

@@ -131,6 +131,8 @@ model Negocio {
   permiteCredito          Boolean  @default(false)
   /// Si los productos se crean por prenda con tallas y colores (almacenes de ropa y calzado).
   usaTallas               Boolean  @default(false)
+  /// Cómo se llama la talla en este negocio: Talla (ropa), Aroma, Tamaño, Tono o Presentación (belleza).
+  palabraTalla            String   @default("Talla")
   /// Formas de pago que no son efectivo ni transferencia. Aparecen al cobrar solo si están activas.
   aceptaTarjeta           Boolean  @default(false)
   aceptaSistecredito      Boolean  @default(false)
@@ -144,6 +146,8 @@ model Negocio {
   catalogoMostrarCantidad Boolean  @default(false)
   /// Logo pequeño de la tienda sobre las fotos del catálogo (para que se sepa de quién son).
   catalogoMarcaAgua       Boolean  @default(true)
+  /// Colores propios del catálogo de este local (null = los de la empresa). Ver src/lib/paletas.ts.
+  catalogoPaleta          String?
   /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
   catalogoCuentas         Json?
   /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).

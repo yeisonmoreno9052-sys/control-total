@@ -19,7 +19,8 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]/p/[clave
   const base = await urlPublica();
   const titulo = `${t.nombre} · ${formatearPesos(t.precioPromo ?? t.precio)}`;
   const tallas = t.tallas.filter((x) => x.disponible).map((x) => x.talla);
-  const descripcion = `${tienda.nombre}${tallas.length ? ` · Tallas ${tallas.join(", ")}` : ""}. Pídela por WhatsApp.`;
+  const pl = tienda.palabras;
+  const descripcion = `${tienda.nombre}${tallas.length ? ` · ${pl.tallas.charAt(0).toUpperCase()}${pl.tallas.slice(1)} ${tallas.join(", ")}` : ""}. Píde${pl.laCosa === "la" ? "la" : "lo"} por WhatsApp.`;
   const imagen = t.foto ? `${base}${urlFotoPublica(tienda.slug, t.foto)}` : tienda.logoUrl ? `${base}${tienda.logoUrl}` : undefined;
   return {
     title: titulo,
@@ -40,8 +41,12 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
           <BotonBolsa />
         </Encabezado>
         <div className="mx-4 mt-8 space-y-3 bg-white p-8 text-center ring-1 ring-[var(--ct-borde)]">
-          <p className={`${serif} text-3xl font-medium`}>Esta prenda ya se agotó</p>
-          <p className="text-sm text-[var(--ct-gris)]">Mira lo que tenemos ahora: llegan prendas nuevas seguido.</p>
+          <p className={`${serif} text-3xl font-medium`}>
+            {tienda.palabras.cosa === "prenda" ? "Esta prenda ya se agotó" : "Este producto ya se agotó"}
+          </p>
+          <p className="text-sm text-[var(--ct-gris)]">
+            Mira lo que tenemos ahora: llegan {tienda.palabras.cosa === "prenda" ? "prendas nuevas" : "productos nuevos"} seguido.
+          </p>
           <Link href={`/c/${tienda.slug}`} className="inline-flex h-12 items-center bg-[var(--ct-noche)] px-6 text-xs font-semibold tracking-[0.18em] text-[var(--ct-acentoClaro)] uppercase">
             Ver el catálogo
           </Link>

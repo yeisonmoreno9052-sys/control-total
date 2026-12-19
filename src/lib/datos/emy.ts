@@ -8,6 +8,7 @@
 // - Todo lo que se hace queda en AccionEmy.
 import { randomInt } from "node:crypto";
 import { z } from "zod";
+import { esPalabraTalla } from "@/lib/catalogo/palabras";
 import type { Modulo } from "@/generated/prisma/enums";
 import { fechaDeHoy } from "@/lib/formato";
 import { erroresPorCampo } from "@/lib/inventario/esquemas";
@@ -531,6 +532,8 @@ const SELECT_FUNCIONES = {
   catalogoSlug: true,
   catalogoWhatsapp: true,
   catalogoMostrarCantidad: true,
+  palabraTalla: true,
+  catalogoPaleta: true,
 } as const;
 
 export const esquemaFuncionesLocal = z.object({
@@ -544,6 +547,12 @@ export const esquemaFuncionesLocal = z.object({
   catalogoSlug: z.string().trim().toLowerCase().max(60).default(""),
   catalogoWhatsapp: z.string().trim().max(30).default(""),
   catalogoMostrarCantidad: z.boolean().default(false),
+  palabraTalla: z.string().default("Talla").refine(esPalabraTalla, "Escoge una opción de la lista."),
+  /** "" = los colores de la empresa. */
+  catalogoPaleta: z
+    .string()
+    .default("")
+    .refine((v) => v === "" || esPaleta(v), "Escoge unos colores de la lista."),
 });
 
 export async function cambiarFuncionesLocal(
@@ -586,6 +595,7 @@ export async function cambiarFuncionesLocal(
     ...d,
     catalogoSlug: d.catalogoSlug || antes.catalogoSlug,
     catalogoWhatsapp: d.catalogoWhatsapp || null,
+    catalogoPaleta: d.catalogoPaleta || null,
   };
   const cambios: Record<string, { antes: unknown; despues: unknown }> = {};
   for (const [k, v] of Object.entries(nuevo)) {

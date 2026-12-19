@@ -1,5 +1,6 @@
 "use client";
 
+import { palabrasDe } from "@/lib/catalogo/palabras";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Printer, Save } from "lucide-react";
@@ -25,7 +26,10 @@ export function FormularioPrenda({
   ivaPorDefecto,
   verCostos,
   coloresGuardados = [],
+  palabraTalla = "Talla",
 }: {
+  /** Cómo se llama la talla en este negocio (Talla, Aroma, Tamaño…). */
+  palabraTalla?: string;
   categorias: { id: string; nombre: string; margenSugerido: number | null }[];
   /** Quien gestiona puede crear una categoría desde aquí. */
   crearCategorias?: boolean;
@@ -35,6 +39,8 @@ export function FormularioPrenda({
   ivaPorDefecto: number;
   verCostos: boolean;
 }) {
+  const p = palabrasDe(palabraTalla);
+  const ropa = p.cosa === "prenda";
   const router = useRouter();
   const [guardando, iniciar] = useTransition();
   const [error, setError] = useState<string>();
@@ -100,13 +106,19 @@ export function FormularioPrenda({
       <AvisoError mensaje={error} />
 
       <section className="grid gap-5 md:grid-cols-2">
-        <Campo id="nombre" etiqueta="Nombre de la prenda" error={campos.nombre} ayuda="Sin la talla ni el color." className="md:col-span-2">
+        <Campo
+          id="nombre"
+          etiqueta={ropa ? "Nombre de la prenda" : "Nombre del producto"}
+          error={campos.nombre}
+          ayuda={ropa ? "Sin la talla ni el color." : `Sin el ${p.tallaMin}.`}
+          className="md:col-span-2"
+        >
           <Input
             ref={primerCampo}
             id="nombre"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej.: Blusa Lina, Jean tiro alto"
+            placeholder={ropa ? "Ej.: Blusa Lina, Jean tiro alto" : "Ej.: Exfoliante corporal 350 ml"}
             aria-invalid={!!campos.nombre}
           />
         </Campo>
@@ -139,26 +151,31 @@ export function FormularioPrenda({
           )}
         </Campo>
         <Campo id="descripcion" etiqueta="Detalles (opcional)" error={campos.descripcion}>
-          <Input id="descripcion" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Tela, marca, temporada…" />
+          <Input
+            id="descripcion"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+            placeholder={ropa ? "Tela, marca, temporada…" : "Marca, beneficios, modo de uso…"}
+          />
         </Campo>
       </section>
 
       <section className="space-y-6 rounded-xl border bg-card p-4 shadow-suave md:p-6">
         <div>
-          <h2 className="font-semibold">Tallas</h2>
-          <p className="text-sm text-muted-foreground">Escríbelas o toca un grupo.</p>
+          <h2 className="font-semibold">{p.tallas.charAt(0).toUpperCase() + p.tallas.slice(1)}</h2>
+          <p className="text-sm text-muted-foreground">{ropa ? "Escríbelas o toca un grupo." : "Escríbelos uno por uno."}</p>
         </div>
         <EditorOpciones
           id="talla"
           valores={tallas}
           onCambiar={setTallas}
-          sugeridas={TALLAS_RAPIDAS.map((t) => ({ nombre: t.nombre, valores: t.tallas }))}
-          placeholder="Ej.: M, 10, 38"
+          sugeridas={ropa ? TALLAS_RAPIDAS.map((t) => ({ nombre: t.nombre, valores: t.tallas })) : []}
+          placeholder={ropa ? "Ej.: M, 10, 38" : p.talla === "Aroma" ? "Ej.: Mango, Coco loco" : "Ej.: 250 ml, 500 ml"}
           error={campos.tallas}
         />
         <div className="border-t pt-6">
           <h2 className="font-semibold">Colores</h2>
-          <p className="text-sm text-muted-foreground">Si no la manejas por color, déjalo vacío.</p>
+          <p className="text-sm text-muted-foreground">Si no {ropa ? "la" : "lo"} manejas por color, déjalo vacío.</p>
         </div>
         <EditorOpciones
           id="color"
@@ -173,7 +190,7 @@ export function FormularioPrenda({
       <section className="space-y-4">
         <div>
           <h2 className="font-semibold">¿Cuántas tienes de cada una?</h2>
-          <p className="text-sm text-muted-foreground">Cada talla y color queda con su propio código y su etiqueta.</p>
+          <p className="text-sm text-muted-foreground">Cada {p.tallaMin} y color queda con su propio código y su etiqueta.</p>
         </div>
         <CuadroCantidades tallas={tallas} colores={colores} cantidades={cantidades} onCambiar={setCantidades} />
         {campos.cantidades && <p className="text-sm text-destructive">{campos.cantidades}</p>}
@@ -181,7 +198,10 @@ export function FormularioPrenda({
 
       <section className="space-y-5 rounded-xl border bg-card p-4 shadow-suave md:p-6">
         <h2 className="font-semibold">Precio</h2>
-        <p className="-mt-3 text-sm text-muted-foreground">El mismo para todas las tallas. Si una talla vale distinto, la cambias después.</p>
+        <p className="-mt-3 text-sm text-muted-foreground">
+          El mismo para {p.laTalla === "la" ? "todas las" : "todos los"} {p.tallas}. Si {p.laTalla === "la" ? "una" : "uno"} vale distinto, lo cambias
+          después.
+        </p>
         <div className="grid gap-5 md:grid-cols-3">
           {verCostos && (
             <Campo id="costo" etiqueta="Costo de cada una" error={campos.costo}>
@@ -246,7 +266,7 @@ export function FormularioPrenda({
               ))}
             </NativeSelect>
           </Campo>
-          <Campo id="stockMinimo" etiqueta="Avisar cuando queden" error={campos.stockMinimo} ayuda="De cada talla y color. 0 = no avisar.">
+          <Campo id="stockMinimo" etiqueta="Avisar cuando queden" error={campos.stockMinimo} ayuda={`De cada ${p.tallaMin} y color. 0 = no avisar.`}>
             <Input id="stockMinimo" inputMode="numeric" value={minimo} onChange={(e) => setMinimo(e.target.value.replace(/\D/g, "").slice(0, 4))} />
           </Campo>
         </div>

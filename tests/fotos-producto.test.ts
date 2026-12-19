@@ -187,6 +187,14 @@ describe("foto de una prenda con tallas", () => {
     expect(await conFoto()).toEqual(["L-Negro", "M-Negro", "S-Negro"]);
   });
 
+  it("en una tienda de belleza cada aroma tiene su propia foto", async () => {
+    await prisma.negocio.update({ where: { id: e.motos.id }, data: { palabraTalla: "Aroma" } });
+    const { de } = await blusa();
+    const r = await guardarFotoProducto(e.ctx.admin, de("M", "Negro"), WEBP);
+    expect(r.ok && r.ids).toHaveLength(1);
+    expect(await conFoto()).toEqual(["M-Negro"]);
+  });
+
   it("con soloEste se toca únicamente esa talla", async () => {
     const { de } = await blusa();
     await guardarFotoProducto(e.ctx.admin, de("M", "Negro"), WEBP, { soloEste: true });

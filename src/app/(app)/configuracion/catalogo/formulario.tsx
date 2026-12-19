@@ -5,6 +5,8 @@ import { Check, Copy, ExternalLink, Plus, Printer, Share2 } from "lucide-react";
 import { AvisoError, Campo } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PALETAS } from "@/lib/paletas";
 import { MAX_CUENTAS, NOTA_ENVIO_POR_DEFECTO, NOTA_PEDIDO_POR_DEFECTO, type DatosPago } from "@/lib/catalogo/pago";
 import type { ConfigCatalogo } from "@/lib/datos/catalogo";
 import { guardarCatalogoAccion, type EstadoCatalogo } from "./acciones";
@@ -69,6 +71,21 @@ export function FormularioCatalogo({ config, base }: { config: ConfigCatalogo; b
         titulo="Poner mi logo sobre las fotos"
         ayuda="Un logo pequeño en la esquina de cada foto. Si otra tienda copia la foto con un pantallazo, se sabe que es tuya."
       />
+      <Campo
+        id="paleta"
+        etiqueta="Colores del catálogo"
+        ayuda="Si este local es otra marca, puede tener sus propios colores. Si no, usa los mismos de la app."
+        className="max-w-sm"
+      >
+        <NativeSelect id="paleta" name="paleta" defaultValue={config.paleta}>
+          <option value="">Los mismos de la app</option>
+          {PALETAS.map((p) => (
+            <option key={p.valor} value={p.valor}>
+              {p.nombre} · {p.descripcion}
+            </option>
+          ))}
+        </NativeSelect>
+      </Campo>
       <DatosDePago pago={config.pago} />
       <AvisoError mensaje={estado.error} />
       <div className="flex items-center gap-3">

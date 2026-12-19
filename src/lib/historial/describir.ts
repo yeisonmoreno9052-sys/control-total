@@ -40,6 +40,8 @@ const NOMBRES_CAMPO: Record<string, string> = {
   permiteCredito: "ventas a crédito",
   usaPac: "PAC (recargas y retiros)",
   usaTallas: "tallas y colores",
+  palabraTalla: "cómo se llama la talla",
+  catalogoPaleta: "colores del catálogo",
   aceptaTarjeta: "pago con tarjeta",
   aceptaSistecredito: "pago con Sistecrédito",
   catalogoActivo: "catálogo en línea",

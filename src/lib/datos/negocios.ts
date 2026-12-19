@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esPalabraTalla } from "@/lib/catalogo/palabras";
 import { exigirGestion } from "@/lib/permisos";
 import { erroresPorCampo } from "@/lib/inventario/esquemas";
 import { IVAS } from "@/lib/inventario/unidades";
@@ -89,6 +90,8 @@ export type PreferenciasVenta = {
   botonesRapidos: boolean;
   permiteCredito: boolean;
   usaTallas: boolean;
+  /** Cómo se llama la talla: Talla, Aroma, Tamaño… */
+  palabraTalla: string;
   aceptaTarjeta: boolean;
   aceptaSistecredito: boolean;
   usaPac: boolean;
@@ -100,7 +103,7 @@ export type PreferenciasVenta = {
 export async function obtenerPreferenciasVenta(ctx: Contexto, negocioId: string): Promise<PreferenciasVenta> {
   const n = await datosDe(ctx).negocio.findFirst({
     where: { id: negocioId },
-    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, aceptaTarjeta: true, aceptaSistecredito: true, usaPac: true, catalogoActivo: true },
+    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, palabraTalla: true, aceptaTarjeta: true, aceptaSistecredito: true, usaPac: true, catalogoActivo: true },
   });
   return (
     n ?? {
@@ -108,6 +111,7 @@ export async function obtenerPreferenciasVenta(ctx: Contexto, negocioId: string)
       botonesRapidos: false,
       permiteCredito: false,
       usaTallas: false,
+      palabraTalla: "Talla",
       aceptaTarjeta: false,
       aceptaSistecredito: false,
       usaPac: false,
@@ -122,6 +126,7 @@ export const esquemaPreferenciasVenta = z.object({
   botonesRapidos: z.boolean(),
   permiteCredito: z.boolean().optional().default(false),
   usaTallas: z.boolean().optional().default(false),
+  palabraTalla: z.string().optional().default("Talla").refine(esPalabraTalla, "Escoge una opción de la lista."),
   aceptaTarjeta: z.boolean().optional().default(false),
   aceptaSistecredito: z.boolean().optional().default(false),
   usaPac: z.boolean().optional().default(false),
@@ -136,7 +141,7 @@ export async function guardarPreferenciasVenta(ctx: Contexto, negocioId: string,
   if (!negocio) return { ok: false, error: "No encontramos ese negocio." };
   await prisma.$transaction(async (tx) => {
     await tx.negocio.update({ where: { id: negocioId }, data: datos.data });
-    const cambios: Record<string, { antes: number | boolean; despues: number | boolean }> = {};
+    const cambios: Record<string, { antes: number | boolean | string; despues: number | boolean | string }> = {};
     for (const [campo, valor] of Object.entries(datos.data)) {
       const previo = antes[campo as keyof PreferenciasVenta] ?? false;
       if (previo !== valor) cambios[campo] = { antes: previo, despues: valor };

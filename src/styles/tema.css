@@ -270,3 +270,84 @@ html.dark[data-paleta="dorado"] {
   --sombra-suave: 0 1px 2px rgb(0 0 0 / 0.3);
   --sombra-destacado: 0 18px 40px -16px rgb(94 64 18 / 0.6);
 }
+
+/*
+  Paleta "Rosa y vino": femenina, para belleza y cuidado personal (KASHLÉ).
+  Menú vino oscuro, botones vino y fondo durazno muy claro, con toques dorados.
+*/
+html[data-paleta="rosa"] {
+  --marca-indigo: #7d1d3f;
+  --marca-indigo-claro: #fbe6e4;
+  --marca-indigo-oscuro: #5e1430;
+  --marca-violeta: #d4727f;
+  --marca-noche: #3d1424;
+  --marca-gris: #76615f;
+  --marca-gris-claro: #f8ecea;
+  --marca-gris-borde: #efdcd6;
+
+  --background: #fff6f2;
+  --foreground: #2e1820;
+  --card: #ffffff;
+  --card-foreground: #2e1820;
+  --popover: #ffffff;
+  --popover-foreground: #2e1820;
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #2e1820;
+  --destructive: #c62f3f;
+
+  --menu-foreground: #ecc9cf;
+  --menu-activo: rgb(240 168 176 / 0.18);
+  --menu-resalte: #f0a8b0;
+  --chip-desde: #9c2a50;
+  --chip-hasta: #d4727f;
+  --chip-sombra: rgb(156 42 80 / 0.4);
+
+  --categoria-1: #9c2a50;
+  --categoria-2: #c9a35e;
+  --categoria-3: #d4727f;
+  --categoria-4: #6b3a52;
+  --categoria-5: #e39a76;
+  --categoria-6: #8a5a6b;
+  --categoria-7: #b5838d;
+  --categoria-8: #5e1430;
+
+  --barra-claro: #f0b8be;
+  --barra: #7d1d3f;
+  --barra-ultima-claro: #f6cfa8;
+  --barra-ultima: #c9a35e;
+
+  --destacado-desde: #5e1430;
+  --destacado-hasta: #b0485f;
+  --franja:
+    radial-gradient(1200px 300px at 20% -40%, #d4727f 0%, transparent 60%), linear-gradient(120deg, #3d1424, #5e1430 55%, #9c2a50);
+  --sombra-suave: 0 1px 2px rgb(46 24 32 / 0.05), 0 12px 32px -14px rgb(46 24 32 / 0.18);
+  --sombra-destacado: 0 18px 40px -12px rgb(125 29 63 / 0.5);
+}
+html.dark[data-paleta="rosa"] {
+  --marca-indigo: #f0a8b0;
+  --marca-indigo-claro: #3a1a26;
+  --marca-indigo-oscuro: #fbd6cb;
+  --marca-noche: #1a0a10;
+  --marca-gris: #c4a9ad;
+  --marca-gris-claro: #24141a;
+  --marca-gris-borde: #3d2630;
+
+  --background: #150c10;
+  --foreground: #f6e9ec;
+  --card: #1f1318;
+  --card-foreground: #f6e9ec;
+  --popover: #1f1318;
+  --popover-foreground: #f6e9ec;
+  --primary-foreground: #1a0a10;
+  --secondary-foreground: #f6e9ec;
+  --destructive: #ff6b81;
+
+  --menu-foreground: #e0c2c8;
+  --menu-activo: rgb(240 168 176 / 0.16);
+
+  --destacado-desde: #3d1424;
+  --destacado-hasta: #7d1d3f;
+  --franja: linear-gradient(120deg, #12080c, #2a0e19 55%, #5e1430);
+  --sombra-suave: 0 1px 2px rgb(0 0 0 / 0.3);
+  --sombra-destacado: 0 18px 40px -16px rgb(125 29 63 / 0.6);
+}

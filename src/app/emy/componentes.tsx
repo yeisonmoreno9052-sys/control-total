@@ -7,8 +7,10 @@ import { AvisoError, Campo } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/ui/dialogo";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { sugerirSlug } from "@/lib/catalogo/catalogo";
+import { PALABRAS_TALLA } from "@/lib/catalogo/palabras";
 import { FONDOS } from "@/lib/fondos";
 import { PALETAS } from "@/lib/paletas";
 import { cn } from "@/lib/utils";
@@ -790,10 +792,12 @@ export type FuncionesLocal = {
   catalogoSlug: string | null;
   catalogoWhatsapp: string | null;
   catalogoMostrarCantidad: boolean;
+  palabraTalla: string;
+  catalogoPaleta: string | null;
 };
 
 const INTERRUPTORES: { campo: keyof FuncionesLocal; nombre: string; ayuda: string }[] = [
-  { campo: "usaTallas", nombre: "Tallas y colores", ayuda: "Almacenes de ropa y calzado" },
+  { campo: "usaTallas", nombre: "Tallas y colores", ayuda: "Ropa y calzado; en belleza, aromas o tamaños" },
   { campo: "botonesRapidos", nombre: "Botones rápidos en la caja", ayuda: "Cafeterías: tocar el producto" },
   { campo: "permiteCredito", nombre: "Ventas a crédito (fiado)", ayuda: "Deudas y abonos de clientes" },
   { campo: "aceptaTarjeta", nombre: "Pago con tarjeta", ayuda: "Aparece al cobrar" },
@@ -862,6 +866,20 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
           ayuda="Página pública con pedidos por WhatsApp"
         />
       </div>
+      <Campo
+        id={`palabra-${local.id}`}
+        etiqueta="La talla se llama"
+        ayuda="En belleza: Aroma o Tamaño. Cambia las palabras en la caja, el inventario y el catálogo."
+        className="max-w-xs"
+      >
+        <NativeSelect id={`palabra-${local.id}`} name="palabraTalla" defaultValue={local.palabraTalla}>
+          {PALABRAS_TALLA.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </NativeSelect>
+      </Campo>
       {catalogo ? (
         <div className="grid gap-3 rounded-xl bg-muted/50 p-3 sm:grid-cols-2">
           <Campo
@@ -894,6 +912,16 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
               maxLength={30}
             />
           </Campo>
+          <Campo id={`paleta-${local.id}`} etiqueta="Colores del catálogo" ayuda="Para un local que es otra marca.">
+            <NativeSelect id={`paleta-${local.id}`} name="catalogoPaleta" defaultValue={local.catalogoPaleta ?? ""}>
+              <option value="">Los mismos de la app</option>
+              {PALETAS.map((p) => (
+                <option key={p.valor} value={p.valor}>
+                  {p.nombre}
+                </option>
+              ))}
+            </NativeSelect>
+          </Campo>
           <div className="sm:col-span-2">
             <Casilla
               name="catalogoMostrarCantidad"
@@ -909,6 +937,7 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
           <input type="hidden" name="catalogoSlug" value={local.catalogoSlug ?? ""} />
           <input type="hidden" name="catalogoWhatsapp" value={local.catalogoWhatsapp ?? ""} />
           {local.catalogoMostrarCantidad && <input type="hidden" name="catalogoMostrarCantidad" value="on" />}
+          <input type="hidden" name="catalogoPaleta" value={local.catalogoPaleta ?? ""} />
         </>
       )}
       <AvisoError mensaje={estado.error} />

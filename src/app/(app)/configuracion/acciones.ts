@@ -36,6 +36,7 @@ export async function guardarPreferenciasVentaAccion(_: EstadoConfig, formulario
     botonesRapidos: formulario.get("botonesRapidos") === "on",
     permiteCredito: formulario.get("permiteCredito") === "on",
     usaTallas: formulario.get("usaTallas") === "on",
+    palabraTalla: String(formulario.get("palabraTalla") ?? "Talla"),
     aceptaTarjeta: formulario.get("aceptaTarjeta") === "on",
     aceptaSistecredito: formulario.get("aceptaSistecredito") === "on",
     usaPac: formulario.get("usaPac") === "on",

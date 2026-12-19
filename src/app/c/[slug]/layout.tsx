@@ -30,7 +30,7 @@ async function Marco({ children, params }: { children: React.ReactNode; params: 
       style={estiloTema(tienda.paleta)}
       className={`${serifa.variable} ${limpia.variable} min-h-dvh bg-[var(--ct-fondo)] font-[family-name:var(--ct-sans)] text-[var(--ct-tinta)]`}
     >
-      <ProveedorBolsa slug={tienda.slug} tienda={tienda.nombre} whatsapp={tienda.whatsapp} pago={tienda.pago}>
+      <ProveedorBolsa slug={tienda.slug} tienda={tienda.nombre} whatsapp={tienda.whatsapp} pago={tienda.pago} palabras={tienda.palabras}>
         {children}
       </ProveedorBolsa>
     </div>

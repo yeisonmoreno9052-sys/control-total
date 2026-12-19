@@ -17,6 +17,7 @@ export async function guardarCatalogoAccion(_: EstadoCatalogo, formulario: FormD
     whatsapp: String(formulario.get("whatsapp") ?? ""),
     mostrarCantidad: formulario.get("mostrarCantidad") === "on",
     marcaAgua: formulario.get("marcaAgua") === "on",
+    paleta: String(formulario.get("paleta") ?? ""),
     pago: {
       cuentas: formulario.getAll("cuentaBanco").map((b, i) => ({ banco: String(b), numero: String(formulario.getAll("cuentaNumero")[i] ?? "") })),
       titular: String(formulario.get("titular") ?? ""),
