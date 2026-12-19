@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Eye, MessageCircle } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { SinPermiso } from "@/components/layout/sin-permiso";
+import { listarBanners, MAX_BANNERS, opcionesEnlaceBanner } from "@/lib/datos/banners";
 import { avisosPendientes, estadisticasCatalogo, obtenerConfigCatalogo, type FilaEstadistica } from "@/lib/datos/catalogo";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
 import { qrSvg } from "@/lib/etiquetas/qr";
@@ -9,6 +10,7 @@ import { puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 import { urlPublica } from "@/lib/url-publica";
 import { PestanasConfiguracion } from "../pestanas";
+import { BannersCatalogo } from "./banners";
 import { ListaAvisos } from "./avisos";
 import { FormularioCatalogo, LinkCatalogo, TextosWhatsapp } from "./formulario";
 
@@ -50,7 +52,10 @@ export default async function PaginaCatalogo() {
   const negocioId = ctx.negocioActivoId;
   const [config, base, empresa] = await Promise.all([negocioId ? obtenerConfigCatalogo(ctx, negocioId) : null, urlPublica(), obtenerEmpresa(ctx)]);
   const encendido = !!config?.activo;
-  const [stats, avisos] = negocioId && encendido ? await Promise.all([estadisticasCatalogo(ctx, negocioId), avisosPendientes(ctx, negocioId)]) : [null, []];
+  const [stats, avisos, banners, opciones] =
+    negocioId && encendido
+      ? await Promise.all([estadisticasCatalogo(ctx, negocioId), avisosPendientes(ctx, negocioId), listarBanners(ctx, negocioId), opcionesEnlaceBanner(ctx, negocioId)])
+      : [null, [], [], { categorias: [], productos: [] }];
   const link = config ? `${base}/c/${config.slug}` : "";
   const qr = encendido ? qrSvg(link) : null;
 
@@ -74,6 +79,19 @@ export default async function PaginaCatalogo() {
             </div>
             <FormularioCatalogo key={`${config.slug}-${config.activo}`} config={config} base={base} />
           </section>
+
+          {encendido && (
+            <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-suave md:p-6">
+              <div>
+                <h2 className="text-lg font-semibold">Banners de la portada</h2>
+                <p className="text-sm text-muted-foreground">
+                  Fotos con una frase que salen arriba del catálogo, una tras otra (hasta {MAX_BANNERS}). Si no pones ninguno, salen
+                  los productos más nuevos.
+                </p>
+              </div>
+              <BannersCatalogo slug={config.slug} banners={banners} maximo={MAX_BANNERS} opciones={opciones} />
+            </section>
+          )}
 
           {encendido && (
             <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-suave md:p-6">

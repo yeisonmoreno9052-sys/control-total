@@ -233,6 +233,10 @@ export function describirAuditoria(
         detalle: `Se equivocó ${texto(d.intentos)} veces seguidas en la contraseña.`,
       };
     case "CAMBIO_DATOS_NEGOCIO": {
+      if (d.banner !== undefined) {
+        const c = ((d.cambios ?? {}) as D).banner as D | undefined;
+        return { frase: `${c?.despues ? "puso" : "quitó"} el banner "${texto(d.banner)}" del catálogo` };
+      }
       const campos = Object.keys((d.cambios ?? {}) as D).map((c) => NOMBRES_CAMPO[c] ?? c);
       return {
         frase: `cambió los datos de ${texto(d.negocio)}`,

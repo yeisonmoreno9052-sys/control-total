@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
+import { bannersPublicos } from "@/lib/datos/banners";
 import { categoriasCatalogo, FILTROS, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
 import type { Palabras } from "@/lib/catalogo/palabras";
 import { diaEnBogota, formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa, IconoWhatsapp } from "./bolsa";
 import { Encabezado, Pie, serif, TarjetaPrenda } from "./componentes";
-import { Portada } from "./portada";
+import { Portada, PortadaBanners } from "./portada";
 import { tiendaDe } from "./tienda";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -80,11 +81,13 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const filtro = (FILTROS as readonly string[]).includes(f) ? (f as FiltroCatalogo) : undefined;
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
 
-  const [{ tarjetas, total, paginas }, categorias, promos, secciones] = await Promise.all([
+  const entrada = !q && !filtro && !cat && pagina === 1;
+  const [{ tarjetas, total, paginas }, categorias, promos, secciones, banners] = await Promise.all([
     listarCatalogo(tienda, { q, categoria: cat, filtro, pagina }),
     categoriasCatalogo(tienda),
     hayPromociones(tienda),
     seccionesCatalogo(tienda),
+    entrada ? bannersPublicos(tienda) : [],
   ]);
   const grupos = agrupar(categorias);
   const grupoActivo = cat.split(" - ")[0];
@@ -110,9 +113,10 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
       : cat
         ? cat.replace(" - ", " · ")
         : null;
-  // Portada solo en la entrada del catálogo: va pasando por las 5 prendas más nuevas con foto.
+  // Portada solo en la entrada del catálogo: los banners propios de la tienda si tiene;
+  // si no, va pasando por las 5 prendas más nuevas con foto.
   const portada =
-    !q && !filtro && !cat && pagina === 1
+    entrada && !banners.length
       ? tarjetas
           .filter((t) => t.foto)
           .slice(0, 5)
@@ -137,7 +141,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <BotonBolsa />
       </Encabezado>
 
-      <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />
+      {banners.length ? <PortadaBanners banners={banners} /> : <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />}
 
       <form action={`/c/${tienda.slug}`} className="px-4 pt-4">
         {cat && <input type="hidden" name="cat" value={cat} />}

@@ -292,6 +292,13 @@ const MODELOS: Record<string, ReglaModelo> = {
     porNegocio: true,
     soloLectura: true,
   },
+  BannerCatalogo: {
+    filtro: deNegocios,
+    alCrear: null,
+    relaciones: ["empresa", "negocio"],
+    porNegocio: true,
+    soloLectura: true,
+  },
   // Las lecturas con foto solo se escriben desde lectura-factura.ts.
   LecturaFactura: {
     filtro: deNegocios,

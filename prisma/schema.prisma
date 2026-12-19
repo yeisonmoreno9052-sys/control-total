@@ -92,6 +92,7 @@ model Empresa {
   adjuntosFactura    AdjuntoFactura[]
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
+  bannersCatalogo    BannerCatalogo[]
   movimientosCaja    MovimientoCaja[]
   accionesEmy        AccionEmy[]
   lecturasFactura    LecturaFactura[]
@@ -192,6 +193,7 @@ model Negocio {
   adjuntosFactura    AdjuntoFactura[]
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
+  bannersCatalogo    BannerCatalogo[]
   movimientosCaja    MovimientoCaja[]
   lecturasFactura    LecturaFactura[]
   operacionesPac     OperacionPac[]
@@ -892,6 +894,28 @@ model FotoCatalogo {
   negocio Negocio @relation(fields: [negocioId], references: [id])
 
   @@index([negocioId, clave])
+  @@index([empresaId])
+}
+
+/// Banner propio del catálogo en línea (foto + frase), por local. Si un local tiene banners,
+/// la portada del catálogo los muestra en vez de las prendas más nuevas.
+model BannerCatalogo {
+  id        String   @id @default(cuid())
+  empresaId String
+  negocioId String
+  titulo    String
+  texto     String?
+  /// A dónde lleva al tocarlo, dentro del mismo catálogo: "cat:<categoría>", "f:promo", "f:nuevo", "p:<clave>" o null.
+  enlace    String?
+  orden     Int      @default(0)
+  tipo      String
+  datos     Bytes
+  creadoEn  DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@index([negocioId, orden])
   @@index([empresaId])
 }
 
