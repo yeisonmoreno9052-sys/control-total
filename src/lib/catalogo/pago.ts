@@ -11,7 +11,7 @@ export const MAX_CUENTAS = 4;
 export const PAGO_EN_TIENDA = "En la tienda";
 
 export const NOTA_ENVIO_POR_DEFECTO = "Te confirmamos el valor del envío por WhatsApp.";
-export const NOTA_PEDIDO_POR_DEFECTO = "Envía el comprobante de pago por WhatsApp. Te apartamos tus tallas por 24 horas.";
+export const NOTA_PEDIDO_POR_DEFECTO = "Envía el comprobante de pago por WhatsApp. Te apartamos tu pedido por 24 horas.";
 
 export type Entrega = "RECOGER" | "ENVIO";
 

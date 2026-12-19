@@ -157,6 +157,8 @@ export async function cambiarFuncionesLocalAccion(_: EstadoEmy, f: FormData): Pr
     catalogoSlug: texto(f, "catalogoSlug"),
     catalogoWhatsapp: texto(f, "catalogoWhatsapp"),
     catalogoMostrarCantidad: marcado("catalogoMostrarCantidad"),
+    palabraTalla: texto(f, "palabraTalla") || "Talla",
+    catalogoPaleta: texto(f, "catalogoPaleta"),
   });
   if (!r.ok) return { error: r.error, campos: r.campos };
   refrescar(empresaId);

@@ -61,7 +61,7 @@ export default async function Pedidos({ searchParams }: PageProps<"/ventas/pedid
       <EncabezadoPagina
         titulo="Pedidos"
         volver={{ href: "/ventas", texto: "Volver a la caja" }}
-        subtitulo="Lo que piden por WhatsApp desde el catálogo en línea. Las tallas quedan apartadas 24 horas."
+        subtitulo="Lo que piden por WhatsApp desde el catálogo en línea. Lo pedido queda apartado 24 horas."
       />
 
       <nav className="mb-4 flex gap-2 overflow-x-auto" aria-label="Pedidos por estado">
@@ -102,7 +102,7 @@ export default async function Pedidos({ searchParams }: PageProps<"/ventas/pedid
       ) : (
         <ul className="space-y-3">
           {pedidos.map((p) => (
-            <TarjetaPedido key={p.id} pedido={p} />
+            <TarjetaPedido key={p.id} pedido={p} palabraTalla={preferencias.palabraTalla} />
           ))}
         </ul>
       )}
@@ -110,7 +110,7 @@ export default async function Pedidos({ searchParams }: PageProps<"/ventas/pedid
   );
 }
 
-function TarjetaPedido({ pedido: p }: { pedido: PedidoVista }) {
+function TarjetaPedido({ pedido: p, palabraTalla }: { pedido: PedidoVista; palabraTalla: string }) {
   const etiqueta = ETIQUETA[p.estado];
   return (
     <li className="rounded-2xl border bg-card p-4 shadow-suave">
@@ -156,7 +156,7 @@ function TarjetaPedido({ pedido: p }: { pedido: PedidoVista }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{l.nombre}</p>
               <p className="text-sm text-muted-foreground">
-                {[l.color, l.talla ? `Talla ${l.talla}` : null, l.cantidad > 1 ? `${l.cantidad} und` : null].filter(Boolean).join(" · ")}
+                {[l.color, l.talla ? `${palabraTalla} ${l.talla}` : null, l.cantidad > 1 ? `${l.cantidad} und` : null].filter(Boolean).join(" · ")}
               </p>
             </div>
             <p className="font-semibold tabular-nums">{formatearPesos(l.precio * l.cantidad)}</p>

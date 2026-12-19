@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { armarTarjetas, numeroWhatsapp, type FilaCatalogo, type TarjetaCatalogo } from "@/lib/catalogo/catalogo";
 import { leerCuentas, type DatosPago } from "@/lib/catalogo/pago";
+import { palabrasDe, type Palabras } from "@/lib/catalogo/palabras";
 import { diaEnBogota, fechaDeHoy } from "@/lib/formato";
 import { esPaleta, PALETA_POR_DEFECTO, type Paleta } from "@/lib/paletas";
 import { paraBuscar } from "@/lib/texto";
@@ -26,6 +27,8 @@ export type TiendaPublica = {
   /** Poner el logo pequeño sobre las fotos (solo si la empresa tiene logo). */
   marcaAgua: boolean;
   paleta: Paleta;
+  /** Cómo se llama la talla y lo que se vende ("aroma", "producto"). */
+  palabras: Palabras;
   /** Cuentas para pagar, si recoge o envían y los textos que ve la clienta al pedir. */
   pago: DatosPago;
 };
@@ -45,6 +48,8 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoWhatsapp: true,
       catalogoMostrarCantidad: true,
       catalogoMarcaAgua: true,
+      catalogoPaleta: true,
+      palabraTalla: true,
       catalogoCuentas: true,
       catalogoTitular: true,
       catalogoRecoger: true,
@@ -69,7 +74,9 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
     mostrarCantidad: n.catalogoMostrarCantidad,
     logoUrl: e.logoTipo ? `/c/${slug}/logo?v=${e.actualizadoEn.getTime()}` : null,
     marcaAgua: n.catalogoMarcaAgua && !!e.logoTipo,
-    paleta: esPaleta(e.paleta) ? e.paleta : PALETA_POR_DEFECTO,
+    // El local puede tener sus propios colores (otra marca); si no, los de la empresa.
+    paleta: esPaleta(n.catalogoPaleta) ? n.catalogoPaleta : esPaleta(e.paleta) ? e.paleta : PALETA_POR_DEFECTO,
+    palabras: palabrasDe(n.palabraTalla),
     pago: {
       cuentas: leerCuentas(n.catalogoCuentas),
       titular: n.catalogoTitular,

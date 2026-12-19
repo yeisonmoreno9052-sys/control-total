@@ -40,6 +40,8 @@ const NOMBRES_CAMPO: Record<string, string> = {
   permiteCredito: "ventas a crédito",
   usaPac: "PAC (recargas y retiros)",
   usaTallas: "tallas y colores",
+  palabraTalla: "cómo se llama la talla",
+  catalogoPaleta: "colores del catálogo",
   aceptaTarjeta: "pago con tarjeta",
   aceptaSistecredito: "pago con Sistecrédito",
   catalogoActivo: "catálogo en línea",
@@ -231,6 +233,10 @@ export function describirAuditoria(
         detalle: `Se equivocó ${texto(d.intentos)} veces seguidas en la contraseña.`,
       };
     case "CAMBIO_DATOS_NEGOCIO": {
+      if (d.banner !== undefined) {
+        const c = ((d.cambios ?? {}) as D).banner as D | undefined;
+        return { frase: `${c?.despues ? "puso" : "quitó"} el banner "${texto(d.banner)}" del catálogo` };
+      }
       const campos = Object.keys((d.cambios ?? {}) as D).map((c) => NOMBRES_CAMPO[c] ?? c);
       return {
         frase: `cambió los datos de ${texto(d.negocio)}`,

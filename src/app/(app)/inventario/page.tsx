@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { palabrasDe } from "@/lib/catalogo/palabras";
 import Link from "next/link";
 import { BadgePercent, Camera, Images, FileSpreadsheet, FolderInput, FolderTree, Package, Plus, Recycle, Ruler, SearchX, Share2, Shirt, Sparkles, TriangleAlert } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
@@ -67,6 +68,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
   ]);
   const hayFiltros = !!(parametros.q || parametros.categoria || parametros.bajo);
 
+  const pal = palabrasDe(preferencias.palabraTalla);
   return (
     <div>
       <EncabezadoPagina
@@ -78,7 +80,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
             {preferencias.usaTallas && (
               <Button asChild variant="outline">
                 <Link href="/inventario/tallas">
-                  <Ruler /> Tallas disponibles
+                  <Ruler /> {pal.cosa === "prenda" ? "Tallas disponibles" : `${pal.tallas.charAt(0).toUpperCase()}${pal.tallas.slice(1)} disponibles`}
                 </Link>
               </Button>
             )}
@@ -151,7 +153,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
                     </Button>
                     <Button asChild>
                       <Link href="/inventario/prenda/nueva">
-                        <Shirt /> Nueva prenda
+                        <Shirt /> {pal.cosa === "prenda" ? "Nueva prenda" : `Producto con ${pal.tallas}`}
                       </Link>
                     </Button>
                   </>
@@ -208,7 +210,8 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button asChild>
                     <Link href={preferencias.usaTallas ? "/inventario/prenda/nueva" : "/inventario/nuevo"}>
-                      {preferencias.usaTallas ? <Shirt /> : <Plus />} {preferencias.usaTallas ? "Nueva prenda" : "Nuevo producto"}
+                      {preferencias.usaTallas ? <Shirt /> : <Plus />}{" "}
+                      {preferencias.usaTallas ? (pal.cosa === "prenda" ? "Nueva prenda" : `Producto con ${pal.tallas}`) : "Nuevo producto"}
                     </Link>
                   </Button>
                   {conFotos && (

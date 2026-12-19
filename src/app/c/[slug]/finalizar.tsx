@@ -73,10 +73,13 @@ export function PanelFinalizar({
   enviando,
   enviar,
   cerrar,
+  cosas = ["prenda", "prendas"],
 }: {
   pago: DatosPago;
   total: number;
   unidades: number;
+  /** Singular y plural de lo que se vende: prenda/prendas o producto/productos. */
+  cosas?: [string, string];
   listo: PedidoListo | null;
   enviando: boolean;
   enviar: (d: DatosClienta) => void;
@@ -218,7 +221,7 @@ export function PanelFinalizar({
             <div className="space-y-3 border-t border-[var(--ct-borde)] pt-4">
               <div className="flex items-baseline justify-between">
                 <span className={etiqueta}>
-                  Total · {unidades} {unidades === 1 ? "prenda" : "prendas"}
+                  Total · {unidades} {unidades === 1 ? cosas[0] : cosas[1]}
                 </span>
                 <span className="text-2xl font-semibold tracking-[0.04em]">{formatearPesos(total)}</span>
               </div>
@@ -235,7 +238,7 @@ export function PanelFinalizar({
               >
                 {enviando ? "Enviando…" : "Enviar pedido por WhatsApp"}
               </button>
-              <p className="text-center text-xs text-[var(--ct-gris)]">Te apartamos tus tallas por 24 horas mientras confirmas por WhatsApp.</p>
+              <p className="text-center text-xs text-[var(--ct-gris)]">Te apartamos tu pedido por 24 horas mientras confirmas por WhatsApp.</p>
             </div>
           </div>
         )}

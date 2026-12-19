@@ -4,6 +4,7 @@ import { z } from "zod";
 import { errorSlug, numeroWhatsapp, sugerirSlug } from "@/lib/catalogo/catalogo";
 import { esquemaDatosPago, leerCuentas, type DatosPago } from "@/lib/catalogo/pago";
 import { fechaDeHoy } from "@/lib/formato";
+import { esPaleta } from "@/lib/paletas";
 import { exigirGestion } from "@/lib/permisos";
 import { datosDe } from "./alcance";
 import { prisma } from "./cliente";
@@ -16,6 +17,8 @@ export type ConfigCatalogo = {
   whatsapp: string;
   mostrarCantidad: boolean;
   marcaAgua: boolean;
+  /** Colores propios del catálogo ("" = los de la empresa). */
+  paleta: string;
   /** Cuentas para pagar, entrega y textos que ve la clienta al pedir. */
   pago: DatosPago;
   /** Teléfono del negocio, que se usa si no se escribe otro WhatsApp. */
@@ -31,6 +34,7 @@ const CAMPOS_CONFIG = {
   catalogoWhatsapp: true,
   catalogoMostrarCantidad: true,
   catalogoMarcaAgua: true,
+  catalogoPaleta: true,
   catalogoCuentas: true,
   catalogoTitular: true,
   catalogoRecoger: true,
@@ -52,6 +56,7 @@ export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): P
     whatsapp: n.catalogoWhatsapp ?? "",
     mostrarCantidad: n.catalogoMostrarCantidad,
     marcaAgua: n.catalogoMarcaAgua,
+    paleta: esPaleta(n.catalogoPaleta) ? n.catalogoPaleta : "",
     pago: {
       cuentas: leerCuentas(n.catalogoCuentas),
       titular: n.catalogoTitular,
@@ -78,6 +83,11 @@ export const esquemaConfigCatalogo = z.object({
   whatsapp: z.string().trim().max(30).default(""),
   mostrarCantidad: z.boolean().default(false),
   marcaAgua: z.boolean().default(true),
+  /** "" = los colores de la empresa. */
+  paleta: z
+    .string()
+    .default("")
+    .refine((v) => v === "" || esPaleta(v), "Escoge unos colores de la lista."),
   pago: esquemaDatosPago.optional(),
 });
 
@@ -112,6 +122,7 @@ export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, en
     catalogoWhatsapp: d.whatsapp || null,
     catalogoMostrarCantidad: d.mostrarCantidad,
     catalogoMarcaAgua: d.marcaAgua,
+    catalogoPaleta: d.paleta || null,
     ...(d.pago && {
       catalogoCuentas: d.pago.cuentas,
       catalogoTitular: d.pago.titular,
