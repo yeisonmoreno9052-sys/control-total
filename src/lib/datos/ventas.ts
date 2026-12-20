@@ -99,6 +99,7 @@ type ProductoBloqueado = {
   activo: boolean;
   controlaStock: boolean;
   esVarios: boolean;
+  esKit: boolean;
   stock: { toString(): string };
   presentaciones: unknown;
 };
@@ -107,9 +108,36 @@ type ProductoBloqueado = {
 export async function bloquearProductos(tx: Tx, ids: string[]) {
   const filas = await tx.$queryRaw<ProductoBloqueado[]>`
     SELECT "id", "empresaId", "negocioId", "codigo", "nombre", "unidad", "precioVenta", "costo",
-           "porcentajeIva", "fraccionado", "activo", "controlaStock", "esVarios", "stock", "presentaciones"
+           "porcentajeIva", "fraccionado", "activo", "controlaStock", "esVarios", "esKit", "stock", "presentaciones"
     FROM "Producto" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
   return new Map(filas.map((f) => [f.id, f]));
+}
+
+/** Lo que trae cada kit de la lista (los que no son kit no salen). Cantidades por kit. */
+export async function componentesDeKits(tx: Tx, ids: string[]) {
+  const filas = await tx.componenteKit.findMany({
+    where: { kitId: { in: ids }, kit: { esKit: true } },
+    select: { kitId: true, componenteId: true, cantidad: true },
+    orderBy: { componenteId: "asc" },
+  });
+  const kits = new Map<string, { productoId: string; cantidad: string }[]>();
+  for (const f of filas) kits.set(f.kitId, [...(kits.get(f.kitId) ?? []), { productoId: f.componenteId, cantidad: f.cantidad.toString() }]);
+  return kits;
+}
+
+/** Lo que trae un kit vendido (guardado en la venta), o null si la línea no es un kit. */
+export function leerComponentes(valor: unknown): { productoId: string; cantidad: string }[] | null {
+  if (!Array.isArray(valor)) return null;
+  const lista = valor.filter(
+    (c): c is { productoId: string; cantidad: string } => !!c && typeof c.productoId === "string" && typeof c.cantidad === "string",
+  );
+  return lista.length ? lista : null;
+}
+
+/** A qué productos vuelve el stock de una línea: a ella misma o, si fue un kit, a lo que traía. */
+export function stockDeLinea(productoId: string, cantidad: Decimal, componentes: unknown): [string, Decimal][] {
+  const lista = leerComponentes(componentes);
+  return lista ? lista.map((c) => [c.productoId, cantidad.times(c.cantidad)]) : [[productoId, cantidad]];
 }
 
 export async function siguienteConsecutivo(tx: Tx, negocioId: string, campo: "consecutivoVenta" | "consecutivoDevolucion") {
@@ -172,7 +200,10 @@ export async function registrarVenta(
         const caja = await cajaAbiertaDeHoy(tx, ctx, negocioId);
         if (!caja) throw new ErrorVenta(SIN_CAJA);
 
-        const productos = await bloquearProductos(tx, [...new Set(entrada.lineas.map((l) => l.productoId))]);
+        // Los kits descuentan lo que traen: se bloquean también esos productos.
+        const idsVenta = [...new Set(entrada.lineas.map((l) => l.productoId))];
+        const kits = await componentesDeKits(tx, idsVenta);
+        const productos = await bloquearProductos(tx, [...new Set([...idsVenta, ...[...kits.values()].flat().map((c) => c.productoId)])]);
 
         // Revisar cada línea y sumar lo pedido de cada producto (puede venir en dos líneas).
         const pedido = new Map<string, Decimal>();
@@ -197,8 +228,20 @@ export async function registrarVenta(
             throw new ErrorVenta(`${p.nombre}: ${MENSAJES_CANTIDAD[error ?? "invalida"]}`);
           }
           const unidades = unidadesDe(cantidad, presentacion);
-          pedido.set(p.id, (pedido.get(p.id) ?? new Decimal(0)).plus(unidades));
-          return { producto: p, presentacion, cantidad, unidades, descuento: l.descuento ?? null, varios };
+          const componentes = p.esKit ? (kits.get(p.id) ?? []) : null;
+          if (componentes && !componentes.length) throw new ErrorVenta(`El kit "${p.nombre}" no tiene productos. Arréglalo en Inventario.`);
+          if (componentes) {
+            for (const c of componentes) {
+              const comp = productos.get(c.productoId);
+              if (!comp || comp.negocioId !== negocioId || !comp.activo) throw new ErrorVenta(`Un producto del kit "${p.nombre}" ya no está activo.`);
+              pedido.set(c.productoId, (pedido.get(c.productoId) ?? new Decimal(0)).plus(unidades.times(c.cantidad)));
+            }
+          } else pedido.set(p.id, (pedido.get(p.id) ?? new Decimal(0)).plus(unidades));
+          // El costo del kit es lo que cuesta lo que trae, en este momento.
+          const costo = componentes
+            ? componentes.reduce((s, c) => s + Math.round(productos.get(c.productoId)!.costo * Number(c.cantidad)), 0)
+            : p.costo;
+          return { producto: p, presentacion, cantidad, unidades, descuento: l.descuento ?? null, varios, componentes, costo };
         });
 
         // Lo apartado por pedidos del catálogo (menos el que se está cobrando) no se le vende a otra persona.
@@ -269,8 +312,9 @@ export async function registrarVenta(
               unidad: l.producto.unidad as never,
               cantidad: l.unidades.toString(),
               precioUnitario: l.varios?.precio ?? l.presentacion?.precio ?? l.producto.precioVenta,
-              costoUnitario: l.producto.costo,
+              costoUnitario: l.costo,
               porcentajeIva: l.producto.porcentajeIva,
+              ...(l.componentes ? { componentes: l.componentes } : {}),
               ...(l.presentacion
                 ? { presentacion: l.presentacion.nombre, porPresentacion: l.presentacion.cantidad, paquetes: l.cantidad.toString() }
                 : {}),
@@ -365,14 +409,16 @@ export async function anularVenta(ctx: Contexto, ventaId: string, motivo: string
 
       const detalles = await tx.detalleVenta.findMany({
         where: { ventaId: venta.id },
-        select: { productoId: true, cantidad: true },
+        select: { productoId: true, cantidad: true, componentes: true },
         orderBy: { productoId: "asc" },
       });
       const porProducto = new Map<string, Decimal>();
       for (const d of detalles) {
-        porProducto.set(d.productoId, (porProducto.get(d.productoId) ?? new Decimal(0)).plus(d.cantidad.toString()));
+        for (const [id, c] of stockDeLinea(d.productoId, new Decimal(d.cantidad.toString()), d.componentes)) {
+          porProducto.set(id, (porProducto.get(id) ?? new Decimal(0)).plus(c));
+        }
       }
-      for (const [productoId, cantidad] of porProducto) {
+      for (const [productoId, cantidad] of [...porProducto].sort(([a], [b]) => (a < b ? -1 : 1))) {
         await registrarMovimiento(tx, ctx, {
           productoId,
           tipo: "ANULACION",
@@ -429,8 +475,8 @@ export async function registrarDevolucion(
 
       // Bloquea las líneas de la venta para que dos devoluciones no devuelvan lo mismo.
       const detalles = await tx.$queryRaw<
-        { id: string; productoId: string; nombre: string; unidad: string; cantidad: Prisma.Decimal; cantidadDevuelta: Prisma.Decimal; total: number; porcentajeIva: number }[]
-      >`SELECT "id", "productoId", "nombre", "unidad", "cantidad", "cantidadDevuelta", "total", "porcentajeIva"
+        { id: string; productoId: string; nombre: string; unidad: string; cantidad: Prisma.Decimal; cantidadDevuelta: Prisma.Decimal; total: number; porcentajeIva: number; componentes: unknown }[]
+      >`SELECT "id", "productoId", "nombre", "unidad", "cantidad", "cantidadDevuelta", "total", "porcentajeIva", "componentes"
         FROM "DetalleVenta" WHERE "ventaId" = ${venta.id} ORDER BY "id" FOR UPDATE`;
       const porId = new Map(detalles.map((d) => [d.id, d]));
       const yaDevuelto = await tx.detalleDevolucion.groupBy({
@@ -496,11 +542,17 @@ export async function registrarDevolucion(
         });
       }
       await tx.venta.update({ where: { id: venta.id }, data: { estado: "CON_DEVOLUCION" } });
-      for (const l of [...lineas].sort((a, b) => (a.detalle.productoId < b.detalle.productoId ? -1 : 1))) {
+      const devueltos = new Map<string, Decimal>();
+      for (const l of lineas) {
+        for (const [id, c] of stockDeLinea(l.detalle.productoId, l.cantidad, l.detalle.componentes)) {
+          devueltos.set(id, (devueltos.get(id) ?? new Decimal(0)).plus(c));
+        }
+      }
+      for (const [productoId, cantidad] of [...devueltos].sort(([a], [b]) => (a < b ? -1 : 1))) {
         await registrarMovimiento(tx, ctx, {
-          productoId: l.detalle.productoId,
+          productoId,
           tipo: "DEVOLUCION",
-          cantidad: l.cantidad,
+          cantidad,
           nota: `Devolución Nº ${consecutivo} de la venta Nº ${venta.consecutivo}`,
           permitirNegativo: true,
         });

@@ -167,6 +167,8 @@ const vendible = (negocioId: string) => ({
   activo: true,
   precioVenta: { gt: 0 },
   OR: [{ stock: { gt: 0 } }, { controlaStock: false }],
+  // Un kit sale solo si todo lo que trae está activo y con stock.
+  NOT: { esKit: true, componentesKit: { some: { componente: { OR: [{ activo: false }, { controlaStock: true, stock: { lte: 0 } }] } } } },
 });
 
 /**
@@ -276,6 +278,17 @@ export async function favoritosCatalogo(tienda: TiendaPublica, cuantas = 8): Pro
   const claves = [...puntos].sort((a, b) => b[1] - a[1]).slice(0, cuantas).map(([c]) => c);
   if (claves.length < 3) return [];
   return tarjetasDe(tienda.negocioId, claves, diaEnBogota());
+}
+
+/** Lo que trae un kit, para su ficha ("2 × Body splash Faith - Secreto dorado"). Vacío si no es kit. */
+export async function contenidoKit(tienda: TiendaPublica, clave: string) {
+  const filas = await prisma.componenteKit.findMany({
+    where: { kitId: String(clave).slice(0, 40), negocioId: tienda.negocioId, kit: { esKit: true, activo: true } },
+    select: { cantidad: true, componente: { select: { nombre: true } } },
+  });
+  return filas
+    .map((f) => ({ nombre: f.componente.nombre, cantidad: Number(f.cantidad) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
 /** Una prenda (o producto suelto) del catálogo, o null si no es de esta tienda o ya no hay. */

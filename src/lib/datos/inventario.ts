@@ -204,9 +204,11 @@ export async function actualizarProducto(ctx: Contexto, id: string, entrada: Pro
   exigirEdicionProductos(ctx);
   const actual = await datosDe(ctx).producto.findFirst({
     where: { id },
-    select: { id: true, negocioId: true, costo: true, precioVenta: true, stock: true, presentaciones: true },
+    select: { id: true, negocioId: true, costo: true, precioVenta: true, stock: true, presentaciones: true, esKit: true },
   });
   if (!actual) return { ok: false, error: "No encontramos ese producto." };
+  // Un kit nunca controla su propio stock: lo que cuenta es lo que trae.
+  if (actual.esKit) entrada = { ...entrada, controlaStock: false };
   // Quien no ve costos tampoco los cambia: se deja el que tenía.
   if (!puedeEscribirCostos(ctx)) entrada = { ...entrada, costo: actual.costo };
 

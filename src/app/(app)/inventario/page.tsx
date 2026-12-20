@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { palabrasDe } from "@/lib/catalogo/palabras";
 import Link from "next/link";
-import { BadgePercent, Camera, Images, FileSpreadsheet, FolderInput, FolderTree, Package, Plus, Recycle, Ruler, SearchX, Share2, Shirt, Sparkles, TriangleAlert } from "lucide-react";
+import { BadgePercent, Camera, FileSpreadsheet, FolderInput, FolderTree, Gift, Images, Package, Plus, Recycle, Ruler, SearchX, Share2, Shirt, Sparkles, TriangleAlert } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Miniatura } from "@/components/inventario/miniatura";
@@ -144,6 +144,13 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
                   </Button>
                 )}
 
+                {catalogo && (
+                  <Button asChild variant="outline">
+                    <Link href="/inventario/kit/nuevo">
+                      <Gift /> Nuevo kit
+                    </Link>
+                  </Button>
+                )}
                 {preferencias.usaTallas ? (
                   <>
                     <Button asChild variant="outline">

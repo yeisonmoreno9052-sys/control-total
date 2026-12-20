@@ -93,6 +93,7 @@ model Empresa {
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
   bannersCatalogo    BannerCatalogo[]
+  componentesKit     ComponenteKit[]
   movimientosCaja    MovimientoCaja[]
   accionesEmy        AccionEmy[]
   lecturasFactura    LecturaFactura[]
@@ -194,6 +195,7 @@ model Negocio {
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
   bannersCatalogo    BannerCatalogo[]
+  componentesKit     ComponenteKit[]
   movimientosCaja    MovimientoCaja[]
   lecturasFactura    LecturaFactura[]
   operacionesPac     OperacionPac[]
@@ -379,6 +381,9 @@ model Producto {
   /// Producto escondido "Varios" de cada negocio: lo que se vende sin inventario (tornillos sueltos,
   /// cositas de segunda). En la caja se escribe qué fue y el valor. No aparece en inventario.
   esVarios       Boolean           @default(false)
+  /// Kit: se vende como un producto pero descuenta el stock de lo que trae (ComponenteKit).
+  /// Su propio stock no se controla.
+  esKit          Boolean           @default(false)
   /// Otras formas de vender el mismo producto, con precio propio:
   /// [{ id, nombre: "Tubo completo", cantidad: "6", precio: 20000 }]. El stock sigue en la unidad del producto.
   presentaciones Json              @default("[]")
@@ -409,6 +414,8 @@ model Producto {
   detallesDevolucion DetalleDevolucion[]
   detallesCompra     DetalleFacturaCompra[]
   foto               FotoProducto?
+  componentesKit     ComponenteKit[]        @relation("KitComponentes")
+  enKits             ComponenteKit[]        @relation("ComponenteDeKit")
 
   @@unique([negocioId, codigo])
   @@unique([negocioId, codigoBarras])
@@ -643,6 +650,9 @@ model DetalleVenta {
   presentacion     String?
   porPresentacion  Decimal?     @db.Decimal(14, 3)
   paquetes         Decimal?     @db.Decimal(14, 3)
+  /// Si es un kit: lo que traía cada kit al venderlo, [{ productoId, cantidad }]. Con esto se
+  /// devuelve el stock correcto al anular o devolver, aunque después cambien el kit.
+  componentes      Json?
   /// cantidad × precio (o paquetes × precio del paquete), antes de descuentos.
   subtotal         Int
   /// Descuento de la línea más su parte del descuento general.
@@ -920,6 +930,25 @@ model BannerCatalogo {
   negocio Negocio @relation(fields: [negocioId], references: [id])
 
   @@index([negocioId, orden])
+  @@index([empresaId])
+}
+
+/// Lo que trae un kit: tantas unidades de tal producto (del mismo negocio).
+model ComponenteKit {
+  id           String  @id @default(cuid())
+  empresaId    String
+  negocioId    String
+  kitId        String
+  componenteId String
+  cantidad     Decimal @db.Decimal(14, 3)
+
+  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  kit        Producto @relation("KitComponentes", fields: [kitId], references: [id])
+  componente Producto @relation("ComponenteDeKit", fields: [componenteId], references: [id])
+
+  @@unique([kitId, componenteId])
+  @@index([componenteId])
   @@index([empresaId])
 }
 

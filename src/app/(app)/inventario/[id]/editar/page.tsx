@@ -5,6 +5,7 @@ import { SinPermiso } from "@/components/layout/sin-permiso";
 import { slugCatalogo } from "@/lib/datos/catalogo";
 import { listarCategorias, obtenerMargenNegocio } from "@/lib/datos/categorias";
 import { obtenerFichaCatalogo } from "@/lib/datos/ficha-catalogo";
+import { obtenerKit } from "@/lib/datos/kits";
 import { MAX_FOTOS_EXTRA, obtenerGaleria } from "@/lib/datos/fotos-catalogo";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { costoParaEditar, obtenerProducto } from "@/lib/datos/productos";
@@ -13,6 +14,7 @@ import { puedeEditarProductos, puedeEscribirCostos, puedeGestionar } from "@/lib
 import { obtenerContexto } from "@/lib/sesion";
 import { FormularioProducto } from "../../formulario-producto";
 import { FotoProducto } from "./foto-producto";
+import { EditorKit } from "../../kit/editor-kit";
 import { FichaCatalogo } from "./ficha-catalogo";
 import { FotosCatalogo } from "./fotos-catalogo";
 
@@ -33,11 +35,24 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
     costoParaEditar(ctx, producto.id),
   ]);
   // Las fotos extra solo sirven si la tienda tiene el catálogo en línea prendido.
+  const kit = producto.esKit ? await obtenerKit(ctx, producto.id) : null;
   const [galeria, ficha] = catalogo ? await Promise.all([obtenerGaleria(ctx, producto.id), obtenerFichaCatalogo(ctx, producto.id)]) : [null, null];
 
   return (
     <div className="max-w-3xl">
       <EncabezadoPagina titulo="Editar producto" subtitulo={producto.nombre} volver={{ href: `/inventario/${id}`, texto: "Volver al producto" }} />
+      {kit && (
+        <section className="mb-6 space-y-3 rounded-2xl border bg-card p-4 shadow-suave md:p-5">
+          <div>
+            <p className="font-medium">Este producto es un kit</p>
+            <p className="text-sm text-muted-foreground">Al venderlo se descuenta del inventario cada cosa que trae.</p>
+          </div>
+          <EditorKit
+            kitId={producto.id}
+            inicial={kit.componentes.map((c) => ({ productoId: c.productoId, nombre: c.nombre, cantidad: Number(c.cantidad), stock: c.stock, controlaStock: c.controlaStock }))}
+          />
+        </section>
+      )}
       <FotoProducto
         productoId={producto.id}
         fotoUrl={producto.fotoUrl}
