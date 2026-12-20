@@ -1,5 +1,6 @@
 "use client";
 
+import { useBolsa } from "../../bolsa";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Expand, Maximize2, X } from "lucide-react";
@@ -31,6 +32,7 @@ export function Galeria({
   marcaAgua?: string | null;
 }) {
   const carril = useRef<HTMLDivElement>(null);
+  const completa = useBolsa().palabras.cosa !== "prenda";
   const [actual, setActual] = useState(0);
   const [grande, setGrande] = useState<number | null>(null);
   const varias = fotos.length > 1;
@@ -43,7 +45,7 @@ export function Galeria({
 
   return (
     <div>
-      <div className="relative aspect-[4/5] bg-[var(--ct-suave)] md:overflow-hidden">
+      <div className={`relative bg-[var(--ct-suave)] md:overflow-hidden ${completa ? "aspect-square" : "aspect-[4/5]"}`}>
         {sobreFoto}
         {fotos.length ? (
           <div
@@ -63,7 +65,7 @@ export function Galeria({
                 className="size-full shrink-0 snap-center snap-always"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada */}
-                <img src={src} alt={`${nombre}, foto ${i + 1}`} loading={i ? "lazy" : "eager"} className="size-full object-cover" draggable={false} />
+                <img src={src} alt={`${nombre}, foto ${i + 1}`} loading={i ? "lazy" : "eager"} className={`size-full ${completa ? "object-contain p-8" : "object-cover"}`} draggable={false} />
               </button>
             ))}
           </div>

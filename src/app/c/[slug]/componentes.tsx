@@ -90,16 +90,18 @@ export function Precio({ tarjeta, grande = false }: { tarjeta: TarjetaCatalogo; 
 
 export function TarjetaPrenda({ tienda, tarjeta, prioridad = false }: { tienda: TiendaPublica; tarjeta: TarjetaCatalogo; prioridad?: boolean }) {
   const tallas = tarjeta.tallas.filter((t) => t.disponible).map((t) => t.talla);
+  // Ropa: foto alta que llena el cuadro. Belleza: el frasco completo, más pequeño, sobre fondo suave.
+  const completa = tienda.palabras.cosa !== "prenda";
   return (
     <Link href={`/c/${tienda.slug}/p/${tarjeta.clave}`} className="group block transition active:scale-[0.98]">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[var(--ct-suave)]">
+      <div className={`relative overflow-hidden bg-[var(--ct-suave)] ${completa ? "aspect-square" : "aspect-[4/5]"}`}>
         {tarjeta.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
           <img
             src={urlFotoPublica(tienda.slug, tarjeta.foto)}
             alt={tarjeta.nombre}
             loading={prioridad ? "eager" : "lazy"}
-            className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
+            className={`size-full transition duration-500 group-hover:scale-[1.04] ${completa ? "object-contain p-3" : "object-cover"}`}
           />
         ) : (
           <span className={`${serif} flex size-full items-center justify-center text-5xl text-[var(--ct-acento)]/50`}>{tarjeta.nombre.slice(0, 1)}</span>
