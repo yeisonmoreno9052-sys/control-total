@@ -31,6 +31,8 @@ export type TiendaPublica = {
   palabras: Palabras;
   /** Cuentas para pagar, si recoge o envían y los textos que ve la clienta al pedir. */
   pago: DatosPago;
+  /** "Arma tu caja de regalo": 3 a 5 productos con descuento y dedicatoria. */
+  cajaRegalo: boolean;
 };
 
 /** La tienda de un link, o null si el catálogo no está disponible. */
@@ -50,6 +52,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoMarcaAgua: true,
       catalogoPaleta: true,
       palabraTalla: true,
+      cajaRegalo: true,
       catalogoCuentas: true,
       catalogoTitular: true,
       catalogoRecoger: true,
@@ -85,6 +88,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       envioNota: n.catalogoEnvioNota,
       notaPedido: n.catalogoNotaPedido,
     },
+    cajaRegalo: n.cajaRegalo,
   };
 }
 
@@ -277,6 +281,25 @@ export async function favoritosCatalogo(tienda: TiendaPublica, cuantas = 8): Pro
   for (const e of eventos) if (vendibles.has(e.clave)) sumar(e.clave, (e._sum.pedidos ?? 0) * 3 + (e._sum.vistas ?? 0));
   const claves = [...puntos].sort((a, b) => b[1] - a[1]).slice(0, cuantas).map(([c]) => c);
   if (claves.length < 3) return [];
+  return tarjetasDe(tienda.negocioId, claves, diaEnBogota());
+}
+
+/** Máximo de productos (prendas) que se ofrecen para la caja de regalo. */
+export const MAX_PARA_REGALO = 120;
+
+/**
+ * Lo que se puede poner en la caja de regalo: lo vendible que no es kit (un kit ya es un regalo armado).
+ * Vacío si la tienda no tiene la caja prendida.
+ */
+export async function productosRegalo(tienda: TiendaPublica): Promise<TarjetaCatalogo[]> {
+  if (!tienda.cajaRegalo) return [];
+  const ligeras = await prisma.producto.findMany({
+    where: { ...vendible(tienda.negocioId), esKit: false, esVarios: false },
+    select: { prendaId: true, id: true },
+    orderBy: [{ creadoEn: "desc" }, { id: "asc" }],
+    take: 5_000,
+  });
+  const claves = [...new Set(ligeras.map((l) => l.prendaId ?? l.id))].slice(0, MAX_PARA_REGALO);
   return tarjetasDe(tienda.negocioId, claves, diaEnBogota());
 }
 

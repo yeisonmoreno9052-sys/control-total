@@ -45,7 +45,14 @@ export type Linea = {
 export type PedidoCaja = { id: string; numero: number; cliente: string | null; reservado: Record<string, number> };
 
 /** Lo que manda la página al abrir /ventas?pedido=…: el pedido para cargar en la caja. */
-export type PedidoACargar = { id: string; numero: number; cliente: string | null; lineas: { productoId: string; cantidad: number }[] };
+export type PedidoACargar = {
+  id: string;
+  numero: number;
+  cliente: string | null;
+  lineas: { productoId: string; cantidad: number }[];
+  /** Descuento de la caja de regalo, en %, sobre toda la venta (0 = sin descuento). */
+  descuento?: number;
+};
 
 /** nombreEspera: si la venta salió de "en espera", con qué nombre estaba, para volver a dejarla igual. */
 type Guardado = {
@@ -335,7 +342,7 @@ export function Caja({
           ]);
         }
         setLineas(nuevas);
-        setDescuentoGeneral(null);
+        setDescuentoGeneral(pedidoACargar.descuento ? { tipo: "porcentaje", valor: pedidoACargar.descuento } : null);
         setCliente(null);
         setNombreEspera(null);
         setPedido({

@@ -8,6 +8,7 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { PALABRAS_ROPA, type Palabras } from "@/lib/catalogo/palabras";
 import { describirLinea, linkWhatsapp, mensajePedido, type LineaPedido } from "@/lib/catalogo/catalogo";
 import { bloqueEntregaYPago, PAGO_EN_TIENDA, type DatosClienta, type DatosPago } from "@/lib/catalogo/pago";
+import { cierreConRegalo, type RegaloGuardado } from "@/lib/catalogo/regalo";
 import { formatearPesos } from "@/lib/formato";
 import { PanelFinalizar, type PedidoListo } from "./finalizar";
 
@@ -31,7 +32,7 @@ type Bolsa = {
   cambiar: (productoId: string, cantidad: number) => void;
   abrir: () => void;
   /** Abre el último paso (nombre, entrega y pago); de ahí sale el WhatsApp. */
-  pedir: (lineas: LineaPedido[], claves: string[], deBolsa?: boolean) => void;
+  pedir: (lineas: LineaPedido[], claves: string[], deBolsa?: boolean, regalo?: CajaRegalo | null) => void;
   slug: string;
   tienda: string;
   whatsapp: string | null;
@@ -71,7 +72,10 @@ export function contarEvento(slug: string, tipo: "vista" | "pedido", claves: str
   }
 }
 
-type Pendiente = { lineas: LineaPedido[]; claves: string[]; deBolsa: boolean };
+/** Caja de regalo: los datos de la tarjeta y cuánto se ahorra (las líneas ya llevan el descuento). */
+export type CajaRegalo = RegaloGuardado & { ahorro: number };
+
+type Pendiente = { lineas: LineaPedido[]; claves: string[]; deBolsa: boolean; regalo: CajaRegalo | null };
 
 export function ProveedorBolsa({
   slug,
@@ -113,17 +117,17 @@ export function ProveedorBolsa({
     [llave],
   );
 
-  const pedir = useCallback((lineas: LineaPedido[], claves: string[], deBolsa = false) => {
+  const pedir = useCallback((lineas: LineaPedido[], claves: string[], deBolsa = false, regalo: CajaRegalo | null = null) => {
     setAbierta(false);
     setListo(null);
-    setPendiente({ lineas, claves, deBolsa });
+    setPendiente({ lineas, claves, deBolsa, regalo });
   }, []);
 
   /** Guarda el pedido con su número y abre WhatsApp con el mensaje. */
   const enviar = useCallback(
     (datos: DatosClienta) => {
       if (!whatsapp || !pendiente) return;
-      const { lineas, claves, deBolsa } = pendiente;
+      const { lineas, claves, deBolsa, regalo } = pendiente;
       contarEvento(slug, "pedido", claves);
       // La pestaña se abre ya, en el toque: si se abre después de guardar, el celular la bloquea.
       const ventana = window.open("", "_blank");
@@ -131,7 +135,9 @@ export function ProveedorBolsa({
       setEnviando(true);
       const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
       const ir = (numero: number | null) => {
-        const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, datos.nombre, bloqueEntregaYPago(pago, datos), palabras));
+        const cierre = bloqueEntregaYPago(pago, datos);
+        const conRegalo = regalo ? cierreConRegalo(regalo, regalo.ahorro, cierre) : cierre;
+        const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, datos.nombre, conRegalo, palabras));
         const deNuevo =
           datos.formaPago && datos.formaPago !== PAGO_EN_TIENDA
             ? linkWhatsapp(whatsapp, `¡Hola ${tienda}! Les envío el comprobante de pago${numero ? ` del Pedido #${numero}` : ""} 🧾`)
@@ -157,6 +163,9 @@ export function ProveedorBolsa({
           ciudad: datos.ciudad,
           direccion: datos.direccion,
           formaPago: datos.formaPago,
+          ...(regalo && {
+            regalo: { para: regalo.para, de: regalo.de, mensaje: regalo.mensaje, sinPrecio: regalo.sinPrecio, fecha: regalo.fecha },
+          }),
         }),
         signal: control.signal,
       })

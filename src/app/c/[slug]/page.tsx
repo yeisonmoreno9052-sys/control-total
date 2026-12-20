@@ -196,6 +196,24 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </nav>
       )}
 
+      {entrada && tienda.cajaRegalo && (
+        <Link
+          href={`/c/${tienda.slug}/regalo`}
+          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm"
+        >
+          <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--ct-acentoClaro)]/15 text-2xl">
+            🎁
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`${serif} block text-[22px] leading-tight font-medium text-white`}>
+              Arma tu caja de <i className="text-[var(--ct-acentoClaro)]">regalo</i>
+            </span>
+            <span className="block text-[12.5px] text-white/75">Escoge 3 a 5 productos y ahorra hasta 15 %. Con dedicatoria.</span>
+          </span>
+          <span aria-hidden="true" className="text-xl">›</span>
+        </Link>
+      )}
+
       {favoritos.length > 0 && (
         <section aria-label="Los favoritos" className="pt-6">
           <div className="flex items-baseline justify-between gap-3 px-4 pb-3">

@@ -86,6 +86,12 @@ export function FormularioCatalogo({ config, base }: { config: ConfigCatalogo; b
           ))}
         </NativeSelect>
       </Campo>
+      <Interruptor
+        name="cajaRegalo"
+        defaultChecked={config.cajaRegalo}
+        titulo="Arma tu caja de regalo"
+        ayuda="La clienta escoge de 3 a 5 productos y le sale descuento (3 productos 10 %, 4 o 5 productos 15 %). Puede escribir una dedicatoria, decir para cuándo la quiere y pedir que se entregue sin precios."
+      />
       <DatosDePago pago={config.pago} />
       <AvisoError mensaje={estado.error} />
       <div className="flex items-center gap-3">

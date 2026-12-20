@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CreditCard, Lock, ShoppingBag, Store, TimerOff, Truck } from "lucide-react";
+import { CreditCard, Gift, Lock, ShoppingBag, Store, TimerOff, Truck } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
@@ -141,6 +141,36 @@ function TarjetaPedido({ pedido: p, palabraTalla }: { pedido: PedidoVista; palab
               {p.formaPago === PAGO_EN_TIENDA ? "Paga en la tienda al recoger" : `Paga por ${p.formaPago}: pídele el comprobante`}
             </p>
           )}
+        </div>
+      )}
+
+      {p.regalo && (
+        <div className="mt-3 space-y-1 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          <p className="flex items-center gap-2 font-semibold">
+            <Gift className="size-4 shrink-0" /> Caja de regalo · {p.regalo.descuento} % de descuento
+          </p>
+          {(p.regalo.para || p.regalo.de) && (
+            <p>
+              {p.regalo.para && (
+                <>
+                  <b>Para:</b> {p.regalo.para}
+                </>
+              )}
+              {p.regalo.para && p.regalo.de ? " · " : ""}
+              {p.regalo.de && (
+                <>
+                  <b>De:</b> {p.regalo.de}
+                </>
+              )}
+            </p>
+          )}
+          {p.regalo.mensaje && <p className="italic">“{p.regalo.mensaje}”</p>}
+          {p.regalo.fecha && (
+            <p>
+              <b>Entregar el:</b> {formatearFecha(new Date(`${p.regalo.fecha}T12:00:00-05:00`))}
+            </p>
+          )}
+          {p.regalo.sinPrecio && <p className="font-semibold text-primary">Va directo a quien la recibe: sin precios en la caja.</p>}
         </div>
       )}
 

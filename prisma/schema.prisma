@@ -150,6 +150,8 @@ model Negocio {
   catalogoMarcaAgua       Boolean  @default(true)
   /// Colores propios del catálogo de este local (null = los de la empresa). Ver src/lib/paletas.ts.
   catalogoPaleta          String?
+  /// "Arma tu caja de regalo" en el catálogo: 3 a 5 productos con descuento y dedicatoria.
+  cajaRegalo              Boolean  @default(false)
   /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
   catalogoCuentas         Json?
   /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).
@@ -1218,6 +1220,8 @@ model Pedido {
   formaPago     String?
   /// [{ productoId, nombre, talla, color, cantidad, precio }] con el precio que vio la clienta.
   lineas        Json
+  /// Si es una caja de regalo: para quién, de quién, mensaje, si va sin precio, fecha y descuento.
+  regalo        Json?
   total         Int
   apartadoHasta DateTime
   /// Venta con la que se cobró.
