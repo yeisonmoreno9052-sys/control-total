@@ -7,7 +7,7 @@ import { guardarConfigCatalogo, obtenerConfigCatalogo } from "@/lib/datos/catalo
 import { buscarTienda, productosRegalo } from "@/lib/datos/catalogo-publico";
 import { prisma } from "@/lib/datos/cliente";
 import { crearProducto } from "@/lib/datos/inventario";
-import { crearPedido, listarPedidos, pedidoParaCaja } from "@/lib/datos/pedidos";
+import { crearPedido, listarPedidos, pedidoParaCaja, tarjetaRegalo } from "@/lib/datos/pedidos";
 import { esquemaProducto } from "@/lib/inventario/esquemas";
 import { crearEscenario, type Escenario } from "./escenario";
 
@@ -106,6 +106,9 @@ describe("pedir la caja desde el catálogo", () => {
     expect(pedidos[0].regalo).toMatchObject({ de: "Laura", mensaje: "Feliz cumpleaños" });
     // La caja lo cobra con el mismo descuento sobre toda la venta.
     expect(await pedidoParaCaja(e.ctx.cajero, e.motos.id, p.id)).toMatchObject({ descuento: 15 });
+    // La tarjeta para imprimir: la ve la tienda, no otra empresa.
+    expect(await tarjetaRegalo(e.ctx.cajero, e.motos.id, p.id)).toMatchObject({ numero: 1, regalo: { para: "Mamá" } });
+    expect(await tarjetaRegalo(e.ctx.adminOtra, e.motos.id, p.id)).toBeNull();
   });
 
   it("exige de 3 a 5 productos", async () => {
@@ -135,6 +138,7 @@ describe("pedir la caja desde el catálogo", () => {
     expect(r).toMatchObject({ ok: true, total: 126000, descuento: 0 });
     const p = await prisma.pedido.findFirstOrThrow({ where: { negocioId: e.motos.id } });
     expect(p.regalo).toBeNull();
+    expect(await tarjetaRegalo(e.ctx.admin, e.motos.id, p.id)).toBeNull();
     expect(await pedidoParaCaja(e.ctx.admin, e.motos.id, p.id)).toMatchObject({ descuento: 0 });
   });
 

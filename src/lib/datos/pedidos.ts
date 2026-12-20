@@ -316,3 +316,27 @@ export async function marcarPedidoCobrado(tx: Tx, ctx: Contexto, negocioId: stri
   });
   return count === 1;
 }
+
+/** Lo que va en la tarjeta impresa de una caja de regalo, o null si el pedido no es un regalo. */
+export async function tarjetaRegalo(ctx: Contexto, negocioId: string, id: string) {
+  const db = datosDe(ctx);
+  const p = await db.pedido.findFirst({
+    where: { id: String(id).slice(0, 40), negocioId },
+    select: { numero: true, lineas: true, regalo: true },
+  });
+  const regalo = p ? leerRegalo(p.regalo) : null;
+  if (!p || !regalo) return null;
+  // La foto del primer producto que la tenga (para el diseño con foto).
+  const ids = leerLineas(p.lineas).map((l) => l.productoId);
+  const conFoto = ids.length
+    ? await db.producto.findMany({ where: { id: { in: ids }, fotoEn: { not: null } }, select: { id: true, fotoEn: true } })
+    : [];
+  const primero = ids.map((i) => conFoto.find((c) => c.id === i)).find(Boolean);
+  const negocio = await db.negocio.findFirst({ where: { id: negocioId }, select: { nombre: true } });
+  return {
+    numero: p.numero,
+    regalo,
+    foto: primero ? urlFoto(primero.id, primero.fotoEn) : null,
+    negocio: negocio?.nombre ?? "",
+  };
+}
