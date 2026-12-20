@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CreditCard, Gift, Lock, ShoppingBag, Store, TimerOff, Truck } from "lucide-react";
+import { CreditCard, Gift, Lock, Printer, ShoppingBag, Store, TimerOff, Truck } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
@@ -171,6 +171,11 @@ function TarjetaPedido({ pedido: p, palabraTalla }: { pedido: PedidoVista; palab
             </p>
           )}
           {p.regalo.sinPrecio && <p className="font-semibold text-primary">Va directo a quien la recibe: sin precios en la caja.</p>}
+          <Button asChild variant="outline" size="sm" className="mt-1.5">
+            <Link href={`/tarjeta-regalo/${p.id}`} target="_blank">
+              <Printer /> Imprimir tarjeta
+            </Link>
+          </Button>
         </div>
       )}
 
