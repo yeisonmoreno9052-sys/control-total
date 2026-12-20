@@ -101,6 +101,8 @@ const camposPublicos = {
   controlaStock: true,
   fotoEn: true,
   creadoEn: true,
+  sellos: true,
+  detalleCatalogo: true,
   categoria: { select: { nombre: true } },
   promocion: { select: { nombre: true, tipo: true, valor: true, desde: true, hasta: true, activa: true } },
 } as const;
@@ -117,6 +119,8 @@ type FilaDb = {
   controlaStock: boolean;
   fotoEn: Date | null;
   creadoEn: Date;
+  sellos: string[];
+  detalleCatalogo: string | null;
   categoria: { nombre: string } | null;
   promocion: { nombre: string; tipo: "PORCENTAJE" | "PRECIO"; valor: number; desde: Date; hasta: Date; activa: boolean } | null;
 };
@@ -138,6 +142,8 @@ function aFila(f: FilaDb): FilaCatalogo {
     fotoEn: f.fotoEn,
     creadoEn: f.creadoEn,
     categoria: f.categoria?.nombre ?? null,
+    sellos: f.sellos,
+    detalle: f.detalleCatalogo,
     promo: p && p.activa ? { nombre: p.nombre, tipo: p.tipo, valor: p.valor, desde: aDia(p.desde), hasta: aDia(p.hasta) } : null,
   };
 }
@@ -237,6 +243,39 @@ async function tarjetasDe(negocioId: string, claves: string[], hoy: string) {
   const tarjetas = armarTarjetas(filas.map(aFila), hoy, new Date(), extras);
   const orden = new Map(claves.map((c, i) => [c, i]));
   return tarjetas.sort((a, b) => (orden.get(a.clave) ?? 0) - (orden.get(b.clave) ?? 0));
+}
+
+/**
+ * "Los favoritos": lo que más se vende en caja, se pide por el catálogo y se mira, en los
+ * últimos 60 días. Una venta pesa más que un pedido y un pedido más que una vista.
+ * Solo sale lo que hoy se puede vender; si hay menos de 3, no se muestra nada.
+ */
+export async function favoritosCatalogo(tienda: TiendaPublica, cuantas = 8): Promise<TarjetaCatalogo[]> {
+  const desde = new Date(fechaDeHoy().getTime() - 59 * 86_400_000);
+  const [vendidos, eventos, ligeras] = await Promise.all([
+    prisma.detalleVenta.groupBy({
+      by: ["productoId"],
+      where: { venta: { negocioId: tienda.negocioId, estado: { not: "ANULADA" }, creadoEn: { gte: desde } } },
+      _sum: { cantidad: true, cantidadDevuelta: true },
+    }),
+    prisma.vistaCatalogo.groupBy({
+      by: ["clave"],
+      where: { negocioId: tienda.negocioId, dia: { gte: desde } },
+      _sum: { vistas: true, pedidos: true },
+    }),
+    prisma.producto.findMany({ where: vendible(tienda.negocioId), select: { id: true, prendaId: true }, take: 20_000 }),
+  ]);
+  const claveDe = new Map(ligeras.map((l) => [l.id, l.prendaId ?? l.id]));
+  const puntos = new Map<string, number>();
+  const sumar = (clave: string | undefined, n: number) => {
+    if (clave && n > 0) puntos.set(clave, (puntos.get(clave) ?? 0) + n);
+  };
+  for (const v of vendidos) sumar(claveDe.get(v.productoId), (Number(v._sum.cantidad ?? 0) - Number(v._sum.cantidadDevuelta ?? 0)) * 5);
+  const vendibles = new Set(claveDe.values());
+  for (const e of eventos) if (vendibles.has(e.clave)) sumar(e.clave, (e._sum.pedidos ?? 0) * 3 + (e._sum.vistas ?? 0));
+  const claves = [...puntos].sort((a, b) => b[1] - a[1]).slice(0, cuantas).map(([c]) => c);
+  if (claves.length < 3) return [];
+  return tarjetasDe(tienda.negocioId, claves, diaEnBogota());
 }
 
 /** Una prenda (o producto suelto) del catálogo, o null si no es de esta tienda o ya no hay. */
