@@ -95,7 +95,7 @@ const MODELOS: Record<string, ReglaModelo> = {
     // solo lo usa la caja, desde ventas.ts.
     filtro: (ctx) => ({ ...deNegocios(ctx), esVarios: false }),
     alCrear: deEmpresa,
-    relaciones: ["empresa", "negocio", "categoria", "promocion", "movimientos", "detallesVenta", "detallesDevolucion", "detallesCompra", "foto"],
+    relaciones: ["empresa", "negocio", "categoria", "promocion", "movimientos", "detallesVenta", "detallesDevolucion", "detallesCompra", "foto", "componentesKit", "enKits"],
     porNegocio: true,
   },
   Promocion: {
@@ -289,6 +289,14 @@ const MODELOS: Record<string, ReglaModelo> = {
     filtro: deNegocios,
     alCrear: null,
     relaciones: ["empresa", "negocio"],
+    porNegocio: true,
+    soloLectura: true,
+  },
+  // Se escribe solo desde kits.ts, dentro de una transacción.
+  ComponenteKit: {
+    filtro: deNegocios,
+    alCrear: null,
+    relaciones: ["empresa", "negocio", "kit", "componente"],
     porNegocio: true,
     soloLectura: true,
   },

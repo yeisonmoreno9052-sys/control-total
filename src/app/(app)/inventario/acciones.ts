@@ -8,6 +8,7 @@ import { asignarCategoria, guardarCategoria, guardarMargenNegocio } from "@/lib/
 import { registrarPiezaSegunda } from "@/lib/datos/compras";
 import { agregarFotoCatalogo, hacerPrincipal, quitarFotoCatalogo } from "@/lib/datos/fotos-catalogo";
 import { guardarFichaCatalogo } from "@/lib/datos/ficha-catalogo";
+import { buscarParaKit, crearKit, guardarComponentesKit } from "@/lib/datos/kits";
 import { FOTO_MAXIMO, guardarFotoPorArchivo, guardarFotoProducto } from "@/lib/datos/fotos-producto";
 import { analizarImportacion, ejecutarImportacion, type AnalisisImportacion } from "@/lib/datos/importacion";
 import { actualizarProducto, ajustarStock, cambiarActivoProducto, crearProducto } from "@/lib/datos/inventario";
@@ -295,5 +296,32 @@ export async function guardarFichaCatalogoAccion(productoId: string, sellos: str
   const r = await guardarFichaCatalogo(ctx, productoId, { sellos, detalle });
   if (!r.ok) return { error: r.error };
   revalidatePath(`/inventario/${productoId}/editar`);
+  return { ok: true };
+}
+
+/** Productos para meter en un kit (búsqueda por nombre o código). */
+export async function buscarParaKitAccion(q: string) {
+  const ctx = await contextoInventario();
+  if (!ctx.negocioActivoId) return [];
+  return buscarParaKit(ctx, ctx.negocioActivoId, q);
+}
+
+export type ComponenteEntrada = { productoId: string; cantidad: string };
+
+export async function crearKitAccion(nombre: string, precioVenta: string, categoriaId: string, componentes: ComponenteEntrada[]): Promise<EstadoFormulario & { id?: string }> {
+  const ctx = await contextoInventario();
+  if (!ctx.negocioActivoId) return { error: "No tienes un negocio asignado." };
+  const r = await crearKit(ctx, ctx.negocioActivoId, { nombre, precioVenta, categoriaId, componentes });
+  if (!r.ok) return { error: r.error, campos: r.campos };
+  revalidatePath("/inventario");
+  return { ok: true, id: r.id };
+}
+
+export async function guardarKitAccion(kitId: string, componentes: ComponenteEntrada[]): Promise<EstadoFormulario> {
+  const ctx = await contextoInventario();
+  const r = await guardarComponentesKit(ctx, kitId, componentes);
+  if (!r.ok) return { error: r.error };
+  revalidatePath(`/inventario/${kitId}`);
+  revalidatePath(`/inventario/${kitId}/editar`);
   return { ok: true };
 }

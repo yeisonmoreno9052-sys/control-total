@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { obtenerTarjeta, parecidas } from "@/lib/datos/catalogo-publico";
+import { contenidoKit, obtenerTarjeta, parecidas } from "@/lib/datos/catalogo-publico";
 import { formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa } from "../../bolsa";
@@ -55,7 +55,7 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
       </main>
     );
   }
-  const [otras, base] = await Promise.all([parecidas(tienda, tarjeta), urlPublica()]);
+  const [otras, base, trae] = await Promise.all([parecidas(tienda, tarjeta), urlPublica(), contenidoKit(tienda, tarjeta.clave)]);
 
   return (
     <main className="mx-auto max-w-5xl pb-28">
@@ -109,6 +109,20 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
             </>
           }
         />
+
+      {trae.length > 0 && (
+        <section className="mx-4 mt-8 border-t border-[var(--ct-borde)] pt-6">
+          <h2 className={`${versalitas} pb-3 text-[var(--ct-acento)]`}>Qué trae</h2>
+          <ul className="space-y-2">
+            {trae.map((c) => (
+              <li key={c.nombre} className="flex gap-3 text-[15px]">
+                <span className="w-8 shrink-0 font-semibold text-[var(--ct-acento)]">{c.cantidad.toLocaleString("es-CO")} ×</span>
+                <span>{c.nombre}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {tarjeta.detalle && (
         <section className="mx-4 mt-8 border-t border-[var(--ct-borde)] pt-6">

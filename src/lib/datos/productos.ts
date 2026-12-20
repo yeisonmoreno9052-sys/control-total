@@ -35,6 +35,7 @@ const camposBase = {
   condicion: true,
   controlaStock: true,
   botonRapido: true,
+  esKit: true,
   presentaciones: true,
   fotoEn: true,
   prendaId: true,
@@ -65,6 +66,7 @@ type Fila = {
   condicion: string;
   controlaStock: boolean;
   botonRapido: boolean;
+  esKit: boolean;
   presentaciones: unknown;
   fotoEn: Date | null;
   prendaId: string | null;
@@ -99,6 +101,7 @@ function aVista(p: Fila, categorias: Map<string, string>) {
     /** false: no se cuenta (tinto, jugos); se vende siempre. */
     controlaStock: p.controlaStock,
     botonRapido: p.botonRapido,
+    esKit: p.esKit,
     presentaciones: leerPresentaciones(p.presentaciones),
     fotoUrl: urlFoto(p.id, p.fotoEn),
     unidad: p.unidad as import("@/generated/prisma/enums").UnidadMedida,

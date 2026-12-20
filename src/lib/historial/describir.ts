@@ -7,7 +7,7 @@ export type GrupoHistorial = "ventas" | "inventario" | "compras" | "caja" | "usu
 
 export const GRUPOS_HISTORIAL: Record<GrupoHistorial, { nombre: string; acciones: string[] }> = {
   ventas: { nombre: "Ventas", acciones: ["ANULACION_VENTA", "DEVOLUCION_VENTA", "VENTA_SIN_CONEXION", "ABONO_CREDITO", "ANULACION_ABONO_CREDITO"] },
-  inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION"] },
+  inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION", "CAMBIO_KIT"] },
   compras: { nombre: "Compras", acciones: ["REGISTRO_COMPRA", "ANULACION_COMPRA", "ANULACION_ABONO"] },
   caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC", "ANULACION_CAJITA"] },
   usuarios: {
@@ -243,6 +243,8 @@ export function describirAuditoria(
         detalle: campos.length ? `Cambió: ${campos.join(", ")}` : undefined,
       };
     }
+    case "CAMBIO_KIT":
+      return { frase: `cambió lo que trae el kit ${texto(d.kit)}`, detalle: Array.isArray(d.trae) ? `Trae: ${(d.trae as unknown[]).map(String).join(", ")}` : undefined };
     case "CAMBIO_LOGO":
       return { frase: d.quitado ? "quitó el logo" : "cambió el logo" };
     default:
