@@ -794,6 +794,7 @@ export type FuncionesLocal = {
   catalogoMostrarCantidad: boolean;
   palabraTalla: string;
   catalogoPaleta: string | null;
+  cajaRegalo: boolean;
 };
 
 const INTERRUPTORES: { campo: keyof FuncionesLocal; nombre: string; ayuda: string }[] = [
@@ -930,6 +931,14 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
               ayuda={'"Quedan 3" en vez de solo "Disponible"'}
             />
           </div>
+          <div className="sm:col-span-2">
+            <Casilla
+              name="cajaRegalo"
+              marcado={local.cajaRegalo}
+              nombre="Arma tu caja de regalo"
+              ayuda="La clienta escoge de 3 a 5 productos, con descuento y dedicatoria"
+            />
+          </div>
         </div>
       ) : (
         <>
@@ -938,6 +947,7 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
           <input type="hidden" name="catalogoWhatsapp" value={local.catalogoWhatsapp ?? ""} />
           {local.catalogoMostrarCantidad && <input type="hidden" name="catalogoMostrarCantidad" value="on" />}
           <input type="hidden" name="catalogoPaleta" value={local.catalogoPaleta ?? ""} />
+          {local.cajaRegalo && <input type="hidden" name="cajaRegalo" value="on" />}
         </>
       )}
       <AvisoError mensaje={estado.error} />

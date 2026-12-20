@@ -19,6 +19,8 @@ export type ConfigCatalogo = {
   marcaAgua: boolean;
   /** Colores propios del catálogo ("" = los de la empresa). */
   paleta: string;
+  /** "Arma tu caja de regalo" en el catálogo. */
+  cajaRegalo: boolean;
   /** Cuentas para pagar, entrega y textos que ve la clienta al pedir. */
   pago: DatosPago;
   /** Teléfono del negocio, que se usa si no se escribe otro WhatsApp. */
@@ -35,6 +37,7 @@ const CAMPOS_CONFIG = {
   catalogoMostrarCantidad: true,
   catalogoMarcaAgua: true,
   catalogoPaleta: true,
+  cajaRegalo: true,
   catalogoCuentas: true,
   catalogoTitular: true,
   catalogoRecoger: true,
@@ -57,6 +60,7 @@ export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): P
     mostrarCantidad: n.catalogoMostrarCantidad,
     marcaAgua: n.catalogoMarcaAgua,
     paleta: esPaleta(n.catalogoPaleta) ? n.catalogoPaleta : "",
+    cajaRegalo: n.cajaRegalo,
     pago: {
       cuentas: leerCuentas(n.catalogoCuentas),
       titular: n.catalogoTitular,
@@ -88,6 +92,7 @@ export const esquemaConfigCatalogo = z.object({
     .string()
     .default("")
     .refine((v) => v === "" || esPaleta(v), "Escoge unos colores de la lista."),
+  cajaRegalo: z.boolean().default(false),
   pago: esquemaDatosPago.optional(),
 });
 
@@ -123,6 +128,7 @@ export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, en
     catalogoMostrarCantidad: d.mostrarCantidad,
     catalogoMarcaAgua: d.marcaAgua,
     catalogoPaleta: d.paleta || null,
+    cajaRegalo: d.cajaRegalo,
     ...(d.pago && {
       catalogoCuentas: d.pago.cuentas,
       catalogoTitular: d.pago.titular,

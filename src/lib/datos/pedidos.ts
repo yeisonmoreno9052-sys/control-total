@@ -15,6 +15,7 @@ import {
   type LineaGuardada,
 } from "@/lib/catalogo/pedidos";
 import { errorDatosClienta, limpiarDatosClienta } from "@/lib/catalogo/pago";
+import { conDescuento, descuentoRegalo, esquemaRegalo, leerRegalo, MAX_REGALO, MIN_REGALO, type RegaloGuardado } from "@/lib/catalogo/regalo";
 import { diaEnBogota } from "@/lib/formato";
 import { datosDe } from "./alcance";
 import type { TiendaPublica } from "./catalogo-publico";
@@ -44,9 +45,11 @@ const esquemaPedido = z.object({
   ciudad: z.string().trim().max(60).optional().nullable(),
   direccion: z.string().trim().max(120).optional().nullable(),
   formaPago: z.string().trim().max(40).optional().nullable(),
+  /** Caja de regalo: todas las líneas van en la caja (3 a 5 productos) y llevan el descuento. */
+  regalo: esquemaRegalo.optional().nullable(),
 });
 
-export type PedidoCreado = { ok: true; numero: number; total: number } | { ok: false; error: string };
+export type PedidoCreado = { ok: true; numero: number; total: number; descuento: number } | { ok: false; error: string };
 
 /** Guarda el pedido con su número. Los precios se calculan aquí, no se confía en los del celular. */
 export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huella: string | null = null): Promise<PedidoCreado> {
@@ -77,6 +80,9 @@ export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huell
   const cantidades = new Map<string, number>();
   for (const l of lineas) cantidades.set(l.productoId, Math.min(20, (cantidades.get(l.productoId) ?? 0) + l.cantidad));
 
+  const pideRegalo = r.data.regalo ?? null;
+  if (pideRegalo && !tienda.cajaRegalo) return { ok: false, error: "La caja de regalo no está disponible." };
+
   const productos = await prisma.producto.findMany({
     where: { id: { in: [...cantidades.keys()] }, negocioId: tienda.negocioId, activo: true, esVarios: false, precioVenta: { gt: 0 } },
     select: {
@@ -91,19 +97,29 @@ export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huell
   });
   if (!productos.length) return { ok: false, error: "Esas prendas ya no están en el catálogo." };
 
+  // La caja cuenta solo lo que sigue en el catálogo: si algo se cayó y quedan menos de 3, se avisa.
+  let regalo: RegaloGuardado | null = null;
+  if (pideRegalo) {
+    const unidades = productos.reduce((s, p) => s + cantidades.get(p.id)!, 0);
+    if (unidades < MIN_REGALO || unidades > MAX_REGALO)
+      return { ok: false, error: `La caja de regalo lleva de ${MIN_REGALO} a ${MAX_REGALO} productos.` };
+    regalo = { ...pideRegalo, descuento: descuentoRegalo(unidades) };
+  }
+
   const hoy = diaEnBogota();
   const aDia = (d: Date) => d.toISOString().slice(0, 10);
   const guardadas: LineaGuardada[] = productos.map((p) => {
     const promo = p.promocion?.activa
       ? { nombre: "", tipo: p.promocion.tipo, valor: p.promocion.valor, desde: aDia(p.promocion.desde), hasta: aDia(p.promocion.hasta) }
       : null;
+    const precio = precioConPromo(p.precioVenta, promo, hoy) ?? p.precioVenta;
     return {
       productoId: p.id,
       nombre: (p.prenda ?? p.nombre).slice(0, 120),
       talla: p.talla,
       color: p.color,
       cantidad: cantidades.get(p.id)!,
-      precio: precioConPromo(p.precioVenta, promo, hoy) ?? p.precioVenta,
+      precio: regalo ? conDescuento(precio, regalo.descuento) : precio,
     };
   });
   const total = guardadas.reduce((s, l) => s + l.precio * l.cantidad, 0);
@@ -125,6 +141,7 @@ export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huell
         direccion: datos.direccion,
         formaPago: datos.formaPago,
         lineas: guardadas,
+        ...(regalo ? { regalo } : {}),
         total,
         apartadoHasta: horasDesdeAhora(HORAS_APARTADO),
         huella,
@@ -132,7 +149,7 @@ export async function crearPedido(tienda: TiendaPublica, entrada: unknown, huell
     });
     return n;
   });
-  return { ok: true, numero, total };
+  return { ok: true, numero, total, descuento: regalo?.descuento ?? 0 };
 }
 
 // ─── Lo que hace la tienda ─────────────────────────────────────────────────
@@ -160,6 +177,8 @@ export type PedidoVista = {
   apartadoHasta: Date;
   ventaId: string | null;
   lineas: (LineaGuardada & { foto: string | null })[];
+  /** Caja de regalo (para, de, dedicatoria, fecha, sin precio), o null si es un pedido normal. */
+  regalo: RegaloGuardado | null;
 };
 
 /** Pedidos de una pestaña, del más reciente al más viejo. Los nuevos vencidos hace más de 7 días ya no salen. */
@@ -185,6 +204,7 @@ export async function listarPedidos(ctx: Contexto, negocioId: string, pestana: P
         apartadoHasta: true,
         ventaId: true,
         lineas: true,
+        regalo: true,
       },
     }),
     db.pedido.count({ where: { negocioId, estado: "NUEVO", apartadoHasta: { gt: horasDesdeAhora(-24 * 7) } } }),
@@ -201,6 +221,7 @@ export async function listarPedidos(ctx: Contexto, negocioId: string, pestana: P
     ...f,
     estado: estadoVisible(f, ahora),
     lineas: leerLineas(f.lineas).map((l) => ({ ...l, foto: fotos.get(l.productoId) ?? null })),
+    regalo: leerRegalo(f.regalo),
   }));
   return { pedidos, cuenta: { nuevos, pagados } };
 }
@@ -214,10 +235,17 @@ export async function contarPedidosNuevos(ctx: Contexto, negocioId: string) {
 export async function pedidoParaCaja(ctx: Contexto, negocioId: string, id: string) {
   const p = await datosDe(ctx).pedido.findFirst({
     where: { id, negocioId, estado: "NUEVO" },
-    select: { id: true, numero: true, cliente: true, lineas: true },
+    select: { id: true, numero: true, cliente: true, lineas: true, regalo: true },
   });
   if (!p) return null;
-  return { id: p.id, numero: p.numero, cliente: p.cliente, lineas: leerLineas(p.lineas).map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })) };
+  return {
+    id: p.id,
+    numero: p.numero,
+    cliente: p.cliente,
+    lineas: leerLineas(p.lineas).map((l) => ({ productoId: l.productoId, cantidad: l.cantidad })),
+    // La caja de regalo se cobra con su descuento (en %) sobre toda la venta.
+    descuento: leerRegalo(p.regalo)?.descuento ?? 0,
+  };
 }
 
 export type AccionPedido = "cancelar" | "entregar" | "ampliar";

@@ -42,6 +42,7 @@ const NOMBRES_CAMPO: Record<string, string> = {
   usaTallas: "tallas y colores",
   palabraTalla: "cómo se llama la talla",
   catalogoPaleta: "colores del catálogo",
+  cajaRegalo: "caja de regalo del catálogo",
   aceptaTarjeta: "pago con tarjeta",
   aceptaSistecredito: "pago con Sistecrédito",
   catalogoActivo: "catálogo en línea",

@@ -534,6 +534,7 @@ const SELECT_FUNCIONES = {
   catalogoMostrarCantidad: true,
   palabraTalla: true,
   catalogoPaleta: true,
+  cajaRegalo: true,
 } as const;
 
 export const esquemaFuncionesLocal = z.object({
@@ -553,6 +554,7 @@ export const esquemaFuncionesLocal = z.object({
     .string()
     .default("")
     .refine((v) => v === "" || esPaleta(v), "Escoge unos colores de la lista."),
+  cajaRegalo: z.boolean().default(false),
 });
 
 export async function cambiarFuncionesLocal(

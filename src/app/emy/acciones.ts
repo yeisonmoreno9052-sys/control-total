@@ -159,6 +159,7 @@ export async function cambiarFuncionesLocalAccion(_: EstadoEmy, f: FormData): Pr
     catalogoMostrarCantidad: marcado("catalogoMostrarCantidad"),
     palabraTalla: texto(f, "palabraTalla") || "Talla",
     catalogoPaleta: texto(f, "catalogoPaleta"),
+    cajaRegalo: marcado("cajaRegalo"),
   });
   if (!r.ok) return { error: r.error, campos: r.campos };
   refrescar(empresaId);
