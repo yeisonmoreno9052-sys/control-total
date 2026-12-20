@@ -195,6 +195,8 @@ export type FilaCatalogo = {
   creadoEn: Date;
   categoria: string | null;
   promo: PromoCatalogo | null;
+  sellos?: string[];
+  detalle?: string | null;
 };
 
 export type VarianteCatalogo = { id: string; talla: string | null; color: string | null; stock: number; precio: number; precioPromo: number | null; foto: string | null };
@@ -222,6 +224,9 @@ export type TarjetaCatalogo = {
   unidades: number;
   nuevo: boolean;
   ultimas: boolean;
+  /** Sellos ("Vegano"…) y beneficios / modo de uso, para la ficha. */
+  sellos: string[];
+  detalle: string | null;
 };
 
 const TALLAS_LETRA = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
@@ -324,6 +329,8 @@ export function armarTarjetas(
       unidades,
       nuevo: g.some((f) => f.creadoEn.getTime() >= limiteNuevo),
       ultimas: controla && unidades <= UNIDADES_ULTIMAS,
+      sellos: g.find((f) => f.sellos?.length)?.sellos ?? [],
+      detalle: g.find((f) => f.detalle)?.detalle ?? null,
     });
   }
   return tarjetas;

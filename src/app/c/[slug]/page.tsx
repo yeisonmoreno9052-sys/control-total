@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
 import { bannersPublicos } from "@/lib/datos/banners";
-import { categoriasCatalogo, FILTROS, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
+import { categoriasCatalogo, FILTROS, favoritosCatalogo, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
 import type { Palabras } from "@/lib/catalogo/palabras";
 import { diaEnBogota, formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
@@ -82,12 +82,13 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
 
   const entrada = !q && !filtro && !cat && pagina === 1;
-  const [{ tarjetas, total, paginas }, categorias, promos, secciones, banners] = await Promise.all([
+  const [{ tarjetas, total, paginas }, categorias, promos, secciones, banners, favoritos] = await Promise.all([
     listarCatalogo(tienda, { q, categoria: cat, filtro, pagina }),
     categoriasCatalogo(tienda),
     hayPromociones(tienda),
     seccionesCatalogo(tienda),
     entrada ? bannersPublicos(tienda) : [],
+    entrada ? favoritosCatalogo(tienda) : [],
   ]);
   const grupos = agrupar(categorias);
   const grupoActivo = cat.split(" - ")[0];
@@ -193,6 +194,27 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
             </Link>
           ))}
         </nav>
+      )}
+
+      {favoritos.length > 0 && (
+        <section aria-label="Los favoritos" className="pt-6">
+          <div className="flex items-baseline justify-between gap-3 px-4 pb-3">
+            <h2 className={`${serif} text-[28px] leading-tight font-medium`}>
+              Los <i className="text-[var(--ct-acento)]">favoritos</i>
+            </h2>
+            <span className="shrink-0 text-xs text-[var(--ct-gris)]">Lo que más piden</span>
+          </div>
+          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {favoritos.map((t, i) => (
+              <div key={t.clave} className="relative w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]">
+                <span className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-full bg-[var(--ct-noche)] text-xs font-semibold text-[var(--ct-acentoClaro)]">
+                  {i + 1}
+                </span>
+                <TarjetaPrenda tienda={tienda} tarjeta={t} />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="flex items-baseline justify-between gap-3 px-4 pt-6 pb-3">

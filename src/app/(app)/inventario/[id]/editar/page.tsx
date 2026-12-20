@@ -4,6 +4,7 @@ import { NoEncontrado } from "@/components/layout/no-encontrado";
 import { SinPermiso } from "@/components/layout/sin-permiso";
 import { slugCatalogo } from "@/lib/datos/catalogo";
 import { listarCategorias, obtenerMargenNegocio } from "@/lib/datos/categorias";
+import { obtenerFichaCatalogo } from "@/lib/datos/ficha-catalogo";
 import { MAX_FOTOS_EXTRA, obtenerGaleria } from "@/lib/datos/fotos-catalogo";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { costoParaEditar, obtenerProducto } from "@/lib/datos/productos";
@@ -12,6 +13,7 @@ import { puedeEditarProductos, puedeEscribirCostos, puedeGestionar } from "@/lib
 import { obtenerContexto } from "@/lib/sesion";
 import { FormularioProducto } from "../../formulario-producto";
 import { FotoProducto } from "./foto-producto";
+import { FichaCatalogo } from "./ficha-catalogo";
 import { FotosCatalogo } from "./fotos-catalogo";
 
 export const metadata: Metadata = { title: "Editar producto · Control Total" };
@@ -31,7 +33,7 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
     costoParaEditar(ctx, producto.id),
   ]);
   // Las fotos extra solo sirven si la tienda tiene el catálogo en línea prendido.
-  const galeria = catalogo ? await obtenerGaleria(ctx, producto.id) : null;
+  const [galeria, ficha] = catalogo ? await Promise.all([obtenerGaleria(ctx, producto.id), obtenerFichaCatalogo(ctx, producto.id)]) : [null, null];
 
   return (
     <div className="max-w-3xl">
@@ -42,6 +44,7 @@ export default async function EditarProducto({ params }: PageProps<"/inventario/
         talla={producto.prendaId ? { color: producto.color } : null}
       />
       {galeria && <FotosCatalogo productoId={producto.id} galeria={galeria} maximo={MAX_FOTOS_EXTRA} />}
+      {ficha && <FichaCatalogo productoId={producto.id} ficha={ficha} />}
       <FormularioProducto
         categorias={categorias}
         margenNegocio={margen}

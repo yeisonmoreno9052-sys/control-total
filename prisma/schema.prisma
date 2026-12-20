@@ -355,6 +355,10 @@ model Producto {
   codigoBarras   String?
   nombre         String
   descripcion    String?
+  /// Sellos que se ven en el catálogo ("Vegano", "Cruelty free"…). Iguales en toda la prenda.
+  sellos         String[]          @default([])
+  /// Beneficios y modo de uso para el catálogo en línea. Igual en toda la prenda.
+  detalleCatalogo String?
   /// Costo promedio ponderado, en pesos enteros.
   costo          Int               @default(0)
   /// Precio de venta al público (IVA incluido), en pesos enteros.

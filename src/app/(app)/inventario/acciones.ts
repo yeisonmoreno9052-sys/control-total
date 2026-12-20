@@ -7,6 +7,7 @@ import { MotivoAjuste } from "@/generated/prisma/enums";
 import { asignarCategoria, guardarCategoria, guardarMargenNegocio } from "@/lib/datos/categorias";
 import { registrarPiezaSegunda } from "@/lib/datos/compras";
 import { agregarFotoCatalogo, hacerPrincipal, quitarFotoCatalogo } from "@/lib/datos/fotos-catalogo";
+import { guardarFichaCatalogo } from "@/lib/datos/ficha-catalogo";
 import { FOTO_MAXIMO, guardarFotoPorArchivo, guardarFotoProducto } from "@/lib/datos/fotos-producto";
 import { analizarImportacion, ejecutarImportacion, type AnalisisImportacion } from "@/lib/datos/importacion";
 import { actualizarProducto, ajustarStock, cambiarActivoProducto, crearProducto } from "@/lib/datos/inventario";
@@ -286,4 +287,13 @@ export async function crearCategoriaRapidaAccion(
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/inventario/categorias");
   return { ok: true, categoria: { id: r.id, nombre: limpio.data, margenSugerido: null } };
+}
+
+/** Sellos y beneficios / modo de uso para la ficha del catálogo. */
+export async function guardarFichaCatalogoAccion(productoId: string, sellos: string[], detalle: string): Promise<EstadoFormulario> {
+  const ctx = await contextoInventario();
+  const r = await guardarFichaCatalogo(ctx, productoId, { sellos, detalle });
+  if (!r.ok) return { error: r.error };
+  revalidatePath(`/inventario/${productoId}/editar`);
+  return { ok: true };
 }

@@ -94,9 +94,28 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
                   {tarjeta.promo.termina ? ` · ${tarjeta.promo.termina}` : ""}
                 </p>
               )}
+              {tarjeta.sellos.length > 0 && (
+                <ul aria-label="Sellos" className="flex flex-wrap gap-1.5 pt-1">
+                  {tarjeta.sellos.map((x) => (
+                    <li
+                      key={x}
+                      className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--ct-acento)]/30 bg-white px-3 text-[11.5px] font-medium text-[var(--ct-acento)]"
+                    >
+                      <span aria-hidden="true">✦</span> {x}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </>
           }
         />
+
+      {tarjeta.detalle && (
+        <section className="mx-4 mt-8 border-t border-[var(--ct-borde)] pt-6">
+          <h2 className={`${versalitas} pb-3 text-[var(--ct-acento)]`}>Beneficios y modo de uso</h2>
+          <p className="text-[15px] leading-relaxed whitespace-pre-line text-[var(--ct-tinta)]">{tarjeta.detalle}</p>
+        </section>
+      )}
 
       {otras.length > 0 && (
         <section className="pt-8">
