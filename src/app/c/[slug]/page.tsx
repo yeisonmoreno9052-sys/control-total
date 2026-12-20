@@ -3,12 +3,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
+import { bannersPublicos } from "@/lib/datos/banners";
 import { categoriasCatalogo, FILTROS, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
+import type { Palabras } from "@/lib/catalogo/palabras";
 import { diaEnBogota, formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa, IconoWhatsapp } from "./bolsa";
 import { Encabezado, Pie, serif, TarjetaPrenda } from "./componentes";
-import { Portada } from "./portada";
+import { Portada, PortadaBanners } from "./portada";
 import { tiendaDe } from "./tienda";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -16,7 +18,11 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
   if (!tienda) return { title: "Catálogo no disponible" };
   const base = await urlPublica();
   const titulo = `${tienda.nombre} · Catálogo`;
-  const descripcion = `Mira todas las prendas de ${tienda.nombre} con tallas, colores y precios. Pide por WhatsApp.`;
+  const p = tienda.palabras;
+  const descripcion =
+    p.cosa === "prenda"
+      ? `Mira todas las prendas de ${tienda.nombre} con tallas, colores y precios. Pide por WhatsApp.`
+      : `Mira todos los productos de ${tienda.nombre} con sus ${p.tallas} y precios. Pide por WhatsApp.`;
   return {
     title: titulo,
     description: descripcion,
@@ -50,14 +56,17 @@ const TITULOS: Record<FiltroCatalogo, string> = {
   ultimas: "Últimas unidades",
 };
 
-/** Qué decir cuando no hay prendas, según lo que la clienta estaba mirando. */
-const VACIO: Record<FiltroCatalogo | "busqueda" | "categoria", [string, string]> = {
-  busqueda: ["No encontramos prendas con eso", "Prueba con otra palabra o escríbenos: te ayudamos a encontrarla."],
-  categoria: ["Por ahora no hay prendas aquí", "Llegan prendas nuevas seguido. Mira el resto del catálogo."],
-  nuevo: ["Pronto llega lo nuevo", "Mientras tanto, mira todo lo que tenemos."],
-  promo: ["Hoy no hay promociones", "Vuelve pronto o mira todo el catálogo."],
-  ultimas: ["Tenemos de todo en buena cantidad", "No hay prendas a punto de agotarse. Mira todo el catálogo."],
-};
+/** Qué decir cuando no hay nada, según lo que la clienta estaba mirando. */
+function vacio(p: Palabras): Record<FiltroCatalogo | "busqueda" | "categoria", [string, string]> {
+  const nuevas = p.cosa === "prenda" ? "prendas nuevas" : "productos nuevos";
+  return {
+    busqueda: [`No encontramos ${p.cosas} con eso`, "Prueba con otra palabra o escríbenos: te ayudamos a encontrarlo."],
+    categoria: [`Por ahora no hay ${p.cosas} aquí`, `Llegan ${nuevas} seguido. Mira el resto del catálogo.`],
+    nuevo: ["Pronto llega lo nuevo", "Mientras tanto, mira todo lo que tenemos."],
+    promo: ["Hoy no hay promociones", "Vuelve pronto o mira todo el catálogo."],
+    ultimas: ["Tenemos de todo en buena cantidad", `No hay ${p.cosas} a punto de agotarse. Mira todo el catálogo.`],
+  };
+}
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -72,11 +81,13 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const filtro = (FILTROS as readonly string[]).includes(f) ? (f as FiltroCatalogo) : undefined;
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
 
-  const [{ tarjetas, total, paginas }, categorias, promos, secciones] = await Promise.all([
+  const entrada = !q && !filtro && !cat && pagina === 1;
+  const [{ tarjetas, total, paginas }, categorias, promos, secciones, banners] = await Promise.all([
     listarCatalogo(tienda, { q, categoria: cat, filtro, pagina }),
     categoriasCatalogo(tienda),
     hayPromociones(tienda),
     seccionesCatalogo(tienda),
+    entrada ? bannersPublicos(tienda) : [],
   ]);
   const grupos = agrupar(categorias);
   const grupoActivo = cat.split(" - ")[0];
@@ -102,9 +113,10 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
       : cat
         ? cat.replace(" - ", " · ")
         : null;
-  // Portada solo en la entrada del catálogo: va pasando por las 5 prendas más nuevas con foto.
+  // Portada solo en la entrada del catálogo: los banners propios de la tienda si tiene;
+  // si no, va pasando por las 5 prendas más nuevas con foto.
   const portada =
-    !q && !filtro && !cat && pagina === 1
+    entrada && !banners.length
       ? tarjetas
           .filter((t) => t.foto)
           .slice(0, 5)
@@ -129,7 +141,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <BotonBolsa />
       </Encabezado>
 
-      <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />
+      {banners.length ? <PortadaBanners banners={banners} /> : <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />}
 
       <form action={`/c/${tienda.slug}`} className="px-4 pt-4">
         {cat && <input type="hidden" name="cat" value={cat} />}
@@ -138,7 +150,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           <input
             name="q"
             defaultValue={q}
-            placeholder="Busca jean, vestido, blusa…"
+            placeholder={tienda.palabras.cosa === "prenda" ? "Busca jean, vestido, blusa…" : "Busca por nombre o aroma…"}
             aria-label="Buscar en el catálogo"
             className="h-full flex-1 bg-transparent text-base outline-none placeholder:text-[var(--ct-gris)] placeholder:text-sm"
           />
@@ -192,14 +204,14 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           )}
         </h1>
         <span className="shrink-0 text-xs text-[var(--ct-gris)]">
-          {total} {total === 1 ? "prenda" : "prendas"}
+          {total} {total === 1 ? tienda.palabras.cosa : tienda.palabras.cosas}
         </span>
       </div>
 
       {tarjetas.length === 0 ? (
         <div className="mx-4 space-y-3 bg-white p-8 text-center ring-1 ring-[var(--ct-borde)]">
-          <p className={`${serif} text-2xl font-medium`}>{VACIO[filtro ?? (q ? "busqueda" : "categoria")][0]}</p>
-          <p className="text-sm text-[var(--ct-gris)]">{VACIO[filtro ?? (q ? "busqueda" : "categoria")][1]}</p>
+          <p className={`${serif} text-2xl font-medium`}>{vacio(tienda.palabras)[filtro ?? (q ? "busqueda" : "categoria")][0]}</p>
+          <p className="text-sm text-[var(--ct-gris)]">{vacio(tienda.palabras)[filtro ?? (q ? "busqueda" : "categoria")][1]}</p>
           <Link href={`/c/${tienda.slug}`} className="inline-flex h-11 items-center bg-[var(--ct-noche)] px-5 text-xs font-semibold tracking-[0.18em] text-[var(--ct-acentoClaro)] uppercase">
             Ver todo el catálogo
           </Link>

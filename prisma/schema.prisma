@@ -92,6 +92,7 @@ model Empresa {
   adjuntosFactura    AdjuntoFactura[]
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
+  bannersCatalogo    BannerCatalogo[]
   movimientosCaja    MovimientoCaja[]
   accionesEmy        AccionEmy[]
   lecturasFactura    LecturaFactura[]
@@ -131,6 +132,8 @@ model Negocio {
   permiteCredito          Boolean  @default(false)
   /// Si los productos se crean por prenda con tallas y colores (almacenes de ropa y calzado).
   usaTallas               Boolean  @default(false)
+  /// Cómo se llama la talla en este negocio: Talla (ropa), Aroma, Tamaño, Tono o Presentación (belleza).
+  palabraTalla            String   @default("Talla")
   /// Formas de pago que no son efectivo ni transferencia. Aparecen al cobrar solo si están activas.
   aceptaTarjeta           Boolean  @default(false)
   aceptaSistecredito      Boolean  @default(false)
@@ -144,6 +147,8 @@ model Negocio {
   catalogoMostrarCantidad Boolean  @default(false)
   /// Logo pequeño de la tienda sobre las fotos del catálogo (para que se sepa de quién son).
   catalogoMarcaAgua       Boolean  @default(true)
+  /// Colores propios del catálogo de este local (null = los de la empresa). Ver src/lib/paletas.ts.
+  catalogoPaleta          String?
   /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
   catalogoCuentas         Json?
   /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).
@@ -188,6 +193,7 @@ model Negocio {
   adjuntosFactura    AdjuntoFactura[]
   fotosProducto      FotoProducto[]
   fotosCatalogo      FotoCatalogo[]
+  bannersCatalogo    BannerCatalogo[]
   movimientosCaja    MovimientoCaja[]
   lecturasFactura    LecturaFactura[]
   operacionesPac     OperacionPac[]
@@ -888,6 +894,28 @@ model FotoCatalogo {
   negocio Negocio @relation(fields: [negocioId], references: [id])
 
   @@index([negocioId, clave])
+  @@index([empresaId])
+}
+
+/// Banner propio del catálogo en línea (foto + frase), por local. Si un local tiene banners,
+/// la portada del catálogo los muestra en vez de las prendas más nuevas.
+model BannerCatalogo {
+  id        String   @id @default(cuid())
+  empresaId String
+  negocioId String
+  titulo    String
+  texto     String?
+  /// A dónde lleva al tocarlo, dentro del mismo catálogo: "cat:<categoría>", "f:promo", "f:nuevo", "p:<clave>" o null.
+  enlace    String?
+  orden     Int      @default(0)
+  tipo      String
+  datos     Bytes
+  creadoEn  DateTime @default(now())
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@index([negocioId, orden])
   @@index([empresaId])
 }
 

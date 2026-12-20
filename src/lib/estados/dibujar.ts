@@ -42,6 +42,16 @@ export const COLORES: Record<Paleta, Colores> = {
     borde: "#4a3322",
     fotoFondo: ["#fbf5ee", "#ecd9c3"],
   },
+  rosa: {
+    fondo: "#2a0e19",
+    brillo: "#5a1d33",
+    acento: ["#fbd6cb", "#e79a9e", "#b0485f"],
+    suave: "#e3bcbf",
+    tenue: "#b08088",
+    tarjeta: "#36121f",
+    borde: "#5e2539",
+    fotoFondo: ["#fff6f2", "#f6d4c8"],
+  },
   indigo: {
     fondo: "#0d1029",
     brillo: "#252a66",

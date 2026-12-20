@@ -34,6 +34,10 @@ export async function guardarFotoProducto(
     select: { id: true, negocioId: true, prendaId: true, color: true },
   });
   if (!producto) return { ok: false, error: "No encontramos ese producto." };
+  const negocio = await datos.negocio.findFirst({ where: { id: producto.negocioId }, select: { palabraTalla: true } });
+  // En belleza cada aroma (o tamaño) se ve distinto: la foto queda solo en ese producto.
+  // En ropa, la blusa negra S, M y L se ven iguales: la foto pasa a las otras tallas del color.
+  const fotoPorTalla = (negocio?.palabraTalla ?? "Talla") !== "Talla";
 
   let tipo: string | null = null;
   if (bytes) {
@@ -43,7 +47,7 @@ export async function guardarFotoProducto(
   }
 
   const ids = [producto.id];
-  if (producto.prendaId && !opciones.soloEste) {
+  if (producto.prendaId && !opciones.soloEste && !fotoPorTalla) {
     const hermanas = await datos.producto.findMany({
       where: {
         prendaId: producto.prendaId,

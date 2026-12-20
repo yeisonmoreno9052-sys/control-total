@@ -5,6 +5,7 @@ import type { Paleta } from "@/lib/paletas";
 const TEMAS: Record<Paleta, Record<string, string>> = {
   dorado: { noche: "#0d0c0b", acento: "#b08a45", acentoClaro: "#e6cf9c", suave: "#efe9e0", fondo: "#f7f2ea", borde: "#e7dccb", tinta: "#16130f", gris: "#857c70" },
   indigo: { noche: "#111633", acento: "#4f46e5", acentoClaro: "#c7c4ff", suave: "#eceafd", fondo: "#f4f5fb", borde: "#dfe1ef", tinta: "#141729", gris: "#6b6f85" },
+  rosa: { noche: "#3d1424", acento: "#7d1d3f", acentoClaro: "#f3c3b5", suave: "#f8e3dc", fondo: "#fff6f2", borde: "#f0d6cc", tinta: "#3b1d24", gris: "#8f7471" },
   cafe: { noche: "#2a1a12", acento: "#9a5b22", acentoClaro: "#f0c58f", suave: "#f6ebdd", fondo: "#faf5ee", borde: "#e8dccb", tinta: "#22160f", gris: "#7c6a5c" },
 };
 

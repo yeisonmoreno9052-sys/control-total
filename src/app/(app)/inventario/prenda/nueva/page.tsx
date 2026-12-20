@@ -7,6 +7,7 @@ import { coloresUsados } from "@/lib/datos/prendas";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeEditarProductos, puedeEscribirCostos, puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
+import { palabrasDe } from "@/lib/catalogo/palabras";
 import { FormularioPrenda } from "../formulario-prenda";
 
 export const metadata: Metadata = { title: "Nueva prenda · Control Total" };
@@ -23,11 +24,13 @@ export default async function NuevaPrenda() {
     coloresUsados(ctx, negocioId),
   ]);
 
+  const p = palabrasDe(preferencias.palabraTalla);
+  const ropa = p.cosa === "prenda";
   return (
     <div className="max-w-4xl">
       <EncabezadoPagina
-        titulo="Nueva prenda"
-        subtitulo="Créala una vez con todas sus tallas y colores."
+        titulo={ropa ? "Nueva prenda" : `Nuevo producto con ${p.tallas}`}
+        subtitulo={ropa ? "Créala una vez con todas sus tallas y colores." : `Créalo una vez con todos sus ${p.tallas}.`}
         volver={{ href: "/inventario", texto: "Inventario" }}
       />
       <FormularioPrenda
@@ -37,6 +40,7 @@ export default async function NuevaPrenda() {
         verCostos={puedeEscribirCostos(ctx)}
         crearCategorias={puedeGestionar(ctx)}
         coloresGuardados={colores}
+        palabraTalla={preferencias.palabraTalla}
       />
     </div>
   );

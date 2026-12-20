@@ -5,6 +5,7 @@
 // queda guardado en Control Total con su número ("Pedido #12") y aparta las tallas.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { PALABRAS_ROPA, type Palabras } from "@/lib/catalogo/palabras";
 import { describirLinea, linkWhatsapp, mensajePedido, type LineaPedido } from "@/lib/catalogo/catalogo";
 import { bloqueEntregaYPago, PAGO_EN_TIENDA, type DatosClienta, type DatosPago } from "@/lib/catalogo/pago";
 import { formatearPesos } from "@/lib/formato";
@@ -34,6 +35,8 @@ type Bolsa = {
   slug: string;
   tienda: string;
   whatsapp: string | null;
+  /** Cómo habla la tienda: "talla"/"prenda" o "aroma"/"producto". */
+  palabras: Palabras;
 };
 
 const Contexto = createContext<Bolsa | null>(null);
@@ -75,12 +78,14 @@ export function ProveedorBolsa({
   tienda,
   whatsapp,
   pago,
+  palabras = PALABRAS_ROPA,
   children,
 }: {
   slug: string;
   tienda: string;
   whatsapp: string | null;
   pago: DatosPago;
+  palabras?: Palabras;
   children: ReactNode;
 }) {
   const llave = `ct-bolsa:${slug}`;
@@ -126,7 +131,7 @@ export function ProveedorBolsa({
       setEnviando(true);
       const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
       const ir = (numero: number | null) => {
-        const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, datos.nombre, bloqueEntregaYPago(pago, datos)));
+        const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, datos.nombre, bloqueEntregaYPago(pago, datos), palabras));
         const deNuevo =
           datos.formaPago && datos.formaPago !== PAGO_EN_TIENDA
             ? linkWhatsapp(whatsapp, `¡Hola ${tienda}! Les envío el comprobante de pago${numero ? ` del Pedido #${numero}` : ""} 🧾`)
@@ -160,7 +165,7 @@ export function ProveedorBolsa({
         .catch(() => ir(null))
         .finally(() => clearTimeout(espera));
     },
-    [slug, tienda, whatsapp, pago, pendiente, guardar],
+    [slug, tienda, whatsapp, pago, pendiente, guardar, palabras],
   );
 
   const valor = useMemo<Bolsa>(
@@ -169,6 +174,7 @@ export function ProveedorBolsa({
       slug,
       tienda,
       whatsapp,
+      palabras,
       pedir,
       abrir: () => setAbierta(true),
       agregar: (item) => {
@@ -186,7 +192,7 @@ export function ProveedorBolsa({
         guardar(nuevos);
       },
     }),
-    [items, slug, tienda, whatsapp, pedir, llave, guardar],
+    [items, slug, tienda, whatsapp, palabras, pedir, llave, guardar],
   );
 
   return (
@@ -198,6 +204,7 @@ export function ProveedorBolsa({
           pago={pago}
           total={pendiente.lineas.reduce((s, l) => s + l.precio * l.cantidad, 0)}
           unidades={pendiente.lineas.reduce((s, l) => s + l.cantidad, 0)}
+          cosas={[palabras.cosa, palabras.cosas]}
           listo={listo}
           enviando={enviando}
           enviar={enviar}
@@ -213,13 +220,13 @@ export function ProveedorBolsa({
 
 /** Botón de la bolsa para el encabezado, con cuántas prendas lleva. */
 export function BotonBolsa() {
-  const { items, abrir } = useBolsa();
+  const { items, abrir, palabras } = useBolsa();
   const n = items.reduce((s, i) => s + i.cantidad, 0);
   return (
     <button
       type="button"
       onClick={abrir}
-      aria-label={n ? `Ver mi bolsa: ${n} prendas` : "Ver mi bolsa"}
+      aria-label={n ? `Ver mi bolsa: ${n} ${palabras.cosas}` : "Ver mi bolsa"}
       className="relative flex size-10 items-center justify-center rounded-full text-[var(--ct-acentoClaro)] ring-1 ring-[var(--ct-acentoClaro)]/40"
     >
       <ShoppingBag className="size-5" />
@@ -234,7 +241,7 @@ export function BotonBolsa() {
 
 /** Barra de abajo: si hay algo en la bolsa, "Ver mi pedido"; si no, escribir por WhatsApp. */
 export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
-  const { items, abrir, whatsapp, tienda } = useBolsa();
+  const { items, abrir, whatsapp, tienda, palabras } = useBolsa();
   const n = items.reduce((s, i) => s + i.cantidad, 0);
   const total = items.reduce((s, i) => s + i.cantidad * i.precio, 0);
   if (n > 0) {
@@ -258,7 +265,7 @@ export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <a
-        href={linkWhatsapp(whatsapp, `¡Hola ${tienda}! Vi el catálogo y quiero preguntar por una prenda.`)}
+        href={linkWhatsapp(whatsapp, `¡Hola ${tienda}! Vi el catálogo y quiero preguntar por ${palabras.laCosa === "la" ? "una" : "un"} ${palabras.cosa}.`)}
         target="_blank"
         rel="noopener"
         className="mx-auto flex h-14 w-full max-w-xl items-center justify-center gap-2.5 bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase shadow-xl shadow-black/25"
@@ -270,7 +277,7 @@ export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
 }
 
 function PanelBolsa({ cerrar }: { cerrar: () => void }) {
-  const { items, cambiar, pedir, whatsapp } = useBolsa();
+  const { items, cambiar, pedir, whatsapp, palabras } = useBolsa();
   const total = items.reduce((s, i) => s + i.cantidad * i.precio, 0);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
@@ -298,7 +305,10 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
           <div className="space-y-2 px-6 py-12 text-center">
             <ShoppingBag className="mx-auto size-9 text-[var(--ct-acento)]" strokeWidth={1.25} aria-hidden="true" />
             <p className="font-[family-name:var(--ct-serif)] text-2xl font-medium">Tu bolsa está vacía</p>
-            <p className="text-sm text-[var(--ct-gris)]">Escoge una prenda, su talla y su color, y toca &quot;Agregar a la bolsa&quot;.</p>
+            <p className="text-sm text-[var(--ct-gris)]">
+              {palabras.cosa === "prenda" ? "Escoge una prenda, su talla y su color, y" : `Escoge un producto y su ${palabras.tallaMin}, y`} toca &quot;Agregar
+              a la bolsa&quot;.
+            </p>
             <button type="button" onClick={cerrar} className="mt-3 h-12 bg-[var(--ct-noche)] px-6 text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase">
               Ver el catálogo
             </button>
@@ -316,7 +326,7 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-[family-name:var(--ct-serif)] text-lg leading-tight font-medium">{i.nombre}</p>
-                    <p className="text-sm text-[var(--ct-gris)]">{describirLinea({ nombre: "", talla: i.talla, color: i.color }).replace(/^ · /, "") || " "}</p>
+                    <p className="text-sm text-[var(--ct-gris)]">{describirLinea({ nombre: "", talla: i.talla, color: i.color }, palabras).replace(/^ · /, "") || " "}</p>
                     <p className="text-sm font-semibold tracking-[0.04em]">{formatearPesos(i.precio * i.cantidad)}</p>
                   </div>
                   <div className="flex items-center gap-1">
@@ -363,7 +373,7 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
               ) : (
                 <p className="text-center text-sm text-[var(--ct-gris)]">Pídele a la tienda su número de WhatsApp.</p>
               )}
-              <p className="text-center text-xs text-[var(--ct-gris)]">Te apartamos tus tallas por 24 horas mientras confirmas por WhatsApp.</p>
+              <p className="text-center text-xs text-[var(--ct-gris)]">Te apartamos tu pedido por 24 horas mientras confirmas por WhatsApp.</p>
             </div>
           </>
         )}

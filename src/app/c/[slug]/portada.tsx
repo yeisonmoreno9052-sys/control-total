@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useBolsa } from "./bolsa";
 
 export type Diapositiva = { clave: string; foto: string; nombre: string; precio: string };
 
@@ -12,10 +13,10 @@ const CADA_MS = 5000;
  * que tienen foto. La foto ocupa todo el ancho, con una sombra negra a la izquierda
  * para que el texto se lea. Quien pide menos movimiento ve solo la primera.
  */
-export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string; diapositivas: Diapositiva[] }) {
+/** Pasa sola de una diapositiva a la otra (menos con "reducir movimiento" o la pestaña oculta). */
+function useRotar(hay: number) {
   const [actual, setActual] = useState(0);
   const [quieta, setQuieta] = useState(false);
-  const hay = diapositivas.length;
 
   useEffect(() => {
     const m = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,6 +33,79 @@ export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string
     }, CADA_MS);
     return () => window.clearInterval(id);
   }, [hay, quieta]);
+
+  return { actual: Math.min(actual, Math.max(0, hay - 1)), setActual, quieta };
+}
+
+function Puntos({ items, actual, elegir }: { items: { id: string; nombre: string }[]; actual: number; elegir: (i: number) => void }) {
+  if (items.length < 2) return null;
+  return (
+    <span className="flex items-center gap-1.5" role="tablist" aria-label="Diapositivas de la portada">
+      {items.map((x, i) => (
+        <button key={x.id} type="button" role="tab" aria-selected={i === actual} aria-label={x.nombre} onClick={() => elegir(i)} className="flex h-6 items-center">
+          <i className={`block h-[2px] transition-all duration-500 ${i === actual ? "w-6 bg-[var(--ct-acentoClaro)]" : "w-3 bg-white/50"}`} />
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export type BannerPublico = { id: string; titulo: string; texto: string | null; href: string | null; foto: string };
+
+/**
+ * Banners propios de la tienda ("Navidad: 15% en kits"): la foto ocupa todo el cuadro,
+ * con una sombra abajo para que la frase se lea. Toda la foto es un enlace si lleva a algo.
+ */
+export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
+  const { actual, setActual, quieta } = useRotar(banners.length);
+  const b = banners[actual];
+  if (!b) return null;
+  const contenido = (
+    <>
+      <p key={b.id} className="animate-[ct-aparecer_700ms_ease-out_both]" aria-live="polite">
+        <span className="block font-[family-name:var(--ct-serif)] text-[34px] leading-[1.05] font-medium sm:text-[42px]">{b.titulo}</span>
+        {b.texto && <span className="mt-2 block max-w-md text-sm leading-snug text-white/85">{b.texto}</span>}
+      </p>
+      {b.href && (
+        <span className="mt-4 inline-flex h-10 items-center border border-white/80 px-5 text-[11px] font-medium tracking-[0.2em] uppercase">
+          Ver ahora
+        </span>
+      )}
+    </>
+  );
+  return (
+    <section aria-label="Novedades de la tienda" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[380px]">
+      {banners.map((x, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
+        <img
+          key={x.id}
+          src={x.foto}
+          alt=""
+          loading={i === 0 ? "eager" : "lazy"}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1400ms] ease-out ${i === actual ? "opacity-100" : "opacity-0"} ${
+            i === actual && !quieta ? "animate-[ct-acercar_7s_ease-out_both]" : ""
+          }`}
+        />
+      ))}
+      <div className="absolute inset-0 bg-gradient-to-t from-[var(--ct-noche)]/90 via-[var(--ct-noche)]/35 via-[55%] to-transparent" />
+      {b.href ? (
+        <Link href={b.href} className="absolute inset-x-5 bottom-6 block pr-16">
+          {contenido}
+        </Link>
+      ) : (
+        <div className="absolute inset-x-5 bottom-6 pr-16">{contenido}</div>
+      )}
+      <div className="absolute right-5 bottom-7">
+        <Puntos items={banners.map((x) => ({ id: x.id, nombre: x.titulo }))} actual={actual} elegir={setActual} />
+      </div>
+    </section>
+  );
+}
+
+export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string; diapositivas: Diapositiva[] }) {
+  const { palabras } = useBolsa();
+  const hay = diapositivas.length;
+  const { actual, setActual, quieta } = useRotar(hay);
 
   if (!hay) return null;
   const d = diapositivas[actual];
@@ -70,25 +144,9 @@ export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string
             href={`/c/${slug}/p/${d.clave}`}
             className="inline-flex h-10 items-center border border-white/80 px-5 text-[11px] font-medium tracking-[0.2em] uppercase backdrop-blur-[2px] transition hover:bg-white hover:text-[var(--ct-noche)]"
           >
-            Ver la prenda
+            Ver {palabras.laCosa} {palabras.cosa}
           </Link>
-          {hay > 1 && (
-            <span className="flex items-center gap-1.5" role="tablist" aria-label="Prendas de la portada">
-              {diapositivas.map((x, i) => (
-                <button
-                  key={x.clave}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === actual}
-                  aria-label={x.nombre}
-                  onClick={() => setActual(i)}
-                  className="flex h-6 items-center"
-                >
-                  <i className={`block h-[2px] transition-all duration-500 ${i === actual ? "w-6 bg-[var(--ct-acentoClaro)]" : "w-3 bg-white/50"}`} />
-                </button>
-              ))}
-            </span>
-          )}
+          <Puntos items={diapositivas.map((x) => ({ id: x.clave, nombre: x.nombre }))} actual={actual} elegir={setActual} />
         </div>
       </div>
     </section>

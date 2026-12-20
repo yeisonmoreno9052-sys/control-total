@@ -4,6 +4,7 @@ import { Dialogo } from "@/components/ui/dialogo";
 import type { ProductoCaja } from "@/lib/datos/productos";
 import { formatearPesos } from "@/lib/formato";
 import { Decimal, formatearCantidad } from "@/lib/inventario/cantidades";
+import { PALABRAS_ROPA, type Palabras } from "@/lib/catalogo/palabras";
 import { cn } from "@/lib/utils";
 
 /** Al buscar una prenda por nombre: botones grandes para escoger la talla (y el color). */
@@ -12,13 +13,16 @@ export function DialogoTalla({
   variantes,
   onElegir,
   onCerrar,
+  palabras = PALABRAS_ROPA,
 }: {
+  /** "talla" o "aroma", según el negocio. */
+  palabras?: Palabras;
   abierto: boolean;
   variantes: ProductoCaja[];
   onElegir: (p: ProductoCaja) => void;
   onCerrar: () => void;
 }) {
-  const nombre = variantes[0]?.prenda ?? variantes[0]?.nombre ?? "Escoge la talla";
+  const nombre = variantes[0]?.prenda ?? variantes[0]?.nombre ?? `Escoge ${palabras.laTalla} ${palabras.tallaMin}`;
   const colores = [...new Set(variantes.map((v) => v.color ?? ""))];
   const precios = new Set(variantes.map((v) => v.precioVenta));
   const unPrecio = precios.size === 1 ? variantes[0]?.precioVenta : null;
@@ -28,7 +32,8 @@ export function DialogoTalla({
     <Dialogo abierto={abierto} onCerrar={onCerrar} titulo={nombre} className="max-w-2xl">
       <div className="space-y-5">
         <p className="text-muted-foreground">
-          ¿Qué talla{colores.some(Boolean) ? " y color" : ""} lleva?
+          ¿Qué {palabras.tallaMin}
+          {colores.some(Boolean) ? " y color" : ""} lleva?
           {unPrecio !== null && unPrecio !== undefined && <span className="font-semibold text-foreground"> {formatearPesos(unPrecio)}</span>}
         </p>
         {colores.map((color) => (
@@ -57,7 +62,7 @@ export function DialogoTalla({
                     >
                       <span className="text-2xl leading-tight font-bold">{v.talla ?? v.nombre}</span>
                       <span className={cn("text-xs", agotada ? "text-destructive" : "text-muted-foreground")}>
-                        {agotada ? "Agotada" : seCuenta ? `Quedan ${formatearCantidad(v.stock)}` : ""}
+                        {agotada ? `Agotad${palabras.o}` : seCuenta ? `Quedan ${formatearCantidad(v.stock)}` : ""}
                       </span>
                       {unPrecio === null && <span className="text-xs font-medium tabular-nums">{formatearPesos(v.precioVenta)}</span>}
                     </button>

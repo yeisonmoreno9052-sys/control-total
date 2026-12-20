@@ -6,6 +6,7 @@ import { AvisoError, Campo } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { PALABRAS_TALLA } from "@/lib/catalogo/palabras";
 import type { DatosNegocio, PreferenciasVenta } from "@/lib/datos/negocios";
 import { IVAS } from "@/lib/inventario/unidades";
 import { guardarLogoAccion, guardarNegocioAccion, guardarPreferenciasVentaAccion, type EstadoConfig } from "./acciones";
@@ -132,6 +133,20 @@ export function FormularioPreferenciasVenta({ preferencias }: { preferencias: Pr
           </span>
         </span>
       </label>
+      <Campo
+        id="palabraTalla"
+        etiqueta="La talla se llama"
+        ayuda="Para tiendas de belleza: Aroma (mango, coco…) o Tamaño (250 ml, 500 ml). Cambia las palabras en la caja, el inventario y el catálogo."
+        className="max-w-xs"
+      >
+        <NativeSelect id="palabraTalla" name="palabraTalla" defaultValue={preferencias.palabraTalla}>
+          {PALABRAS_TALLA.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </NativeSelect>
+      </Campo>
       <label className="flex items-start gap-3 rounded-lg border p-3">
         <input
           type="checkbox"

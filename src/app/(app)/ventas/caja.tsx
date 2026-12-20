@@ -23,6 +23,7 @@ import type { UnidadMedida } from "@/generated/prisma/enums";
 import { buscarProductoCaja, refrescarCarrito } from "./acciones";
 import { DialogoCliente } from "./dialogo-cliente";
 import { DialogoTalla } from "./dialogo-talla";
+import { palabrasDe } from "@/lib/catalogo/palabras";
 import { DialogoCobrar, type MediosExtra } from "./dialogo-cobrar";
 import { DialogoDejarEnEspera, DialogoEnEspera, guardarEnEspera, leerEnEspera, type VentaEnEspera } from "./dialogos-espera";
 import { DialogoCancelar, DialogoCantidad, DialogoDescuento, DialogoPresentacion, DialogoVarios } from "./dialogos-linea";
@@ -153,8 +154,11 @@ export function Caja({
   mediosExtra,
   varios = null,
   pedidoACargar = null,
+  palabraTalla = "Talla",
 }: {
   negocioId: string;
+  /** Cómo se llama la talla en este negocio (Talla, Aroma…). */
+  palabraTalla?: string;
   /** Pedido del catálogo que se abrió desde Ventas → Pedidos para cobrarlo. */
   pedidoACargar?: PedidoACargar | null;
   botones?: BotonRapido[];
@@ -773,6 +777,7 @@ export function Caja({
           agregar(p);
         }}
         onCerrar={cerrarDialogo}
+        palabras={palabrasDe(palabraTalla)}
       />
 
       <DialogoPresentacion

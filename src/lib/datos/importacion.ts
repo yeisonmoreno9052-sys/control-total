@@ -77,6 +77,7 @@ const ALIAS: Record<string, Clave> = {
   "boton rapido": "botonRapido", rapido: "botonRapido", favorito: "botonRapido",
   prenda: "prenda", "nombre prenda": "prenda", "nombre de la prenda": "prenda", modelo: "prenda", estilo: "prenda",
   talla: "talla", tallas: "talla", size: "talla", numero: "talla",
+  aroma: "talla", aromas: "talla", tamano: "talla", tono: "talla", presentacion: "talla",
   color: "color", colores: "color",
 };
 

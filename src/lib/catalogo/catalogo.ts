@@ -1,6 +1,7 @@
 // Catálogo en línea: cuentas y textos que no tocan la base de datos (se prueban solos).
 // Las consultas están en src/lib/datos/catalogo-publico.ts (lo que ve el cliente) y
 // src/lib/datos/catalogo.ts (lo que ve el negocio).
+import { PALABRAS_ROPA, type Palabras } from "./palabras";
 import { formatearPesos } from "@/lib/formato";
 import { normalizar } from "@/lib/inventario/prendas";
 
@@ -68,9 +69,9 @@ export type LineaPedido = {
   link?: string;
 };
 
-/** Un renglón legible: "Jean Rosalía · Talla 8 · Negro". */
-export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color">) {
-  return [l.nombre, l.talla ? `Talla ${l.talla}` : null, l.color].filter(Boolean).join(" · ");
+/** Un renglón legible: "Jean Rosalía · Talla 8 · Negro" ("Exfoliante · Aroma Mango" en belleza). */
+export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color">, p: Palabras = PALABRAS_ROPA) {
+  return [l.nombre, l.talla ? `${p.talla} ${l.talla}` : null, l.color].filter(Boolean).join(" · ");
 }
 
 /**
@@ -84,6 +85,7 @@ export function mensajePedido(
   cliente: string | null = null,
   /** Entrega y pago (bloqueEntregaYPago): reemplaza la pregunta del final. */
   cierre: string[] = [],
+  p: Palabras = PALABRAS_ROPA,
 ) {
   const encabezado = [
     numero ? `🧾 *Pedido #${numero}*` : null,
@@ -93,11 +95,11 @@ export function mensajePedido(
   if (lineas.length === 1 && lineas[0].cantidad === 1) {
     const l = lineas[0];
     return [
-      `¡Hola ${negocio}! Me interesa esta prenda del catálogo:`,
+      `¡Hola ${negocio}! Me interesa ${p.esta} ${p.cosa} del catálogo:`,
       "",
       ...cabeza,
       `🛍️ *${l.nombre}*`,
-      l.talla ? `Talla: *${l.talla}*` : null,
+      l.talla ? `${p.talla}: *${l.talla}*` : null,
       l.color ? `Color: *${l.color}*` : null,
       `Precio: *${formatearPesos(l.precio)}*`,
       l.link ?? null,
@@ -113,22 +115,27 @@ export function mensajePedido(
     `¡Hola ${negocio}! Quiero hacer este pedido del catálogo:`,
     "",
     ...cabeza,
-    ...lineas.map((l, i) => `${i + 1}. ${describirLinea(l)}${l.cantidad > 1 ? ` x${l.cantidad}` : ""} = ${formatearPesos(l.precio * l.cantidad)}`),
+    ...lineas.map((l, i) => `${i + 1}. ${describirLinea(l, p)}${l.cantidad > 1 ? ` x${l.cantidad}` : ""} = ${formatearPesos(l.precio * l.cantidad)}`),
     "",
-    `*Total: ${formatearPesos(total)}* (${unidades} ${unidades === 1 ? "prenda" : "prendas"})`,
+    `*Total: ${formatearPesos(total)}* (${unidades} ${unidades === 1 ? p.cosa : p.cosas})`,
     "",
     ...(cierre.length ? cierre : ["¿Está todo disponible?"]),
   ].join("\n");
 }
 
 /** El mensaje con el que el negocio le avisa al cliente que llegó su talla. */
-export function mensajeLlego(negocio: string, aviso: { cliente?: string | null; nombre: string; talla?: string | null; color?: string | null }, link?: string) {
+export function mensajeLlego(
+  negocio: string,
+  aviso: { cliente?: string | null; nombre: string; talla?: string | null; color?: string | null },
+  link?: string,
+  p: Palabras = PALABRAS_ROPA,
+) {
   const saludo = aviso.cliente ? `¡Hola ${aviso.cliente.split(" ")[0]}!` : "¡Hola!";
   return [
     `${saludo} Te escribimos de ${negocio} 🎉`,
-    `Ya llegó lo que estabas esperando: *${describirLinea(aviso)}*.`,
+    `Ya llegó lo que estabas esperando: *${describirLinea(aviso, p)}*.`,
     link ? `Míralo aquí: ${link}` : null,
-    "¿Te la separamos?",
+    p.laCosa === "la" ? "¿Te la separamos?" : "¿Te lo separamos?",
   ]
     .filter(Boolean)
     .join("\n");
