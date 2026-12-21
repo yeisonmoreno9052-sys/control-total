@@ -33,6 +33,12 @@ export type TiendaPublica = {
   pago: DatosPago;
   /** "Arma tu caja de regalo": 3 a 5 productos con descuento y dedicatoria. */
   cajaRegalo: boolean;
+  /** "editorial": portada de revista, compra por línea y por aroma. */
+  estilo: "clasico" | "editorial";
+  /** Frase de la franja de arriba (solo editorial). */
+  aviso: string;
+  /** Usuario de Instagram sin @ (para el pie). */
+  instagram: string;
 };
 
 /** La tienda de un link, o null si el catálogo no está disponible. */
@@ -53,6 +59,9 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoPaleta: true,
       palabraTalla: true,
       cajaRegalo: true,
+      catalogoEstilo: true,
+      catalogoAviso: true,
+      catalogoInstagram: true,
       catalogoCuentas: true,
       catalogoTitular: true,
       catalogoRecoger: true,
@@ -89,6 +98,9 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       notaPedido: n.catalogoNotaPedido,
     },
     cajaRegalo: n.cajaRegalo,
+    estilo: n.catalogoEstilo === "editorial" ? "editorial" : "clasico",
+    aviso: n.catalogoAviso,
+    instagram: n.catalogoInstagram,
   };
 }
 
@@ -160,6 +172,8 @@ export type ConsultaCatalogo = {
   /** Nombre exacto de la categoría ("Mujer - Jeans") o el grupo ("Mujer"). */
   categoria?: string;
   filtro?: FiltroCatalogo;
+  /** Una talla o aroma exacto ("Mango Pop"): muestra todo lo que viene en ese aroma. */
+  talla?: string;
   pagina?: number;
 };
 
@@ -189,6 +203,8 @@ export async function listarCatalogo(tienda: TiendaPublica, consulta: ConsultaCa
   const dondeCategoria = cat
     ? { categoria: { OR: [{ nombre: cat }, { nombre: { startsWith: `${cat} - ` } }] } }
     : {};
+  const talla = String(consulta.talla ?? "").trim().slice(0, 40);
+  const dondeTalla = talla ? { talla: { equals: talla, mode: "insensitive" as const } } : {};
   const dondePromo =
     consulta.filtro === "promo"
       ? { promocion: { activa: true, desde: { lte: fechaDeHoy() }, hasta: { gte: fechaDeHoy() } } }
@@ -198,6 +214,7 @@ export async function listarCatalogo(tienda: TiendaPublica, consulta: ConsultaCa
     where: {
       ...vendible(tienda.negocioId),
       ...dondeCategoria,
+      ...dondeTalla,
       ...dondePromo,
       ...(palabras.length ? { AND: palabras.map((p) => ({ nombreBusqueda: { contains: p } })) } : {}),
     },
@@ -343,6 +360,38 @@ export async function categoriasCatalogo(tienda: TiendaPublica) {
     orderBy: { nombre: "asc" },
   });
   return cats.map((c) => c.nombre);
+}
+
+/** Aromas (o tallas) con algo para vender, los más surtidos primero. */
+export async function aromasCatalogo(tienda: TiendaPublica, cuantos = 12) {
+  const filas = await prisma.producto.groupBy({
+    by: ["talla"],
+    where: { ...vendible(tienda.negocioId), talla: { not: null } },
+    _count: { _all: true },
+  });
+  // "Mango Pop" y "mango pop" son el mismo aroma.
+  const juntos = new Map<string, { nombre: string; productos: number }>();
+  for (const f of filas) {
+    const nombre = (f.talla ?? "").trim();
+    if (!nombre) continue;
+    const k = nombre.toLowerCase();
+    const x = juntos.get(k);
+    if (x) x.productos += f._count._all;
+    else juntos.set(k, { nombre, productos: f._count._all });
+  }
+  return [...juntos.values()].sort((a, b) => b.productos - a.productos || a.nombre.localeCompare(b.nombre, "es")).slice(0, cuantos);
+}
+
+/** Las líneas (grupos de categorías) con una foto de muestra y cuántos productos tienen. */
+export async function lineasCatalogo(tienda: TiendaPublica, cuantas = 4) {
+  const categorias = await categoriasCatalogo(tienda);
+  const grupos = [...new Set(categorias.map((c) => c.split(" - ")[0]))].slice(0, cuantas);
+  return Promise.all(
+    grupos.map(async (nombre) => {
+      const r = await listarCatalogo(tienda, { categoria: nombre });
+      return { nombre, productos: r.total, foto: r.tarjetas.find((t) => t.foto)?.foto ?? null };
+    }),
+  );
 }
 
 /** ¿Hay algo en promoción hoy? (para mostrar el filtro "Promociones"). */

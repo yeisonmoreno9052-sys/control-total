@@ -17,7 +17,7 @@ const alineado = "inset-x-5 md:left-[max(1.25rem,calc(50%-36rem+1rem))] md:right
  * para que el texto se lea. Quien pide menos movimiento ve solo la primera.
  */
 /** Pasa sola de una diapositiva a la otra (menos con "reducir movimiento" o la pestaña oculta). */
-function useRotar(hay: number) {
+export function useRotar(hay: number) {
   const [actual, setActual] = useState(0);
   const [quieta, setQuieta] = useState(false);
 
@@ -40,7 +40,7 @@ function useRotar(hay: number) {
   return { actual: Math.min(actual, Math.max(0, hay - 1)), setActual, quieta };
 }
 
-function Puntos({ items, actual, elegir }: { items: { id: string; nombre: string }[]; actual: number; elegir: (i: number) => void }) {
+export function Puntos({ items, actual, elegir }: { items: { id: string; nombre: string }[]; actual: number; elegir: (i: number) => void }) {
   if (items.length < 2) return null;
   return (
     <span className="flex items-center gap-1.5" role="tablist" aria-label="Diapositivas de la portada">

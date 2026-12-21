@@ -261,6 +261,21 @@ describe("funciones de cada local desde el panel", () => {
     if (!r.ok) expect(Object.keys(r.campos ?? {}).sort()).toEqual(["catalogoSlug", "catalogoWhatsapp"]);
   });
 
+  it("guarda el estilo editorial, la franja y el Instagram sin la @ ni el link", async () => {
+    const r = await cambiarFuncionesLocal(
+      ce,
+      e.camila.id,
+      e.motos.id,
+      todo({ catalogoEstilo: "editorial", catalogoAviso: "Entregas en Medellín", catalogoInstagram: "https://instagram.com/@kashle_body.care/" }),
+    );
+    expect(r.ok).toBe(true);
+    const n = await prisma.negocio.findUniqueOrThrow({ where: { id: e.motos.id } });
+    expect(n).toMatchObject({ catalogoEstilo: "editorial", catalogoAviso: "Entregas en Medellín", catalogoInstagram: "kashle_body.care" });
+    const malo = await cambiarFuncionesLocal(ce, e.camila.id, e.motos.id, todo({ catalogoEstilo: "neon", catalogoInstagram: "no vale con espacios" }));
+    expect(malo.ok).toBe(false);
+    expect((await prisma.negocio.findUniqueOrThrow({ where: { id: e.motos.id } })).catalogoEstilo).toBe("editorial");
+  });
+
   it("no toca un local de otra empresa ni deja entrar a quien no es superadmin", async () => {
     const r = await cambiarFuncionesLocal(ce, e.camila.id, e.tiendaOtra.id, todo({ usaPac: true }));
     expect(r.ok).toBe(false);

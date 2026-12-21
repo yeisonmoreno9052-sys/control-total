@@ -795,6 +795,9 @@ export type FuncionesLocal = {
   palabraTalla: string;
   catalogoPaleta: string | null;
   cajaRegalo: boolean;
+  catalogoEstilo: string;
+  catalogoAviso: string;
+  catalogoInstagram: string;
 };
 
 const INTERRUPTORES: { campo: keyof FuncionesLocal; nombre: string; ayuda: string }[] = [
@@ -931,6 +934,29 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
               ayuda={'"Quedan 3" en vez de solo "Disponible"'}
             />
           </div>
+          <Campo
+            id={`estilo-${local.id}`}
+            etiqueta="Estilo del catálogo"
+            ayuda="Lujo editorial: portada de revista, compra por línea y por aroma, ideas de regalo en el inicio."
+          >
+            <NativeSelect id={`estilo-${local.id}`} name="catalogoEstilo" defaultValue={local.catalogoEstilo}>
+              <option value="clasico">Clásico</option>
+              <option value="editorial">Lujo editorial</option>
+            </NativeSelect>
+          </Campo>
+          <Campo id={`ig-${local.id}`} etiqueta="Instagram (opcional)" error={e.catalogoInstagram} ayuda="Solo el usuario. Sale en el pie del catálogo.">
+            <Input id={`ig-${local.id}`} name="catalogoInstagram" defaultValue={local.catalogoInstagram} placeholder="kashle_body.care" maxLength={60} autoCapitalize="none" />
+          </Campo>
+          <div className="sm:col-span-2">
+            <Campo
+              id={`aviso-${local.id}`}
+              etiqueta="Franja de arriba (opcional, estilo editorial)"
+              error={e.catalogoAviso}
+              ayuda='Una frase corta. Por ejemplo: "Cajas de regalo con dedicatoria · Entregas en Medellín".'
+            >
+              <Input id={`aviso-${local.id}`} name="catalogoAviso" defaultValue={local.catalogoAviso} maxLength={80} />
+            </Campo>
+          </div>
           <div className="sm:col-span-2">
             <Casilla
               name="cajaRegalo"
@@ -948,6 +974,9 @@ export function FuncionesDeLocal({ empresaId, local }: { empresaId: string; loca
           {local.catalogoMostrarCantidad && <input type="hidden" name="catalogoMostrarCantidad" value="on" />}
           <input type="hidden" name="catalogoPaleta" value={local.catalogoPaleta ?? ""} />
           {local.cajaRegalo && <input type="hidden" name="cajaRegalo" value="on" />}
+          <input type="hidden" name="catalogoEstilo" value={local.catalogoEstilo} />
+          <input type="hidden" name="catalogoAviso" value={local.catalogoAviso} />
+          <input type="hidden" name="catalogoInstagram" value={local.catalogoInstagram} />
         </>
       )}
       <AvisoError mensaje={estado.error} />

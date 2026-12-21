@@ -3,7 +3,7 @@
 // "Arma tu caja de regalo": la clienta toca los aromas que quiere (de 3 a 5 productos),
 // ve cuánto ahorra, escribe la dedicatoria y manda el pedido por WhatsApp.
 // El descuento se vuelve a calcular en el servidor al guardar el pedido.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Gift, Minus, Plus, Sparkles } from "lucide-react";
 import type { TarjetaCatalogo, VarianteCatalogo } from "@/lib/catalogo/catalogo";
 import { ahorroRegalo, conDescuento, descuentoRegalo, MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
@@ -53,7 +53,18 @@ function productosDeIdea(idea: IdeaPublica, productos: TarjetaCatalogo[]): { lis
   return { lista, faltan };
 }
 
-export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: TarjetaCatalogo[]; ideas?: IdeaPublica[]; hayWhatsapp: boolean }) {
+export function ArmarCaja({
+  productos,
+  ideas = [],
+  ideaInicial = null,
+  hayWhatsapp,
+}: {
+  productos: TarjetaCatalogo[];
+  ideas?: IdeaPublica[];
+  /** Idea que se toca desde el inicio del catálogo (?idea=…): llega ya cargada. */
+  ideaInicial?: string | null;
+  hayWhatsapp: boolean;
+}) {
   const { slug, pedir, palabras } = useBolsa();
   const [elegidos, setElegidos] = useState<Elegido[]>([]);
   const [ideaElegida, setIdeaElegida] = useState<{ id: string; faltan: number } | null>(null);
@@ -89,6 +100,19 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
     setIdeaElegida({ id: idea.id, faltan });
     vitrina.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Llegó tocando una idea en el inicio: se carga una sola vez al abrir.
+  const cargada = useRef(false);
+  useEffect(() => {
+    if (cargada.current || !ideaInicial) return;
+    cargada.current = true;
+    const idea = ideas.find((i) => i.id === ideaInicial);
+    if (!idea) return;
+    const { lista, faltan } = productosDeIdea(idea, productos);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial única desde el link
+    setElegidos(lista);
+    setIdeaElegida({ id: idea.id, faltan });
+  }, [ideaInicial, ideas, productos]);
 
   // Solo salen las ideas que todavía se pueden armar con lo que hay.
   const ideasVisibles = ideas

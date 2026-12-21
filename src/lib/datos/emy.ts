@@ -541,6 +541,9 @@ const SELECT_FUNCIONES = {
   palabraTalla: true,
   catalogoPaleta: true,
   cajaRegalo: true,
+  catalogoEstilo: true,
+  catalogoAviso: true,
+  catalogoInstagram: true,
 } as const;
 
 export const esquemaFuncionesLocal = z.object({
@@ -561,6 +564,14 @@ export const esquemaFuncionesLocal = z.object({
     .default("")
     .refine((v) => v === "" || esPaleta(v), "Escoge unos colores de la lista."),
   cajaRegalo: z.boolean().default(false),
+  catalogoEstilo: z.enum(["clasico", "editorial"]).default("clasico"),
+  catalogoAviso: z.string().trim().max(80, "Máximo 80 letras.").default(""),
+  catalogoInstagram: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@+/, "").replace(/[/?].*$/, ""))
+    .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), "Escribe solo el usuario, por ejemplo kashle_body.care.")
+    .default(""),
 });
 
 export async function cambiarFuncionesLocal(
@@ -571,7 +582,11 @@ export async function cambiarFuncionesLocal(
 ): Promise<Resultado> {
   exigir(ce);
   const r = esquemaFuncionesLocal.safeParse(entrada);
-  if (!r.success) return { ok: false, error: "Revisa los datos." };
+  if (!r.success) {
+    const campos: Record<string, string> = {};
+    for (const i of r.error.issues) campos[String(i.path[0])] ??= i.message;
+    return { ok: false, error: "Revisa los datos.", campos };
+  }
   const d = r.data;
   const antes = await prisma.negocio.findFirst({
     where: { id: negocioId, empresaId },

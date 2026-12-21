@@ -7,7 +7,8 @@ import { productosRegalo } from "@/lib/datos/catalogo-publico";
 import { MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
 import { ideasPublicas } from "@/lib/datos/ideas-caja";
 import { BotonBolsa } from "../bolsa";
-import { Encabezado, Pie, serif, versalitas } from "../componentes";
+import { Encabezado, serif, versalitas } from "../componentes";
+import { FranjaAviso, PieTienda } from "../editorial";
 import { tiendaDe } from "../tienda";
 import { ArmarCaja } from "./armar";
 
@@ -20,12 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]/regalo">
   };
 }
 
-async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
+async function Regalo({ params, searchParams }: PageProps<"/c/[slug]/regalo">) {
   const tienda = await tiendaDe((await params).slug);
   if (!tienda?.cajaRegalo) notFound();
   const [productos, ideas] = await Promise.all([productosRegalo(tienda), ideasPublicas(tienda)]);
+  const pedida = (await searchParams).idea;
+  const ideaInicial = typeof pedida === "string" && ideas.some((i) => i.id === pedida) ? pedida : null;
   return (
     <main className="mx-auto max-w-6xl pb-40">
+      {tienda.estilo === "editorial" && <FranjaAviso texto={tienda.aviso} />}
       <Encabezado tienda={tienda}>
         <BotonBolsa />
       </Encabezado>
@@ -56,9 +60,9 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
           </Link>
         </div>
       ) : (
-        <ArmarCaja productos={productos} ideas={ideas} hayWhatsapp={!!tienda.whatsapp} />
+        <ArmarCaja productos={productos} ideas={ideas} ideaInicial={ideaInicial} hayWhatsapp={!!tienda.whatsapp} />
       )}
-      <Pie tienda={tienda} />
+      <PieTienda tienda={tienda} />
     </main>
   );
 }
