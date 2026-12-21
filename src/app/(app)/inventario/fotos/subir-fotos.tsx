@@ -9,7 +9,12 @@ import { guardarFotoPorArchivoAccion } from "../acciones";
 
 type Fila = { archivo: string; estado: "esperando" | "subiendo" | "listo" | "error"; texto?: string };
 
-export function SubirFotos() {
+export function SubirFotos({
+  guardar = guardarFotoPorArchivoAccion,
+}: {
+  /** Otra forma de guardar (soporte EMY guarda en el local del cliente). */
+  guardar?: (formulario: FormData) => Promise<{ error?: string; producto?: string }>;
+} = {}) {
   const router = useRouter();
   const entrada = useRef<HTMLInputElement>(null);
   const [filas, setFilas] = useState<Fila[]>([]);
@@ -30,7 +35,7 @@ export function SubirFotos() {
         const formulario = new FormData();
         formulario.set("foto", new File([blob], "foto", { type: blob.type }));
         formulario.set("nombre", archivo.name);
-        const r = await guardarFotoPorArchivoAccion(formulario);
+        const r = await guardar(formulario);
         cambiar(i, r.error ? { estado: "error", texto: r.error } : { estado: "listo", texto: r.producto });
       } catch {
         cambiar(i, { estado: "error", texto: "No pudimos abrir esta imagen." });

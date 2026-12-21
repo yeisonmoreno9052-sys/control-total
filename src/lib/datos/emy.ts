@@ -20,6 +20,9 @@ import { cifrarContrasena } from "./autenticacion";
 import type { Contexto } from "./contexto";
 import { analizarImportacion, ejecutarImportacion, type AnalisisImportacion } from "./importacion";
 import { cuentaParaLimite, inicioDelMes } from "./lectura-factura";
+import { listarCategorias } from "./categorias";
+import { guardarFotoPorArchivo, guardarFotoProducto, obtenerFotoProducto } from "./fotos-producto";
+import { buscarProductos, contarFotos } from "./productos";
 import { prisma } from "./cliente";
 import type { Resultado, Tx } from "./inventario";
 
@@ -797,6 +800,26 @@ export async function localDeCliente(ce: ContextoEmy, empresaId: string, negocio
 }
 
 /**
+ * Contexto de administrador solo para un local del cliente, para que soporte use las mismas
+ * reglas que el cliente (permisos, aislamiento por empresa y negocio) sin entrar con su clave.
+ */
+function contextoSoporte(ce: ContextoEmy, local: NonNullable<Awaited<ReturnType<typeof localDeCliente>>>): Contexto {
+  return {
+    usuarioId: ce.usuarioId,
+    nombre: "Soporte EMY TELECOM",
+    empresaId: local.empresaId,
+    rol: "ADMINISTRADOR",
+    negociosPermitidos: [local.id],
+    modulosActivos: local.modulos,
+    versionSesion: ce.versionSesion,
+    debeCambiarContrasena: false,
+    puedeCrearProductos: true,
+    puedeRegistrarGastos: false,
+    puedePonerCostos: true,
+  };
+}
+
+/**
  * Sube el Excel de productos a un local del cliente sin entrar con su clave.
  * Usa la misma importación que el cliente (mismas reglas y vista previa), con un contexto
  * de administrador solo para ese local, y queda como "Soporte EMY TELECOM" en su Historial.
@@ -812,19 +835,7 @@ export async function importarInventarioLocal(
 ): Promise<AnalisisImportacion | null> {
   const local = await localDeCliente(ce, empresaId, negocioId);
   if (!local) return null;
-  const ctx: Contexto = {
-    usuarioId: ce.usuarioId,
-    nombre: "Soporte EMY TELECOM",
-    empresaId: local.empresaId,
-    rol: "ADMINISTRADOR",
-    negociosPermitidos: [local.id],
-    modulosActivos: local.modulos,
-    versionSesion: ce.versionSesion,
-    debeCambiarContrasena: false,
-    puedeCrearProductos: true,
-    puedeRegistrarGastos: false,
-    puedePonerCostos: true,
-  };
+  const ctx = contextoSoporte(ce, local);
   if (!confirmar) return analizarImportacion(ctx, local.id, archivo, nombreArchivo);
   const analisis = await ejecutarImportacion(ctx, local.id, archivo, nombreArchivo, { soporteEmy: true });
   if (analisis.ok) {
@@ -838,4 +849,43 @@ export async function importarInventarioLocal(
     );
   }
   return analisis;
+}
+
+/** Productos de un local del cliente para ponerles foto desde /emy (misma lista que "Poner fotos"). */
+export async function productosParaFotosLocal(
+  ce: ContextoEmy,
+  empresaId: string,
+  negocioId: string,
+  filtros: { q?: string; categoriaId?: string; foto?: "sin" | "con"; pagina?: number },
+) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return null;
+  const ctx = contextoSoporte(ce, local);
+  const [resultado, cuenta, categorias] = await Promise.all([
+    buscarProductos(ctx, local.id, filtros),
+    contarFotos(ctx, local.id),
+    listarCategorias(ctx, local.id),
+  ]);
+  return { local, resultado, cuenta, categorias };
+}
+
+/** Pone (o cambia) la foto de un producto de un local del cliente. */
+export async function ponerFotoLocal(ce: ContextoEmy, empresaId: string, negocioId: string, productoId: string, bytes: Uint8Array) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false as const, error: "No encontramos ese local." };
+  return guardarFotoProducto(contextoSoporte(ce, local), String(productoId), bytes);
+}
+
+/** Varias fotos de una vez: cada una va al producto que diga su nombre de archivo. */
+export async function ponerFotoPorArchivoLocal(ce: ContextoEmy, empresaId: string, negocioId: string, nombreArchivo: string, bytes: Uint8Array) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false as const, error: "No encontramos ese local." };
+  return guardarFotoPorArchivo(contextoSoporte(ce, local), local.id, nombreArchivo, bytes);
+}
+
+/** Foto de un producto de un local del cliente, para verla desde /emy. */
+export async function fotoProductoLocal(ce: ContextoEmy, empresaId: string, negocioId: string, productoId: string) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return null;
+  return obtenerFotoProducto(contextoSoporte(ce, local), String(productoId).slice(0, 40));
 }

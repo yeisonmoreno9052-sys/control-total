@@ -91,9 +91,9 @@ export default async function FichaCliente({ params }: PageProps<"/emy/[id]">) {
           </div>
           <ul className="divide-y">
             {c.locales.map((l) => (
-              <li key={l.id} className={cn("flex items-center gap-3 py-3", !l.activo && "opacity-60")}>
+              <li key={l.id} className={cn("flex flex-wrap items-center gap-3 py-3", !l.activo && "opacity-60")}>
                 <Store className="size-5 shrink-0 text-primary" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium">
                     {l.nombre} {!l.activo && <span className="text-sm text-muted-foreground">(inactivo)</span>}
                   </p>
@@ -101,9 +101,14 @@ export default async function FichaCliente({ params }: PageProps<"/emy/[id]">) {
                     {[l.tipo, l.direccion].filter(Boolean).join(" · ") || "—"}
                   </p>
                 </div>
-                <Link href={`/emy/${c.id}/importar/${l.id}`} className="ml-auto shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
-                  Cargar inventario
-                </Link>
+                <div className="flex w-full flex-wrap gap-2 pl-8 sm:ml-auto sm:w-auto sm:justify-end sm:pl-0">
+                  <Link href={`/emy/${c.id}/importar/${l.id}`} className="rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+                    Cargar inventario
+                  </Link>
+                  <Link href={`/emy/${c.id}/fotos/${l.id}`} className="rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+                    Poner fotos
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
