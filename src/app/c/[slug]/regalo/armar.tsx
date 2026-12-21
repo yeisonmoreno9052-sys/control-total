@@ -147,12 +147,12 @@ export function ArmarCaja({
   const estado = !n
     ? `Toca ${MIN_REGALO} a ${MAX_REGALO} productos para tu caja`
     : faltan > 0
-      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para el 5 % de descuento`
-      : n < 4
-        ? "¡Lista con 5 %! Agrega 1 más y ahorras 10 %"
-        : lleno
-          ? "¡Caja llena con 10 % de descuento!"
-          : "¡Lista con 10 % de descuento!";
+      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para armar tu caja`
+      : n === 3
+        ? "¡Lista! Agrega 1 más y ahorras 5 %"
+        : n === 4
+          ? "¡Lista con 5 %! Agrega 1 más y ahorras 10 %"
+          : "¡Caja llena con 10 % de descuento!";
 
   const [minFecha] = useState(hoyBogota);
 
@@ -175,7 +175,7 @@ export function ArmarCaja({
             </li>
           ))}
           <li className="flex justify-between border-t border-[var(--ct-borde)] pt-2 font-semibold">
-            <span>Total con {descuento} % de descuento</span>
+            <span>{descuento ? `Total con ${descuento} % de descuento` : "Total"}</span>
             <span className="tabular-nums">{formatearPesos(subtotal - ahorro)}</span>
           </li>
         </ul>

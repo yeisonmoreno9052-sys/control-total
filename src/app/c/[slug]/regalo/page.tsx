@@ -47,7 +47,7 @@ async function Regalo({ params, searchParams }: PageProps<"/c/[slug]/regalo">) {
             Arma tu caja de <i className="text-[var(--ct-acento)]">regalo</i>
           </h1>
           <p className="pt-1 text-sm text-[var(--ct-gris)]">
-            Escoge {MIN_REGALO} productos y ahorra 5 %. Con 4 o 5, ahorras 10 %. Le ponemos tu dedicatoria.
+            Escoge de {MIN_REGALO} a {MAX_REGALO} productos. Con 4 ahorras 5 % y con 5, 10 %. Le ponemos tu dedicatoria.
           </p>
         </div>
       </div>
