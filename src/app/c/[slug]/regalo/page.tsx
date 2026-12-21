@@ -7,7 +7,8 @@ import { productosRegalo } from "@/lib/datos/catalogo-publico";
 import { MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
 import { ideasPublicas } from "@/lib/datos/ideas-caja";
 import { BotonBolsa } from "../bolsa";
-import { Encabezado, Pie, serif, versalitas } from "../componentes";
+import { Encabezado, serif, versalitas } from "../componentes";
+import { FranjaAviso, PieTienda } from "../editorial";
 import { tiendaDe } from "../tienda";
 import { ArmarCaja } from "./armar";
 
@@ -16,16 +17,19 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]/regalo">
   if (!tienda?.cajaRegalo) return { title: "Caja de regalo no disponible" };
   return {
     title: `Arma tu caja de regalo · ${tienda.nombre}`,
-    description: `Escoge de ${MIN_REGALO} a ${MAX_REGALO} productos, ahorra hasta 15 % y agrega una dedicatoria.`,
+    description: `Escoge de ${MIN_REGALO} a ${MAX_REGALO} productos, ahorra hasta 10 % y agrega una dedicatoria.`,
   };
 }
 
-async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
+async function Regalo({ params, searchParams }: PageProps<"/c/[slug]/regalo">) {
   const tienda = await tiendaDe((await params).slug);
   if (!tienda?.cajaRegalo) notFound();
   const [productos, ideas] = await Promise.all([productosRegalo(tienda), ideasPublicas(tienda)]);
+  const pedida = (await searchParams).idea;
+  const ideaInicial = typeof pedida === "string" && ideas.some((i) => i.id === pedida) ? pedida : null;
   return (
-    <main className="mx-auto max-w-5xl pb-40">
+    <main className="mx-auto max-w-6xl pb-40">
+      {tienda.estilo === "editorial" && <FranjaAviso texto={tienda.aviso} />}
       <Encabezado tienda={tienda}>
         <BotonBolsa />
       </Encabezado>
@@ -43,7 +47,7 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
             Arma tu caja de <i className="text-[var(--ct-acento)]">regalo</i>
           </h1>
           <p className="pt-1 text-sm text-[var(--ct-gris)]">
-            Escoge {MIN_REGALO} productos y ahorra 10 %. Con 4 o 5, ahorras 15 %. Le ponemos tu dedicatoria.
+            Escoge {MIN_REGALO} productos y ahorra 5 %. Con 4 o 5, ahorras 10 %. Le ponemos tu dedicatoria.
           </p>
         </div>
       </div>
@@ -56,9 +60,9 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
           </Link>
         </div>
       ) : (
-        <ArmarCaja productos={productos} ideas={ideas} hayWhatsapp={!!tienda.whatsapp} />
+        <ArmarCaja productos={productos} ideas={ideas} ideaInicial={ideaInicial} hayWhatsapp={!!tienda.whatsapp} />
       )}
-      <Pie tienda={tienda} />
+      <PieTienda tienda={tienda} />
     </main>
   );
 }

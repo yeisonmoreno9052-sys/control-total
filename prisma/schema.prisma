@@ -153,6 +153,12 @@ model Negocio {
   catalogoPaleta          String?
   /// "Arma tu caja de regalo" en el catálogo: 3 a 5 productos con descuento y dedicatoria.
   cajaRegalo              Boolean  @default(false)
+  /// Cómo se ve el catálogo: "clasico" o "editorial" (portada de revista, compra por línea y por aroma).
+  catalogoEstilo    String  @default("clasico")
+  /// Frase corta en la franja de arriba del catálogo editorial ("Entregas en Medellín"). Vacía = sin franja.
+  catalogoAviso     String  @default("")
+  /// Usuario de Instagram sin @, para el pie del catálogo.
+  catalogoInstagram String  @default("")
   /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
   catalogoCuentas         Json?
   /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).

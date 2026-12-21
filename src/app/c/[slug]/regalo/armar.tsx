@@ -3,7 +3,7 @@
 // "Arma tu caja de regalo": la clienta toca los aromas que quiere (de 3 a 5 productos),
 // ve cuánto ahorra, escribe la dedicatoria y manda el pedido por WhatsApp.
 // El descuento se vuelve a calcular en el servidor al guardar el pedido.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Gift, Minus, Plus, Sparkles } from "lucide-react";
 import type { TarjetaCatalogo, VarianteCatalogo } from "@/lib/catalogo/catalogo";
 import { ahorroRegalo, conDescuento, descuentoRegalo, MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
@@ -53,7 +53,18 @@ function productosDeIdea(idea: IdeaPublica, productos: TarjetaCatalogo[]): { lis
   return { lista, faltan };
 }
 
-export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: TarjetaCatalogo[]; ideas?: IdeaPublica[]; hayWhatsapp: boolean }) {
+export function ArmarCaja({
+  productos,
+  ideas = [],
+  ideaInicial = null,
+  hayWhatsapp,
+}: {
+  productos: TarjetaCatalogo[];
+  ideas?: IdeaPublica[];
+  /** Idea que se toca desde el inicio del catálogo (?idea=…): llega ya cargada. */
+  ideaInicial?: string | null;
+  hayWhatsapp: boolean;
+}) {
   const { slug, pedir, palabras } = useBolsa();
   const [elegidos, setElegidos] = useState<Elegido[]>([]);
   const [ideaElegida, setIdeaElegida] = useState<{ id: string; faltan: number } | null>(null);
@@ -90,6 +101,19 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
     vitrina.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // Llegó tocando una idea en el inicio: se carga una sola vez al abrir.
+  const cargada = useRef(false);
+  useEffect(() => {
+    if (cargada.current || !ideaInicial) return;
+    cargada.current = true;
+    const idea = ideas.find((i) => i.id === ideaInicial);
+    if (!idea) return;
+    const { lista, faltan } = productosDeIdea(idea, productos);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial única desde el link
+    setElegidos(lista);
+    setIdeaElegida({ id: idea.id, faltan });
+  }, [ideaInicial, ideas, productos]);
+
   // Solo salen las ideas que todavía se pueden armar con lo que hay.
   const ideasVisibles = ideas
     .map((idea) => {
@@ -123,12 +147,12 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
   const estado = !n
     ? `Toca ${MIN_REGALO} a ${MAX_REGALO} productos para tu caja`
     : faltan > 0
-      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para el 10 % de descuento`
+      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para el 5 % de descuento`
       : n < 4
-        ? "¡Lista con 10 %! Agrega 1 más y ahorras 15 %"
+        ? "¡Lista con 5 %! Agrega 1 más y ahorras 10 %"
         : lleno
-          ? "¡Caja llena con 15 % de descuento!"
-          : "¡Lista con 15 % de descuento!";
+          ? "¡Caja llena con 10 % de descuento!"
+          : "¡Lista con 10 % de descuento!";
 
   const [minFecha] = useState(hoyBogota);
 
@@ -322,7 +346,7 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
 
       {/* Barra fija abajo: cuántos van, el ahorro y el botón para seguir. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ct-borde)] bg-white/96 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)] backdrop-blur">
-        <div className="mx-auto max-w-5xl space-y-2">
+        <div className="mx-auto max-w-6xl space-y-2">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {Array.from({ length: MAX_REGALO }, (_, i) => (
               <span key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? "bg-[var(--ct-acento)]" : "bg-[var(--ct-borde)]"}`} />

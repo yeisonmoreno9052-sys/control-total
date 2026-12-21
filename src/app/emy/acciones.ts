@@ -170,6 +170,9 @@ export async function cambiarFuncionesLocalAccion(_: EstadoEmy, f: FormData): Pr
     palabraTalla: texto(f, "palabraTalla") || "Talla",
     catalogoPaleta: texto(f, "catalogoPaleta"),
     cajaRegalo: marcado("cajaRegalo"),
+    catalogoEstilo: texto(f, "catalogoEstilo") || "clasico",
+    catalogoAviso: texto(f, "catalogoAviso"),
+    catalogoInstagram: texto(f, "catalogoInstagram"),
   });
   if (!r.ok) return { error: r.error, campos: r.campos };
   refrescar(empresaId);

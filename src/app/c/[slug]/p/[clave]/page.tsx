@@ -7,7 +7,8 @@ import { contenidoKit, obtenerTarjeta, parecidas } from "@/lib/datos/catalogo-pu
 import { formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa } from "../../bolsa";
-import { Encabezado, Etiquetas, Pie, Precio, serif, TarjetaPrenda, urlFotoPublica, versalitas } from "../../componentes";
+import { Encabezado, Etiquetas, Precio, serif, TarjetaPrenda, urlFotoPublica, versalitas } from "../../componentes";
+import { FranjaAviso, PieTienda } from "../../editorial";
 import { tiendaDe } from "../../tienda";
 import { SelectorPrenda } from "./selector";
 
@@ -36,8 +37,9 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
   const tarjeta = await obtenerTarjeta(tienda, clave);
   if (!tarjeta) {
     return (
-      <main className="mx-auto max-w-5xl pb-28">
-        <Encabezado tienda={tienda}>
+      <main className="mx-auto max-w-6xl pb-28">
+        {tienda.estilo === "editorial" && <FranjaAviso texto={tienda.aviso} />}
+      <Encabezado tienda={tienda}>
           <BotonBolsa />
         </Encabezado>
         <div className="mx-4 mt-8 space-y-3 bg-white p-8 text-center ring-1 ring-[var(--ct-borde)]">
@@ -58,7 +60,8 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
   const [otras, base, trae] = await Promise.all([parecidas(tienda, tarjeta), urlPublica(), contenidoKit(tienda, tarjeta.clave)]);
 
   return (
-    <main className="mx-auto max-w-5xl pb-28">
+    <main className="mx-auto max-w-6xl pb-28">
+      {tienda.estilo === "editorial" && <FranjaAviso texto={tienda.aviso} />}
       <Encabezado tienda={tienda}>
         <BotonBolsa />
       </Encabezado>
@@ -143,7 +146,7 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
           </div>
         </section>
       )}
-      <Pie tienda={tienda} />
+      <PieTienda tienda={tienda} />
       <BarraInferior soloBolsa />
     </main>
   );

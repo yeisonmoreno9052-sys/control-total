@@ -4,13 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search } from "lucide-react";
 import { bannersPublicos } from "@/lib/datos/banners";
-import { categoriasCatalogo, FILTROS, favoritosCatalogo, hayPromociones, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
+import { aromasCatalogo, categoriasCatalogo, FILTROS, favoritosCatalogo, hayPromociones, lineasCatalogo, listarCatalogo, seccionesCatalogo, type FiltroCatalogo } from "@/lib/datos/catalogo-publico";
+import { ideasPublicas } from "@/lib/datos/ideas-caja";
 import type { Palabras } from "@/lib/catalogo/palabras";
 import { diaEnBogota, formatearPesos } from "@/lib/formato";
 import { urlPublica } from "@/lib/url-publica";
 import { BarraInferior, BotonBolsa, IconoWhatsapp } from "./bolsa";
 import { Encabezado, Pie, serif, TarjetaPrenda } from "./componentes";
+import { Aromas, FranjaAviso, IdeasInicio, Lineas, MenuLineas, PieEditorial, Promesas } from "./editorial";
 import { Portada, PortadaBanners } from "./portada";
+import { PortadaEditorial, type DiapositivaEditorial } from "./portada-editorial";
 import { tiendaDe } from "./tienda";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -79,24 +82,31 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const cat = uno(sp.cat).slice(0, 100);
   const f = uno(sp.f);
   const filtro = (FILTROS as readonly string[]).includes(f) ? (f as FiltroCatalogo) : undefined;
+  const aroma = uno(sp.t).trim().slice(0, 40);
   const pagina = Math.max(1, Number(uno(sp.pagina)) || 1);
+  const editorial = tienda.estilo === "editorial";
 
-  const entrada = !q && !filtro && !cat && pagina === 1;
+  const entrada = !q && !filtro && !cat && !aroma && pagina === 1;
   const [{ tarjetas, total, paginas }, categorias, promos, secciones, banners, favoritos] = await Promise.all([
-    listarCatalogo(tienda, { q, categoria: cat, filtro, pagina }),
+    listarCatalogo(tienda, { q, categoria: cat, filtro, talla: aroma, pagina }),
     categoriasCatalogo(tienda),
     hayPromociones(tienda),
     seccionesCatalogo(tienda),
     entrada ? bannersPublicos(tienda) : [],
     entrada ? favoritosCatalogo(tienda) : [],
   ]);
+  // Estilo editorial: compra por línea, por aroma e ideas de regalo en la entrada.
+  const [lineas, aromas, ideas] =
+    editorial && entrada
+      ? await Promise.all([lineasCatalogo(tienda), tienda.palabras.cosa === "prenda" ? [] : aromasCatalogo(tienda), tienda.cajaRegalo ? ideasPublicas(tienda) : []])
+      : [[], [], []];
   const grupos = agrupar(categorias);
   const grupoActivo = cat.split(" - ")[0];
   const subcategorias = grupoActivo ? (grupos.get(grupoActivo) ?? []) : [];
 
   const href = (cambios: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const todo = { q: q || undefined, cat: cat || undefined, f: filtro, ...cambios };
+    const todo = { q: q || undefined, cat: cat || undefined, f: filtro, t: aroma || undefined, ...cambios };
     for (const [k, v] of Object.entries(todo)) if (v) p.set(k, v);
     const s = p.toString();
     return `/c/${tienda.slug}${s ? `?${s}` : ""}`;
@@ -107,7 +117,9 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
       activo ? "border-[var(--ct-acento)] font-semibold text-[var(--ct-tinta)]" : "border-transparent text-[var(--ct-gris)]"
     }`;
 
-  const titulo = q
+  const titulo = aroma
+    ? `${tienda.palabras.talla}: ${aroma}`
+    : q
     ? `Resultados para "${q}"`
     : filtro
       ? TITULOS[filtro]
@@ -124,10 +136,24 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           .map((t) => ({ clave: t.clave, foto: t.foto!, nombre: t.nombre, precio: formatearPesos(t.precioPromo ?? t.precio) }))
       : [];
   const mes = MESES[Number(diaEnBogota().slice(5, 7)) - 1];
+  const nombresLineas = [...grupos.keys()].slice(0, 4);
+  const diapositivasEditorial: DiapositivaEditorial[] = banners.length
+    ? banners.map((b) => ({ id: b.id, antetitulo: `Colección de ${mes}`, titulo: b.titulo, texto: b.texto, foto: b.foto, href: b.href, boton: "Ver ahora" }))
+    : portada.map((d) => ({
+        id: d.clave,
+        antetitulo: "Lo más nuevo",
+        titulo: d.nombre,
+        texto: d.precio,
+        foto: `/c/${tienda.slug}/foto/${d.foto}`,
+        href: `/c/${tienda.slug}/p/${d.clave}`,
+        boton: `Ver ${tienda.palabras.laCosa} ${tienda.palabras.cosa}`,
+      }));
 
   return (
-    <main className="mx-auto max-w-5xl pb-28">
+    <main className="mx-auto max-w-6xl pb-28">
+      {editorial && <FranjaAviso texto={tienda.aviso} />}
       <Encabezado tienda={tienda}>
+        {editorial && <MenuLineas slug={tienda.slug} lineas={nombresLineas} regalo={tienda.cajaRegalo} />}
         {tienda.whatsapp && (
           <a
             href={`https://wa.me/${tienda.whatsapp}`}
@@ -142,7 +168,18 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <BotonBolsa />
       </Encabezado>
 
-      {banners.length ? <PortadaBanners banners={banners} /> : <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />}
+      {editorial ? (
+        entrada && (
+          <>
+            <PortadaEditorial items={diapositivasEditorial} regalo={tienda.cajaRegalo ? `/c/${tienda.slug}/regalo` : null} />
+            <Promesas tienda={tienda} />
+          </>
+        )
+      ) : banners.length ? (
+        <PortadaBanners banners={banners} />
+      ) : (
+        <Portada slug={tienda.slug} mes={mes} diapositivas={portada} />
+      )}
 
       <form action={`/c/${tienda.slug}`} className="px-4 pt-4">
         {cat && <input type="hidden" name="cat" value={cat} />}
@@ -196,10 +233,17 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </nav>
       )}
 
-      {entrada && tienda.cajaRegalo && (
+      {editorial && entrada && (
+        <>
+          <Lineas slug={tienda.slug} lineas={lineas} palabraCosas={tienda.palabras.cosas} />
+          <Aromas slug={tienda.slug} aromas={aromas} palabra={tienda.palabras.tallaMin} />
+        </>
+      )}
+
+      {!editorial && entrada && tienda.cajaRegalo && (
         <Link
           href={`/c/${tienda.slug}/regalo`}
-          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm"
+          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm md:mt-8 md:p-6"
         >
           <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--ct-acentoClaro)]/15 text-2xl">
             🎁
@@ -208,23 +252,23 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
             <span className={`${serif} block text-[22px] leading-tight font-medium text-white`}>
               Arma tu caja de <i className="text-[var(--ct-acentoClaro)]">regalo</i>
             </span>
-            <span className="block text-[12.5px] text-white/75">Escoge 3 a 5 productos y ahorra hasta 15 %. Con dedicatoria.</span>
+            <span className="block text-[12.5px] text-white/75">Escoge 3 a 5 productos y ahorra hasta 10 %. Con dedicatoria.</span>
           </span>
           <span aria-hidden="true" className="text-xl">›</span>
         </Link>
       )}
 
       {favoritos.length > 0 && (
-        <section aria-label="Los favoritos" className="pt-6">
+        <section aria-label="Los favoritos" className={editorial ? "pt-14 md:pt-20" : "pt-6"}>
           <div className="flex items-baseline justify-between gap-3 px-4 pb-3">
-            <h2 className={`${serif} text-[28px] leading-tight font-medium`}>
+            <h2 className={`${serif} ${editorial ? "text-[34px] md:text-[46px]" : "text-[28px]"} leading-tight font-medium`}>
               Los <i className="text-[var(--ct-acento)]">favoritos</i>
             </h2>
             <span className="shrink-0 text-xs text-[var(--ct-gris)]">Lo que más piden</span>
           </div>
-          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-x-5 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
             {favoritos.map((t, i) => (
-              <div key={t.clave} className="relative w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]">
+              <div key={t.clave} className="relative w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
                 <span className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-full bg-[var(--ct-noche)] text-xs font-semibold text-[var(--ct-acentoClaro)]">
                   {i + 1}
                 </span>
@@ -235,8 +279,10 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </section>
       )}
 
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-6 pb-3">
-        <h1 className={`${serif} text-[28px] leading-tight font-medium`}>
+      {editorial && entrada && tienda.cajaRegalo && <IdeasInicio slug={tienda.slug} ideas={ideas} />}
+
+      <div className={`flex items-baseline justify-between gap-3 px-4 pb-3 ${editorial && entrada ? "pt-14 md:pt-20" : "pt-6"}`}>
+        <h1 className={`${serif} ${editorial && entrada ? "text-[34px] md:text-[46px]" : "text-[28px]"} leading-tight font-medium`}>
           {titulo ?? (
             <>
               Lo más <i className="text-[var(--ct-acento)]">nuevo</i>
@@ -257,7 +303,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10">
           {tarjetas.map((t, i) => (
             <TarjetaPrenda key={t.clave} tienda={tienda} tarjeta={t} prioridad={i < 4} />
           ))}
@@ -282,7 +328,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </div>
       )}
 
-      <Pie tienda={tienda} />
+      {editorial ? <PieEditorial tienda={tienda} lineas={nombresLineas} /> : <Pie tienda={tienda} />}
       <BarraInferior />
     </main>
   );
