@@ -33,6 +33,7 @@ export function PonerFotos({
   siguiente,
   quitarFiltros,
   verConFoto,
+  guardar = guardarFotoAccion,
 }: {
   modo: "sin" | "con";
   productos: Producto[];
@@ -40,6 +41,8 @@ export function PonerFotos({
   siguiente: string | null;
   quitarFiltros: string;
   verConFoto: string;
+  /** Otra forma de guardar (soporte EMY guarda en el local del cliente). */
+  guardar?: (productoId: string, formulario: FormData) => Promise<{ error?: string; ids?: string[] }>;
 }) {
   // Se queda con la lista de cuando abrió la página: al guardar, el servidor ya no la
   // mandaría en "Sin foto" y la fila desaparecería bajo el dedo.
@@ -110,7 +113,7 @@ export function PonerFotos({
     const formulario = new FormData();
     formulario.set("foto", new File([blob], "foto", { type: blob.type }));
     try {
-      const r = await guardarFotoAccion(id, formulario);
+      const r = await guardar(id, formulario);
       cambiar(id, r.error ? { paso: "error", vista, error: r.error } : { paso: "listo", vista });
       // Las que el servidor también cambió quedan listas; si falló, vuelven como estaban.
       const hechas = new Set(r.ids ?? []);

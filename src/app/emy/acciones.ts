@@ -14,11 +14,14 @@ import {
   editarCliente,
   registrarPagoCliente,
   importarInventarioLocal,
+  ponerFotoLocal,
+  ponerFotoPorArchivoLocal,
   restablecerContrasenaCliente,
 } from "@/lib/datos/emy";
 import type { EstadoImportacion } from "@/app/(app)/inventario/acciones";
 import { reiniciarDemo } from "@/lib/datos/demo";
 import { convertirDemoEnCliente, crearDemoCliente, extenderDemoCliente } from "@/lib/datos/demo-cliente";
+import { FOTO_MAXIMO } from "@/lib/datos/fotos-producto";
 import { obtenerSuperadmin } from "@/lib/sesion";
 
 export type EstadoEmy = {
@@ -241,4 +244,36 @@ export async function importarInventarioAccion(
   if (!analisis) return { error: "No encontramos ese local." };
   if (confirmar && analisis.ok) revalidatePath(`/emy/${empresaId}`);
   return { analisis, importado: confirmar && analisis.ok };
+}
+
+/** Soporte: foto de un producto de un local del cliente (desde /emy, sin su clave). */
+export async function ponerFotoLocalAccion(
+  empresaId: string,
+  negocioId: string,
+  productoId: string,
+  formulario: FormData,
+): Promise<{ error?: string; ok?: boolean; ids?: string[] }> {
+  const ce = await obtenerSuperadmin();
+  const archivo = formulario.get("foto");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Falta la foto." };
+  if (archivo.size > FOTO_MAXIMO) return { error: "La foto pesa demasiado. Prueba con otra." };
+  const r = await ponerFotoLocal(ce, String(empresaId), String(negocioId), String(productoId), new Uint8Array(await archivo.arrayBuffer()));
+  if (!r.ok) return { error: r.error };
+  return { ok: true, ids: r.ids };
+}
+
+/** Soporte: varias fotos de una vez, cada una al producto que diga su nombre de archivo. */
+export async function ponerFotoPorArchivoLocalAccion(
+  empresaId: string,
+  negocioId: string,
+  formulario: FormData,
+): Promise<{ error?: string; producto?: string }> {
+  const ce = await obtenerSuperadmin();
+  const archivo = formulario.get("foto");
+  const nombre = String(formulario.get("nombre") ?? "");
+  if (!(archivo instanceof File) || archivo.size === 0 || !nombre) return { error: "Falta la foto." };
+  if (archivo.size > FOTO_MAXIMO) return { error: "La foto pesa demasiado. Prueba con otra." };
+  const r = await ponerFotoPorArchivoLocal(ce, String(empresaId), String(negocioId), nombre, new Uint8Array(await archivo.arrayBuffer()));
+  if (!r.ok) return { error: r.error };
+  return { producto: r.producto };
 }
