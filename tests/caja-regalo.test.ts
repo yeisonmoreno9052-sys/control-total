@@ -1,4 +1,4 @@
-// "Arma tu caja de regalo": descuento por cantidad (3 = 5 %, 4 o 5 = 10 %), solo si el local
+// "Arma tu caja de regalo": descuento por cantidad (3 = 0 %, 4 = 5 %, 5 = 10 %), solo si el local
 // la tiene prendida, de 3 a 5 productos, precio calculado en el servidor y descuento en la caja.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { ahorroRegalo, bloqueRegalo, cierreConRegalo, conDescuento, descuentoRegalo, leerRegalo } from "@/lib/catalogo/regalo";
@@ -55,8 +55,8 @@ async function tienda(cajaRegalo = true) {
 const tarjeta = { para: "Mamá", de: "Laura", mensaje: "Feliz cumpleaños", sinPrecio: true, fecha: "2026-12-24" };
 
 describe("cuentas de la caja de regalo", () => {
-  it("da 5 % con 3 productos, 10 % con 4 o 5 y nada fuera de ese rango", () => {
-    expect([1, 2, 3, 4, 5, 6].map(descuentoRegalo)).toEqual([0, 0, 5, 10, 10, 0]);
+  it("no da descuento con 3, 5 % con 4, 10 % con 5 y nada fuera de ese rango", () => {
+    expect([1, 2, 3, 4, 5, 6].map(descuentoRegalo)).toEqual([0, 0, 0, 5, 10, 0]);
     expect(conDescuento(42000, 10)).toBe(37800);
     expect(conDescuento(29000, 15)).toBe(24650);
     expect(ahorroRegalo([{ precio: 42000, cantidad: 2 }, { precio: 26000, cantidad: 1 }], 10)).toBe(11000);
@@ -96,19 +96,27 @@ describe("pedir la caja desde el catálogo", () => {
       cliente: "Sara",
       regalo: tarjeta,
     });
-    // 4 productos: 10 %. 42.000 → 37.800 (x2), 29.000 → 26.100, 26.000 → 23.400.
-    expect(r).toMatchObject({ ok: true, total: 37800 * 2 + 26100 + 23400, descuento: 10 });
+    // 4 productos: 5 %. 42.000 → 39.900 (x2), 29.000 → 27.550, 26.000 → 24.700.
+    expect(r).toMatchObject({ ok: true, total: 39900 * 2 + 27550 + 24700, descuento: 5 });
     const p = await prisma.pedido.findFirstOrThrow({ where: { negocioId: e.motos.id } });
-    expect(leerLineas(p.lineas).find((l) => l.productoId === a)?.precio).toBe(37800);
-    expect(leerRegalo(p.regalo)).toMatchObject({ para: "Mamá", sinPrecio: true, descuento: 10 });
+    expect(leerLineas(p.lineas).find((l) => l.productoId === a)?.precio).toBe(39900);
+    expect(leerRegalo(p.regalo)).toMatchObject({ para: "Mamá", sinPrecio: true, descuento: 5 });
 
     const { pedidos } = await listarPedidos(e.ctx.admin, e.motos.id, "nuevos");
     expect(pedidos[0].regalo).toMatchObject({ de: "Laura", mensaje: "Feliz cumpleaños" });
     // La caja lo cobra con el mismo descuento sobre toda la venta.
-    expect(await pedidoParaCaja(e.ctx.cajero, e.motos.id, p.id)).toMatchObject({ descuento: 10 });
+    expect(await pedidoParaCaja(e.ctx.cajero, e.motos.id, p.id)).toMatchObject({ descuento: 5 });
     // La tarjeta para imprimir: la ve la tienda, no otra empresa.
     expect(await tarjetaRegalo(e.ctx.cajero, e.motos.id, p.id)).toMatchObject({ numero: 1, regalo: { para: "Mamá" } });
     expect(await tarjetaRegalo(e.ctx.adminOtra, e.motos.id, p.id)).toBeNull();
+  });
+
+  it("con 3 productos se puede pedir, pero sin descuento", async () => {
+    const a = await crear("A", 42000);
+    const b = await crear("B", 29000);
+    const t = await tienda();
+    const r = await crearPedido(t, { lineas: [{ productoId: a, cantidad: 2 }, { productoId: b, cantidad: 1 }], cliente: "Sara", regalo: tarjeta });
+    expect(r).toMatchObject({ ok: true, total: 42000 * 2 + 29000, descuento: 0 });
   });
 
   it("exige de 3 a 5 productos", async () => {

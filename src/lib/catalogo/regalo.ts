@@ -10,11 +10,13 @@ export const MAX_REGALO = 5;
 /** Descuento de la caja según cuántos productos lleva (en %). */
 export function descuentoRegalo(productos: number) {
   if (productos < MIN_REGALO || productos > MAX_REGALO) return 0;
-  return productos >= 4 ? 10 : 5;
+  // Decisión de Laura (21/12/2026): 3 productos sin descuento, 4 = 5 %, 5 = 10 %.
+  return productos >= 5 ? 10 : productos === 4 ? 5 : 0;
 }
 
 /** Precio por unidad con el descuento de la caja, en pesos enteros. */
-export const conDescuento = (precio: number, porcentaje: number) => Math.round((precio * (100 - porcentaje)) / 100);
+export const conDescuento = (precio: number, porcentaje: number) =>
+  Math.round((precio * (100 - porcentaje)) / 100);
 
 export const esquemaRegalo = z.object({
   para: z.string().trim().max(40).default(""),
@@ -46,21 +48,41 @@ export function leerRegalo(json: unknown): RegaloGuardado | null {
 /** Las líneas del WhatsApp con la caja de regalo. */
 export function bloqueRegalo(r: RegaloGuardado, ahorro: number): string[] {
   return [
-    `🎁 *Caja de regalo* (${r.descuento}% de descuento${ahorro > 0 ? `, ahorras ${formatearPesos(ahorro)}` : ""})`,
+    r.descuento > 0
+      ? `🎁 *Caja de regalo* (${r.descuento}% de descuento${ahorro > 0 ? `, ahorras ${formatearPesos(ahorro)}` : ""})`
+      : "🎁 *Caja de regalo*",
     r.para ? `Para: *${r.para}*` : null,
     r.de ? `De: *${r.de}*` : null,
     r.mensaje ? `Dedicatoria: "${r.mensaje}"` : null,
-    r.fecha ? `Entregar el: *${formatearFecha(new Date(`${r.fecha}T12:00:00-05:00`))}*` : null,
-    r.sinPrecio ? "Va directo a quien la recibe: *sin precios* en la tarjeta." : null,
+    r.fecha
+      ? `Entregar el: *${formatearFecha(new Date(`${r.fecha}T12:00:00-05:00`))}*`
+      : null,
+    r.sinPrecio
+      ? "Va directo a quien la recibe: *sin precios* en la tarjeta."
+      : null,
   ].filter((x): x is string => x !== null);
 }
 
 /** El final del WhatsApp de una caja: la tarjeta y luego entrega y pago (o la pregunta de siempre). */
-export function cierreConRegalo(r: RegaloGuardado, ahorro: number, cierre: string[]): string[] {
-  return [...bloqueRegalo(r, ahorro), "", ...(cierre.length ? cierre : ["¿Está todo disponible?"])];
+export function cierreConRegalo(
+  r: RegaloGuardado,
+  ahorro: number,
+  cierre: string[],
+): string[] {
+  return [
+    ...bloqueRegalo(r, ahorro),
+    "",
+    ...(cierre.length ? cierre : ["¿Está todo disponible?"]),
+  ];
 }
 
 /** Cuánto se ahorra la clienta con el descuento de la caja. */
-export function ahorroRegalo(lineas: { precio: number; cantidad: number }[], porcentaje: number) {
-  return lineas.reduce((s, l) => s + (l.precio - conDescuento(l.precio, porcentaje)) * l.cantidad, 0);
+export function ahorroRegalo(
+  lineas: { precio: number; cantidad: number }[],
+  porcentaje: number,
+) {
+  return lineas.reduce(
+    (s, l) => s + (l.precio - conDescuento(l.precio, porcentaje)) * l.cantidad,
+    0,
+  );
 }
