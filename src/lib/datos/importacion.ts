@@ -459,7 +459,14 @@ export async function analizarImportacion(ctx: Contexto, negocioId: string, arch
   return (await analizar(ctx, negocioId, archivo, nombreArchivo)).analisis;
 }
 
-export async function ejecutarImportacion(ctx: Contexto, negocioId: string, archivo: Uint8Array, nombreArchivo: string) {
+export async function ejecutarImportacion(
+  ctx: Contexto,
+  negocioId: string,
+  archivo: Uint8Array,
+  nombreArchivo: string,
+  /** soporteEmy: la cargó EMY TELECOM desde su panel (así sale en el Historial del cliente). */
+  opciones: { soporteEmy?: boolean } = {},
+) {
   exigirGestion(ctx);
   exigirNegocioPermitido(ctx, negocioId);
   const { analisis, productos, categoriasExistentes } = await analizar(ctx, negocioId, archivo, nombreArchivo);
@@ -568,6 +575,7 @@ export async function ejecutarImportacion(ctx: Contexto, negocioId: string, arch
             nuevos: analisis.nuevos,
             actualizados: analisis.actualizados,
             categoriasNuevas: analisis.categoriasNuevas.length,
+            ...(opciones.soporteEmy ? { soporteEmy: true } : {}),
           },
         },
       });

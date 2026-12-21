@@ -17,6 +17,8 @@ import { errorSlug, numeroWhatsapp } from "@/lib/catalogo/catalogo";
 import { esPaleta } from "@/lib/paletas";
 import { AccesoDenegado } from "./alcance";
 import { cifrarContrasena } from "./autenticacion";
+import type { Contexto } from "./contexto";
+import { analizarImportacion, ejecutarImportacion, type AnalisisImportacion } from "./importacion";
 import { cuentaParaLimite, inicioDelMes } from "./lectura-factura";
 import { prisma } from "./cliente";
 import type { Resultado, Tx } from "./inventario";
@@ -779,4 +781,61 @@ export const NOMBRE_ACCION: Record<string, string> = {
   EXTENDER_DEMO_CLIENTE: "Le dio más días a la demo",
   CONVERTIR_DEMO_CLIENTE: "Convirtió la demo en cliente",
   BLOQUEO_INGRESO: "Bloqueo por intentos fallidos",
+  IMPORTAR_INVENTARIO: "Cargó el inventario de un local",
 };
+
+// ─── Cargar el inventario de un local (soporte) ─────────────────────────────
+
+/** El local de un cliente, para la pantalla de cargar inventario. null si no es de ese cliente. */
+export async function localDeCliente(ce: ContextoEmy, empresaId: string, negocioId: string) {
+  exigir(ce);
+  const n = await prisma.negocio.findFirst({
+    where: { id: String(negocioId), empresaId: String(empresaId) },
+    select: { id: true, nombre: true, empresa: { select: { id: true, nombre: true, modulosActivos: true } } },
+  });
+  return n ? { id: n.id, nombre: n.nombre, empresaId: n.empresa.id, empresa: n.empresa.nombre, modulos: n.empresa.modulosActivos } : null;
+}
+
+/**
+ * Sube el Excel de productos a un local del cliente sin entrar con su clave.
+ * Usa la misma importación que el cliente (mismas reglas y vista previa), con un contexto
+ * de administrador solo para ese local, y queda como "Soporte EMY TELECOM" en su Historial.
+ * confirmar = false: solo revisa el archivo; true: guarda.
+ */
+export async function importarInventarioLocal(
+  ce: ContextoEmy,
+  empresaId: string,
+  negocioId: string,
+  archivo: Uint8Array,
+  nombreArchivo: string,
+  confirmar: boolean,
+): Promise<AnalisisImportacion | null> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return null;
+  const ctx: Contexto = {
+    usuarioId: ce.usuarioId,
+    nombre: "Soporte EMY TELECOM",
+    empresaId: local.empresaId,
+    rol: "ADMINISTRADOR",
+    negociosPermitidos: [local.id],
+    modulosActivos: local.modulos,
+    versionSesion: ce.versionSesion,
+    debeCambiarContrasena: false,
+    puedeCrearProductos: true,
+    puedeRegistrarGastos: false,
+    puedePonerCostos: true,
+  };
+  if (!confirmar) return analizarImportacion(ctx, local.id, archivo, nombreArchivo);
+  const analisis = await ejecutarImportacion(ctx, local.id, archivo, nombreArchivo, { soporteEmy: true });
+  if (analisis.ok) {
+    await prisma.$transaction((tx) =>
+      registrarAccion(tx, ce, local.empresaId, "IMPORTAR_INVENTARIO", {
+        local: local.nombre,
+        archivo: nombreArchivo.slice(0, 200),
+        nuevos: analisis.nuevos,
+        actualizados: analisis.actualizados,
+      }),
+    );
+  }
+  return analisis;
+}

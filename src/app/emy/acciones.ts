@@ -13,8 +13,10 @@ import {
   crearCliente,
   editarCliente,
   registrarPagoCliente,
+  importarInventarioLocal,
   restablecerContrasenaCliente,
 } from "@/lib/datos/emy";
+import type { EstadoImportacion } from "@/app/(app)/inventario/acciones";
 import { reiniciarDemo } from "@/lib/datos/demo";
 import { convertirDemoEnCliente, crearDemoCliente, extenderDemoCliente } from "@/lib/datos/demo-cliente";
 import { obtenerSuperadmin } from "@/lib/sesion";
@@ -215,4 +217,28 @@ export async function convertirDemoAccion(id: string): Promise<EstadoEmy> {
   if (!r.ok) return { error: r.error };
   refrescar(id);
   return { ok: true };
+}
+
+/** Cargar el Excel de productos de un local del cliente (primero revisa, luego guarda). */
+export async function importarInventarioAccion(
+  empresaId: string,
+  negocioId: string,
+  _: EstadoImportacion,
+  formulario: FormData,
+): Promise<EstadoImportacion> {
+  const ce = await obtenerSuperadmin();
+  const archivo = formulario.get("archivo");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige un archivo de Excel o CSV." };
+  const confirmar = formulario.get("confirmar") === "1";
+  const analisis = await importarInventarioLocal(
+    ce,
+    String(empresaId),
+    String(negocioId),
+    new Uint8Array(await archivo.arrayBuffer()),
+    archivo.name,
+    confirmar,
+  );
+  if (!analisis) return { error: "No encontramos ese local." };
+  if (confirmar && analisis.ok) revalidatePath(`/emy/${empresaId}`);
+  return { analisis, importado: confirmar && analisis.ok };
 }

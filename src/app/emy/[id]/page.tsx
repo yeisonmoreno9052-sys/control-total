@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Store } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
@@ -100,6 +101,9 @@ export default async function FichaCliente({ params }: PageProps<"/emy/[id]">) {
                     {[l.tipo, l.direccion].filter(Boolean).join(" · ") || "—"}
                   </p>
                 </div>
+                <Link href={`/emy/${c.id}/importar/${l.id}`} className="ml-auto shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+                  Cargar inventario
+                </Link>
               </li>
             ))}
           </ul>

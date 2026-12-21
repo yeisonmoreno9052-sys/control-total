@@ -10,8 +10,20 @@ import { formatearPesos } from "@/lib/formato";
 import { formatearCantidad } from "@/lib/inventario/cantidades";
 import { importarAccion, type EstadoImportacion } from "../acciones";
 
-export function Importador() {
-  const [estado, accion, procesando] = useActionState<EstadoImportacion, FormData>(importarAccion, {});
+type AccionImportar = (estado: EstadoImportacion, datos: FormData) => Promise<EstadoImportacion>;
+
+/**
+ * accion: otra forma de guardar (el panel de EMY TELECOM carga el inventario de un cliente).
+ * volver: a dónde lleva el botón del final.
+ */
+export function Importador({
+  accion: otraAccion,
+  volver = { href: "/inventario", texto: "Ver inventario" },
+}: {
+  accion?: AccionImportar;
+  volver?: { href: string; texto: string };
+} = {}) {
+  const [estado, accion, procesando] = useActionState<EstadoImportacion, FormData>(otraAccion ?? importarAccion, {});
   const [archivo, setArchivo] = useState<File | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
@@ -37,7 +49,7 @@ export function Importador() {
           {a.categoriasNuevas.length ? `, ${a.categoriasNuevas.length} categorías nuevas` : ""}.
         </p>
         <Button asChild size="lg">
-          <Link href="/inventario">Ver inventario</Link>
+          <Link href={volver.href}>{volver.texto}</Link>
         </Button>
       </div>
     );
@@ -46,6 +58,7 @@ export function Importador() {
   return (
     <div className="space-y-6">
       <ol className="space-y-4">
+        {!otraAccion && (
         <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 bg-card shadow-suave">
           <div>
             <p className="font-medium">1. Descarga la plantilla</p>
@@ -57,8 +70,9 @@ export function Importador() {
             </a>
           </Button>
         </li>
+        )}
         <li className="space-y-3 rounded-xl border p-4 bg-card shadow-suave">
-          <p className="font-medium">2. Sube tu archivo</p>
+          <p className="font-medium">{otraAccion ? "Sube el archivo" : "2. Sube tu archivo"}</p>
           <input
             ref={entrada}
             type="file"
@@ -99,7 +113,7 @@ export function Importador() {
 
       {a && a.total > 0 && !procesando && (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">3. Revisa antes de guardar</h2>
+          <h2 className="text-lg font-semibold">{otraAccion ? "Revisa antes de guardar" : "3. Revisa antes de guardar"}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <Resumen titulo="Nuevos" valor={a.nuevos} />
             <Resumen titulo="Se actualizan" valor={a.actualizados} />
