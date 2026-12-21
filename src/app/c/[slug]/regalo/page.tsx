@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { productosRegalo } from "@/lib/datos/catalogo-publico";
 import { MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
+import { ideasPublicas } from "@/lib/datos/ideas-caja";
 import { BotonBolsa } from "../bolsa";
 import { Encabezado, Pie, serif, versalitas } from "../componentes";
 import { tiendaDe } from "../tienda";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]/regalo">
 async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
   const tienda = await tiendaDe((await params).slug);
   if (!tienda?.cajaRegalo) notFound();
-  const productos = await productosRegalo(tienda);
+  const [productos, ideas] = await Promise.all([productosRegalo(tienda), ideasPublicas(tienda)]);
   return (
     <main className="mx-auto max-w-5xl pb-40">
       <Encabezado tienda={tienda}>
@@ -55,7 +56,7 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
           </Link>
         </div>
       ) : (
-        <ArmarCaja productos={productos} hayWhatsapp={!!tienda.whatsapp} />
+        <ArmarCaja productos={productos} ideas={ideas} hayWhatsapp={!!tienda.whatsapp} />
       )}
       <Pie tienda={tienda} />
     </main>

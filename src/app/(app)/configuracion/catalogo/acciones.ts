@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { agregarBanner, moverBanner, quitarBanner } from "@/lib/datos/banners";
 import { guardarConfigCatalogo, marcarAvisado } from "@/lib/datos/catalogo";
+import { agregarIdeaCaja, leerFormularioIdea, moverIdeaCaja, quitarIdeaCaja } from "@/lib/datos/ideas-caja";
 import { FOTO_MAXIMO } from "@/lib/datos/fotos-producto";
 import { exigirGestion } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
@@ -71,6 +72,30 @@ export async function quitarBannerAccion(id: string): Promise<EstadoCatalogo> {
 
 export async function moverBannerAccion(id: string, hacia: -1 | 1): Promise<EstadoCatalogo> {
   const r = await moverBanner(await obtenerContexto(), id, hacia === -1 ? -1 : 1);
+  revalidatePath("/configuracion/catalogo");
+  return r.ok ? { ok: true } : { error: r.error };
+}
+
+export async function agregarIdeaCajaAccion(formulario: FormData): Promise<EstadoCatalogo> {
+  const ctx = await obtenerContexto();
+  exigirGestion(ctx);
+  if (!ctx.negocioActivoId) return { error: "No tienes un negocio asignado." };
+  const f = await leerFormularioIdea(formulario);
+  if ("error" in f) return { error: f.error };
+  const r = await agregarIdeaCaja(ctx, ctx.negocioActivoId, f.entrada, f.bytes);
+  if (!r.ok) return { error: r.error, campos: r.campos };
+  revalidatePath("/configuracion/catalogo");
+  return { ok: true };
+}
+
+export async function quitarIdeaCajaAccion(id: string): Promise<EstadoCatalogo> {
+  const r = await quitarIdeaCaja(await obtenerContexto(), id);
+  revalidatePath("/configuracion/catalogo");
+  return r.ok ? { ok: true } : { error: r.error };
+}
+
+export async function moverIdeaCajaAccion(id: string, hacia: -1 | 1): Promise<EstadoCatalogo> {
+  const r = await moverIdeaCaja(await obtenerContexto(), id, hacia === -1 ? -1 : 1);
   revalidatePath("/configuracion/catalogo");
   return r.ok ? { ok: true } : { error: r.error };
 }

@@ -108,6 +108,11 @@ export default async function FichaCliente({ params }: PageProps<"/emy/[id]">) {
                   <Link href={`/emy/${c.id}/fotos/${l.id}`} className="rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
                     Poner fotos
                   </Link>
+                  {l.cajaRegalo && (
+                    <Link href={`/emy/${c.id}/ideas/${l.id}`} className="rounded-full border px-3 py-1.5 text-sm font-medium hover:bg-muted">
+                      Ideas de caja de regalo
+                    </Link>
+                  )}
                 </div>
               </li>
             ))}

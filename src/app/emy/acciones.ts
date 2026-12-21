@@ -17,7 +17,12 @@ import {
   ponerFotoLocal,
   ponerFotoPorArchivoLocal,
   restablecerContrasenaCliente,
+  agregarIdeaCajaLocal,
+  quitarIdeaCajaLocal,
+  moverIdeaCajaLocal,
 } from "@/lib/datos/emy";
+import { leerFormularioIdea } from "@/lib/datos/ideas-caja";
+import type { EstadoCatalogo } from "@/app/(app)/configuracion/catalogo/acciones";
 import type { EstadoImportacion } from "@/app/(app)/inventario/acciones";
 import { reiniciarDemo } from "@/lib/datos/demo";
 import { convertirDemoEnCliente, crearDemoCliente, extenderDemoCliente } from "@/lib/datos/demo-cliente";
@@ -276,4 +281,30 @@ export async function ponerFotoPorArchivoLocalAccion(
   const r = await ponerFotoPorArchivoLocal(ce, String(empresaId), String(negocioId), nombre, new Uint8Array(await archivo.arrayBuffer()));
   if (!r.ok) return { error: r.error };
   return { producto: r.producto };
+}
+
+// ─── Ideas para la caja de regalo (soporte) ────────────────────────────────
+
+export async function agregarIdeaCajaLocalAccion(empresaId: string, negocioId: string, formulario: FormData): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const f = await leerFormularioIdea(formulario);
+  if ("error" in f) return { error: f.error };
+  const r = await agregarIdeaCajaLocal(ce, String(empresaId), String(negocioId), f.entrada, f.bytes);
+  if (!r.ok) return { error: r.error, campos: r.campos };
+  revalidatePath(`/emy/${empresaId}/ideas/${negocioId}`);
+  return { ok: true };
+}
+
+export async function quitarIdeaCajaLocalAccion(empresaId: string, negocioId: string, id: string): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const r = await quitarIdeaCajaLocal(ce, String(empresaId), String(negocioId), String(id));
+  revalidatePath(`/emy/${empresaId}/ideas/${negocioId}`);
+  return r.ok ? { ok: true } : { error: r.error };
+}
+
+export async function moverIdeaCajaLocalAccion(empresaId: string, negocioId: string, id: string, hacia: -1 | 1): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const r = await moverIdeaCajaLocal(ce, String(empresaId), String(negocioId), String(id), hacia === -1 ? -1 : 1);
+  revalidatePath(`/emy/${empresaId}/ideas/${negocioId}`);
+  return r.ok ? { ok: true } : { error: r.error };
 }

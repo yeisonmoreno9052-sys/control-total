@@ -307,6 +307,14 @@ const MODELOS: Record<string, ReglaModelo> = {
     porNegocio: true,
     soloLectura: true,
   },
+  // Las ideas de caja solo se escriben desde ideas-caja.ts.
+  IdeaCaja: {
+    filtro: deNegocios,
+    alCrear: null,
+    relaciones: ["empresa", "negocio"],
+    porNegocio: true,
+    soloLectura: true,
+  },
   // Las lecturas con foto solo se escriben desde lectura-factura.ts.
   LecturaFactura: {
     filtro: deNegocios,

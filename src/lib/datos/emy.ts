@@ -23,6 +23,7 @@ import { cuentaParaLimite, inicioDelMes } from "./lectura-factura";
 import { listarCategorias } from "./categorias";
 import { guardarFotoPorArchivo, guardarFotoProducto, obtenerFotoProducto } from "./fotos-producto";
 import { buscarProductos, contarFotos } from "./productos";
+import { agregarIdeaCaja, listarIdeasCaja, moverIdeaCaja, productosParaIdea, quitarIdeaCaja } from "./ideas-caja";
 import { prisma } from "./cliente";
 import type { Resultado, Tx } from "./inventario";
 
@@ -888,4 +889,43 @@ export async function fotoProductoLocal(ce: ContextoEmy, empresaId: string, nego
   const local = await localDeCliente(ce, empresaId, negocioId);
   if (!local) return null;
   return obtenerFotoProducto(contextoSoporte(ce, local), String(productoId).slice(0, 40));
+}
+
+// ─── Ideas para la caja de regalo de un local (soporte) ─────────────────────
+
+/** Ideas de caja de un local del cliente, con lo necesario para la pantalla de /emy. */
+export async function ideasCajaLocal(ce: ContextoEmy, empresaId: string, negocioId: string) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return null;
+  const ctx = contextoSoporte(ce, local);
+  const [n, ideas, productos] = await Promise.all([
+    prisma.negocio.findFirst({ where: { id: local.id }, select: { catalogoActivo: true, catalogoSlug: true, cajaRegalo: true } }),
+    listarIdeasCaja(ctx, local.id),
+    productosParaIdea(ctx, local.id),
+  ]);
+  return {
+    local,
+    slug: n?.catalogoSlug ?? null,
+    listo: !!(n?.catalogoActivo && n.catalogoSlug && n.cajaRegalo),
+    ideas,
+    productos,
+  };
+}
+
+export async function agregarIdeaCajaLocal(ce: ContextoEmy, empresaId: string, negocioId: string, entrada: unknown, bytes: Uint8Array): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return agregarIdeaCaja(contextoSoporte(ce, local), local.id, entrada, bytes);
+}
+
+export async function quitarIdeaCajaLocal(ce: ContextoEmy, empresaId: string, negocioId: string, id: string): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return quitarIdeaCaja(contextoSoporte(ce, local), id);
+}
+
+export async function moverIdeaCajaLocal(ce: ContextoEmy, empresaId: string, negocioId: string, id: string, hacia: -1 | 1): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return moverIdeaCaja(contextoSoporte(ce, local), id, hacia);
 }
