@@ -7,6 +7,8 @@ import { cargarContexto } from "@/lib/datos/contexto";
 import { obtenerDemo, reiniciarDemo } from "@/lib/datos/demo";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
 import {
+  agregarBannerLocal,
+  bannersLocal,
   cambiarEstadoCliente,
   cambiarFondo,
   cambiarFuncionesLocal,
@@ -16,6 +18,8 @@ import {
   crearCliente,
   estadoPago,
   listarClientes,
+  moverBannerLocal,
+  quitarBannerLocal,
   registrarPagoCliente,
   restablecerContrasenaCliente,
   type ContextoEmy,
@@ -23,6 +27,7 @@ import {
 import { diaEnBogota } from "@/lib/formato";
 import { listarHistorial } from "@/lib/datos/historial";
 import { buscarProductos } from "@/lib/datos/productos";
+import { listarBanners } from "@/lib/datos/banners";
 import { crearEscenario, type Escenario } from "./escenario";
 
 let e: Escenario;
@@ -281,5 +286,34 @@ describe("funciones de cada local desde el panel", () => {
     expect(r.ok).toBe(false);
     expect((await prisma.negocio.findUniqueOrThrow({ where: { id: e.tiendaOtra.id } })).usaPac).toBe(false);
     await expect(cambiarFuncionesLocal(null as unknown as ContextoEmy, e.camila.id, e.motos.id, todo())).rejects.toThrow();
+  });
+});
+
+describe("banners del catálogo desde el panel", () => {
+  const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20]);
+
+  it("pone, ordena y quita banners de un local sin la clave del cliente", async () => {
+    const a = await agregarBannerLocal(ce, e.camila.id, e.motos.id, { titulo: "Regala amor propio" }, WEBP);
+    const b = await agregarBannerLocal(ce, e.camila.id, e.motos.id, { titulo: "Tu ritual" }, WEBP);
+    expect(a.ok && b.ok).toBe(true);
+    const lista = await listarBanners(e.ctx.admin, e.motos.id);
+    expect(lista.map((x) => x.titulo)).toEqual(["Regala amor propio", "Tu ritual"]);
+    expect((await moverBannerLocal(ce, e.camila.id, e.motos.id, lista[1].id, -1)).ok).toBe(true);
+    expect((await listarBanners(e.ctx.admin, e.motos.id)).map((x) => x.titulo)).toEqual(["Tu ritual", "Regala amor propio"]);
+    expect((await quitarBannerLocal(ce, e.camila.id, e.motos.id, lista[0].id)).ok).toBe(true);
+    expect(await listarBanners(e.ctx.admin, e.motos.id)).toHaveLength(1);
+    const datos = await bannersLocal(ce, e.camila.id, e.motos.id);
+    expect(datos?.banners).toHaveLength(1);
+  });
+
+  it("no toca banners de otra empresa ni de un local ajeno", async () => {
+    const ajeno = await agregarBannerLocal(ce, e.camila.id, e.tiendaOtra.id, { titulo: "Intruso" }, WEBP);
+    expect(ajeno.ok).toBe(false);
+    expect(await bannersLocal(ce, e.camila.id, e.tiendaOtra.id)).toBeNull();
+    const propio = await agregarBannerLocal(ce, e.camila.id, e.motos.id, { titulo: "Mío" }, WEBP);
+    expect(propio.ok).toBe(true);
+    const id = (await listarBanners(e.ctx.admin, e.motos.id))[0].id;
+    expect((await quitarBannerLocal(ce, e.tiendaOtra.empresaId, e.tiendaOtra.id, id)).ok).toBe(false);
+    expect(await listarBanners(e.ctx.admin, e.motos.id)).toHaveLength(1);
   });
 });
