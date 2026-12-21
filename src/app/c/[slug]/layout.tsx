@@ -28,7 +28,7 @@ async function Marco({ children, params }: { children: React.ReactNode; params: 
     <div
       id="catalogo-raiz"
       style={estiloTema(tienda.paleta)}
-      className={`${serifa.variable} ${limpia.variable} min-h-dvh bg-[var(--ct-fondo)] font-[family-name:var(--ct-sans)] text-[var(--ct-tinta)]`}
+      className={`${serifa.variable} ${limpia.variable} min-h-dvh overflow-x-clip bg-[var(--ct-fondo)] font-[family-name:var(--ct-sans)] text-[var(--ct-tinta)]`}
     >
       <ProveedorBolsa slug={tienda.slug} tienda={tienda.nombre} whatsapp={tienda.whatsapp} pago={tienda.pago} palabras={tienda.palabras}>
         {children}
@@ -41,7 +41,7 @@ function Cargando() {
   return (
     <div className="min-h-dvh bg-[#f7f2ea]" aria-busy="true" aria-label="Cargando el catálogo">
       <div className="h-16 bg-[#0d0c0b]" />
-      <div className="mx-auto max-w-5xl space-y-4 px-4 pt-4">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-4">
         <div className="h-12 animate-pulse bg-black/5" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (

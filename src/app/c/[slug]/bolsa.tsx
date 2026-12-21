@@ -255,11 +255,11 @@ export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
   const total = items.reduce((s, i) => s + i.cantidad * i.precio, 0);
   if (n > 0) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:right-6 md:bottom-6 md:p-0">
         <button
           type="button"
           onClick={abrir}
-          className="mx-auto flex h-14 w-full max-w-xl items-center justify-between bg-[var(--ct-noche)] px-5 text-sm font-semibold tracking-[0.08em] text-white shadow-xl shadow-black/25"
+          className="mx-auto flex h-14 w-full max-w-xl items-center justify-between bg-[var(--ct-noche)] px-5 md:w-auto md:gap-8 md:rounded-full md:px-7 text-sm font-semibold tracking-[0.08em] text-white shadow-xl shadow-black/25"
         >
           <span className="flex items-center gap-2">
             <ShoppingBag className="size-5 text-[var(--ct-acentoClaro)]" /> Ver mi pedido ({n})
@@ -272,14 +272,15 @@ export function BarraInferior({ soloBolsa = false }: { soloBolsa?: boolean }) {
   // En la página de una prenda ya está "Pedir por WhatsApp": no se repite abajo.
   if (!whatsapp || soloBolsa) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:right-6 md:bottom-6 md:p-0">
       <a
         href={linkWhatsapp(whatsapp, `¡Hola ${tienda}! Vi el catálogo y quiero preguntar por ${palabras.laCosa === "la" ? "una" : "un"} ${palabras.cosa}.`)}
         target="_blank"
         rel="noopener"
-        className="mx-auto flex h-14 w-full max-w-xl items-center justify-center gap-2.5 bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase shadow-xl shadow-black/25"
+        aria-label="Escríbenos por WhatsApp"
+        className="mx-auto flex h-14 w-full max-w-xl items-center justify-center gap-2.5 bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase shadow-xl shadow-black/25 md:size-16 md:rounded-full md:ring-2 md:ring-[var(--ct-acentoClaro)]/50 md:transition md:hover:scale-105"
       >
-        <IconoWhatsapp className="size-5" /> Escríbenos por WhatsApp
+        <IconoWhatsapp className="size-5 md:size-7" /> <span className="md:sr-only">Escríbenos por WhatsApp</span>
       </a>
     </div>
   );

@@ -25,7 +25,7 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
   if (!tienda?.cajaRegalo) notFound();
   const [productos, ideas] = await Promise.all([productosRegalo(tienda), ideasPublicas(tienda)]);
   return (
-    <main className="mx-auto max-w-5xl pb-40">
+    <main className="mx-auto max-w-6xl pb-40">
       <Encabezado tienda={tienda}>
         <BotonBolsa />
       </Encabezado>

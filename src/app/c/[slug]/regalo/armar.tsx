@@ -322,7 +322,7 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
 
       {/* Barra fija abajo: cuántos van, el ahorro y el botón para seguir. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ct-borde)] bg-white/96 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)] backdrop-blur">
-        <div className="mx-auto max-w-5xl space-y-2">
+        <div className="mx-auto max-w-6xl space-y-2">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {Array.from({ length: MAX_REGALO }, (_, i) => (
               <span key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? "bg-[var(--ct-acento)]" : "bg-[var(--ct-borde)]"}`} />

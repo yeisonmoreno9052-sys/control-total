@@ -8,6 +8,9 @@ export type Diapositiva = { clave: string; foto: string; nombre: string; precio:
 
 const CADA_MS = 5000;
 
+/** El texto de la portada: en el celular a 20 px del borde; en el computador, alineado con la página (max-w-6xl). */
+const alineado = "inset-x-5 md:left-[max(1.25rem,calc(50%-36rem+1rem))] md:right-[max(1.25rem,calc(50%-36rem+1rem))]";
+
 /**
  * Portada del catálogo: va pasando, con un fundido lento, por las prendas más nuevas
  * que tienen foto. La foto ocupa todo el ancho, con una sombra negra a la izquierda
@@ -63,8 +66,8 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
   const contenido = (
     <>
       <p key={b.id} className="animate-[ct-aparecer_700ms_ease-out_both]" aria-live="polite">
-        <span className="block font-[family-name:var(--ct-serif)] text-[34px] leading-[1.05] font-medium sm:text-[42px]">{b.titulo}</span>
-        {b.texto && <span className="mt-2 block max-w-md text-sm leading-snug text-white/85">{b.texto}</span>}
+        <span className="block font-[family-name:var(--ct-serif)] text-[34px] leading-[1.05] font-medium sm:text-[42px] md:text-[56px]">{b.titulo}</span>
+        {b.texto && <span className="mt-2 block max-w-md text-sm leading-snug text-white/85 md:text-base">{b.texto}</span>}
       </p>
       {b.href && (
         <span className="mt-4 inline-flex h-10 items-center border border-white/80 px-5 text-[11px] font-medium tracking-[0.2em] uppercase">
@@ -74,7 +77,7 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
     </>
   );
   return (
-    <section aria-label="Novedades de la tienda" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[380px]">
+    <section aria-label="Novedades de la tienda" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[380px] md:mx-[calc(50%-50vw)] md:h-[460px]">
       {banners.map((x, i) => (
         // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
         <img
@@ -89,13 +92,13 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
       ))}
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--ct-noche)]/90 via-[var(--ct-noche)]/35 via-[55%] to-transparent" />
       {b.href ? (
-        <Link href={b.href} className="absolute inset-x-5 bottom-6 block pr-16">
+        <Link href={b.href} className={`absolute bottom-6 block pr-16 md:bottom-12 ${alineado}`}>
           {contenido}
         </Link>
       ) : (
-        <div className="absolute inset-x-5 bottom-6 pr-16">{contenido}</div>
+        <div className={`absolute bottom-6 pr-16 md:bottom-12 ${alineado}`}>{contenido}</div>
       )}
-      <div className="absolute right-5 bottom-7">
+      <div className="absolute right-5 bottom-7 md:right-[max(1.25rem,calc(50%-36rem+1rem))] md:bottom-12">
         <Puntos items={banners.map((x) => ({ id: x.id, nombre: x.titulo }))} actual={actual} elegir={setActual} />
       </div>
     </section>
@@ -111,7 +114,7 @@ export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string
   const d = diapositivas[actual];
 
   return (
-    <section aria-label="Lo más nuevo" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[360px]">
+    <section aria-label="Lo más nuevo" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[360px] md:mx-[calc(50%-50vw)] md:h-[440px]">
       {diapositivas.map((x, i) => (
         // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
         <img
@@ -119,23 +122,25 @@ export function Portada({ slug, mes, diapositivas }: { slug: string; mes: string
           src={`/c/${slug}/foto/${x.foto}`}
           alt=""
           loading={i === 0 ? "eager" : "lazy"}
-          className={`absolute inset-y-0 right-0 h-full w-[68%] object-cover transition-opacity duration-[1400ms] ease-out sm:w-1/2 ${
+          className={`absolute inset-y-0 right-0 h-full w-[68%] object-cover transition-opacity duration-[1400ms] ease-out sm:w-1/2 md:right-[max(0px,calc(50%-36rem))] md:w-[min(50%,36rem)] ${
             i === actual ? "opacity-100" : "opacity-0"
           } ${i === actual && !quieta ? "animate-[ct-acercar_7s_ease-out_both]" : ""}`}
         />
       ))}
       <div className="absolute inset-0 bg-gradient-to-r from-[var(--ct-noche)] from-[34%] via-[var(--ct-noche)]/70 via-[50%] to-transparent to-[85%]" />
       <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/40 to-transparent" />
+      {/* En el computador, la foto termina en el borde de la página con un fundido suave. */}
+      <div className="absolute inset-y-0 right-0 hidden w-[max(0px,calc(50%-36rem))] bg-[var(--ct-noche)] md:block" />
 
-      <div className="absolute inset-x-5 top-7 bottom-6 flex flex-col">
+      <div className={`absolute top-7 bottom-6 flex flex-col md:top-14 md:bottom-12 ${alineado}`}>
         <p className="text-[10.5px] font-medium tracking-[0.22em] text-[var(--ct-acentoClaro)] uppercase">Colección de {mes}</p>
-        <p className="mt-3 font-[family-name:var(--ct-serif)] text-[42px] leading-[1] font-medium">
+        <p className="mt-3 font-[family-name:var(--ct-serif)] text-[42px] leading-[1] font-medium md:text-[64px]">
           Descubre
           <br />
           lo <i className="text-[var(--ct-acentoClaro)]">nuevo</i>
         </p>
         <span className="mt-4 h-px w-10 bg-[var(--ct-acentoClaro)]/70" aria-hidden="true" />
-        <p key={d.clave} className="mt-3 max-w-[52%] animate-[ct-aparecer_700ms_ease-out_both] text-sm leading-snug" aria-live="polite">
+        <p key={d.clave} className="mt-3 max-w-[52%] md:max-w-sm animate-[ct-aparecer_700ms_ease-out_both] text-sm leading-snug" aria-live="polite">
           <span className="block font-[family-name:var(--ct-serif)] text-lg leading-tight">{d.nombre}</span>
           <span className="text-[13px] tracking-[0.06em] text-white/80">{d.precio}</span>
         </p>

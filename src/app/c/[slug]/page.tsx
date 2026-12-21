@@ -126,7 +126,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
   const mes = MESES[Number(diaEnBogota().slice(5, 7)) - 1];
 
   return (
-    <main className="mx-auto max-w-5xl pb-28">
+    <main className="mx-auto max-w-6xl pb-28">
       <Encabezado tienda={tienda}>
         {tienda.whatsapp && (
           <a
@@ -199,7 +199,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
       {entrada && tienda.cajaRegalo && (
         <Link
           href={`/c/${tienda.slug}/regalo`}
-          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm"
+          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm md:mt-8 md:p-6"
         >
           <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--ct-acentoClaro)]/15 text-2xl">
             🎁
@@ -222,9 +222,9 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
             </h2>
             <span className="shrink-0 text-xs text-[var(--ct-gris)]">Lo que más piden</span>
           </div>
-          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:grid lg:grid-cols-4 lg:gap-x-5 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
             {favoritos.map((t, i) => (
-              <div key={t.clave} className="relative w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]">
+              <div key={t.clave} className="relative w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
                 <span className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-full bg-[var(--ct-noche)] text-xs font-semibold text-[var(--ct-acentoClaro)]">
                   {i + 1}
                 </span>
@@ -257,7 +257,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10">
           {tarjetas.map((t, i) => (
             <TarjetaPrenda key={t.clave} tienda={tienda} tarjeta={t} prioridad={i < 4} />
           ))}

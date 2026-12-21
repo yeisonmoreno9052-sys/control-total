@@ -18,7 +18,9 @@ export const versalitas = "text-[10.5px] font-medium tracking-[0.22em] uppercase
 
 export function Encabezado({ tienda, children }: { tienda: TiendaPublica; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-[var(--ct-noche)] px-4 pt-[env(safe-area-inset-top)] text-[var(--ct-acentoClaro)] shadow-md shadow-black/20 box-content">
+    // En el computador la barra va de borde a borde; el contenido queda alineado con la página.
+    <header className="sticky top-0 z-20 bg-[var(--ct-noche)] pt-[env(safe-area-inset-top)] text-[var(--ct-acentoClaro)] shadow-md shadow-black/20 md:mx-[calc(50%-50vw)] md:h-[72px]">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:h-[72px]">
       <Link href={`/c/${tienda.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
         {tienda.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- logo pequeño de la tienda
@@ -30,13 +32,14 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
         </span>
       </Link>
       {children}
+      </div>
     </header>
   );
 }
 
 export function Pie({ tienda }: { tienda: TiendaPublica }) {
   return (
-    <footer className="mt-12 space-y-1 border-t border-[var(--ct-borde)] px-4 pt-8 text-center text-sm text-[var(--ct-gris)]">
+    <footer className="mt-12 space-y-1 border-t border-[var(--ct-borde)] px-4 pt-8 text-center text-sm text-[var(--ct-gris)] md:mt-20">
       <p className={`${serif} text-2xl font-semibold tracking-[0.14em] text-[var(--ct-tinta)] uppercase`}>{tienda.nombre}</p>
       {tienda.direccion && <p>{tienda.direccion}</p>}
       <p>Precios y disponibilidad se actualizan solos con el inventario de la tienda.</p>

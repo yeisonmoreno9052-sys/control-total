@@ -36,7 +36,7 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
   const tarjeta = await obtenerTarjeta(tienda, clave);
   if (!tarjeta) {
     return (
-      <main className="mx-auto max-w-5xl pb-28">
+      <main className="mx-auto max-w-6xl pb-28">
         <Encabezado tienda={tienda}>
           <BotonBolsa />
         </Encabezado>
@@ -58,7 +58,7 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
   const [otras, base, trae] = await Promise.all([parecidas(tienda, tarjeta), urlPublica(), contenidoKit(tienda, tarjeta.clave)]);
 
   return (
-    <main className="mx-auto max-w-5xl pb-28">
+    <main className="mx-auto max-w-6xl pb-28">
       <Encabezado tienda={tienda}>
         <BotonBolsa />
       </Encabezado>
