@@ -132,6 +132,7 @@ export function BannersCatalogo({
               <option value="">No lleva a ningún lado</option>
               <option value="f:promo">Promociones</option>
               <option value="f:nuevo">Lo nuevo</option>
+              {opciones.cajaRegalo && <option value="regalo">Arma tu caja de regalo</option>}
               {opciones.categorias.length > 0 && (
                 <optgroup label="Una categoría">
                   {opciones.categorias.map((c) => (

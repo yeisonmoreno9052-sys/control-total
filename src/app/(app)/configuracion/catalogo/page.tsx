@@ -5,12 +5,15 @@ import { SinPermiso } from "@/components/layout/sin-permiso";
 import { listarBanners, MAX_BANNERS, opcionesEnlaceBanner } from "@/lib/datos/banners";
 import { avisosPendientes, estadisticasCatalogo, obtenerConfigCatalogo, type FilaEstadistica } from "@/lib/datos/catalogo";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
+import { listarIdeasCaja, MAX_IDEAS, productosParaIdea } from "@/lib/datos/ideas-caja";
 import { qrSvg } from "@/lib/etiquetas/qr";
 import { puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 import { urlPublica } from "@/lib/url-publica";
 import { PestanasConfiguracion } from "../pestanas";
+import { agregarIdeaCajaAccion, moverIdeaCajaAccion, quitarIdeaCajaAccion } from "./acciones";
 import { BannersCatalogo } from "./banners";
+import { IdeasCaja } from "./ideas-caja";
 import { ListaAvisos } from "./avisos";
 import { FormularioCatalogo, LinkCatalogo, TextosWhatsapp } from "./formulario";
 
@@ -55,7 +58,9 @@ export default async function PaginaCatalogo() {
   const [stats, avisos, banners, opciones] =
     negocioId && encendido
       ? await Promise.all([estadisticasCatalogo(ctx, negocioId), avisosPendientes(ctx, negocioId), listarBanners(ctx, negocioId), opcionesEnlaceBanner(ctx, negocioId)])
-      : [null, [], [], { categorias: [], productos: [] }];
+      : [null, [], [], { categorias: [], productos: [], cajaRegalo: false }];
+  const conIdeas = !!negocioId && encendido && !!config?.cajaRegalo;
+  const [ideas, productosIdea] = conIdeas ? await Promise.all([listarIdeasCaja(ctx, negocioId), productosParaIdea(ctx, negocioId)]) : [[], []];
   const link = config ? `${base}/c/${config.slug}` : "";
   const qr = encendido ? qrSvg(link) : null;
 
@@ -90,6 +95,25 @@ export default async function PaginaCatalogo() {
                 </p>
               </div>
               <BannersCatalogo slug={config.slug} banners={banners} maximo={MAX_BANNERS} opciones={opciones} />
+            </section>
+          )}
+
+          {conIdeas && (
+            <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-suave md:p-6">
+              <div>
+                <h2 className="text-lg font-semibold">Ideas para la caja de regalo</h2>
+                <p className="text-sm text-muted-foreground">
+                  Fotos de cajas ya armadas que salen arriba de &quot;Arma tu caja de regalo&quot; (hasta {MAX_IDEAS}). Al tocar una, se le
+                  cargan esos productos a la clienta y ella puede cambiarlos antes de pedir.
+                </p>
+              </div>
+              <IdeasCaja
+                slug={config.slug}
+                ideas={ideas}
+                maximo={MAX_IDEAS}
+                productos={productosIdea}
+                acciones={{ agregar: agregarIdeaCajaAccion, quitar: quitarIdeaCajaAccion, mover: moverIdeaCajaAccion }}
+              />
             </section>
           )}
 

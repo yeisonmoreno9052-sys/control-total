@@ -25,7 +25,7 @@ const esquemaBanner = z.object({
     .max(120)
     .optional()
     .default("")
-    .refine((v) => v === "" || /^(f:(promo|nuevo|ultimas)|cat:.{1,100}|p:[A-Za-z0-9_-]{1,40})$/.test(v), "Escoge a dónde lleva."),
+    .refine((v) => v === "" || /^(f:(promo|nuevo|ultimas)|regalo|cat:.{1,100}|p:[A-Za-z0-9_-]{1,40})$/.test(v), "Escoge a dónde lleva."),
 });
 
 const SELECT = { id: true, titulo: true, texto: true, enlace: true, orden: true } as const;
@@ -118,10 +118,11 @@ export async function moverBanner(ctx: Contexto, id: string, hacia: -1 | 1): Pro
   return { ok: true, id: b.id };
 }
 
-/** A dónde lleva un banner dentro del catálogo. */
-export function hrefBanner(slug: string, enlace: string | null): string | null {
+/** A dónde lleva un banner dentro del catálogo. "regalo" solo si la tienda tiene la caja de regalo. */
+export function hrefBanner(slug: string, enlace: string | null, cajaRegalo = false): string | null {
   if (!enlace) return null;
   const base = `/c/${slug}`;
+  if (enlace === "regalo") return cajaRegalo ? `${base}/regalo` : null;
   if (enlace.startsWith("f:")) return `${base}?f=${encodeURIComponent(enlace.slice(2))}`;
   if (enlace.startsWith("cat:")) return `${base}?cat=${encodeURIComponent(enlace.slice(4))}`;
   if (enlace.startsWith("p:")) return `${base}/p/${encodeURIComponent(enlace.slice(2))}`;
@@ -140,7 +141,7 @@ export async function bannersPublicos(tienda: TiendaPublica) {
     id: b.id,
     titulo: b.titulo,
     texto: b.texto,
-    href: hrefBanner(tienda.slug, b.enlace),
+    href: hrefBanner(tienda.slug, b.enlace, tienda.cajaRegalo),
     foto: `/c/${tienda.slug}/banner/${b.id}?v=${b.creadoEn.getTime().toString(36)}`,
   }));
 }
@@ -154,13 +155,13 @@ export async function fotoBannerPublica(tienda: TiendaPublica, id: string) {
   return b ? { bytes: b.datos, tipo: b.tipo } : null;
 }
 
-export type OpcionesEnlace = { categorias: string[]; productos: { clave: string; nombre: string }[] };
+export type OpcionesEnlace = { categorias: string[]; productos: { clave: string; nombre: string }[]; cajaRegalo: boolean };
 
 /** A dónde puede llevar un banner: categorías y productos activos del local (máximo 300). */
 export async function opcionesEnlaceBanner(ctx: Contexto, negocioId: string): Promise<OpcionesEnlace> {
   exigirNegocioPermitido(ctx, negocioId);
   const datos = datosDe(ctx);
-  const [cats, prods] = await Promise.all([
+  const [cats, prods, negocio] = await Promise.all([
     datos.categoria.findMany({ where: { negocioId, activo: true }, select: { nombre: true }, orderBy: { nombre: "asc" } }),
     datos.producto.findMany({
       where: { negocioId, activo: true },
@@ -168,6 +169,7 @@ export async function opcionesEnlaceBanner(ctx: Contexto, negocioId: string): Pr
       orderBy: { nombre: "asc" },
       take: 3000,
     }),
+    datos.negocio.findFirst({ where: { id: negocioId }, select: { cajaRegalo: true } }),
   ]);
   const vistos = new Map<string, string>();
   for (const p of prods) {
@@ -175,5 +177,5 @@ export async function opcionesEnlaceBanner(ctx: Contexto, negocioId: string): Pr
     if (!vistos.has(clave)) vistos.set(clave, p.prenda ?? p.nombre);
   }
   const productos = [...vistos].map(([clave, nombre]) => ({ clave, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).slice(0, 300);
-  return { categorias: cats.map((c) => c.nombre), productos };
+  return { categorias: cats.map((c) => c.nombre), productos, cajaRegalo: !!negocio?.cajaRegalo };
 }

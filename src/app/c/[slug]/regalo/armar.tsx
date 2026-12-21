@@ -3,10 +3,11 @@
 // "Arma tu caja de regalo": la clienta toca los aromas que quiere (de 3 a 5 productos),
 // ve cuánto ahorra, escribe la dedicatoria y manda el pedido por WhatsApp.
 // El descuento se vuelve a calcular en el servidor al guardar el pedido.
-import { useState } from "react";
-import { Check, Gift, Minus, Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Gift, Minus, Plus, Sparkles } from "lucide-react";
 import type { TarjetaCatalogo, VarianteCatalogo } from "@/lib/catalogo/catalogo";
 import { ahorroRegalo, conDescuento, descuentoRegalo, MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
+import type { IdeaPublica } from "@/lib/datos/ideas-caja";
 import { formatearPesos } from "@/lib/formato";
 import { useBolsa } from "../bolsa";
 
@@ -21,9 +22,42 @@ function hoyBogota() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
 }
 
-export function ArmarCaja({ productos, hayWhatsapp }: { productos: TarjetaCatalogo[]; hayWhatsapp: boolean }) {
+const elegido = (t: TarjetaCatalogo, v: VarianteCatalogo, cantidad = 1): Elegido => ({
+  productoId: v.id,
+  clave: t.clave,
+  nombre: t.nombre,
+  variante: nombreVariante(v),
+  talla: v.talla,
+  color: v.color,
+  precio: v.precioPromo ?? v.precio,
+  foto: v.foto ?? t.foto,
+  cantidad,
+});
+
+/** Los productos de una idea que hoy se pueden pedir (con stock), sin pasarse del máximo de la caja. */
+function productosDeIdea(idea: IdeaPublica, productos: TarjetaCatalogo[]): { lista: Elegido[]; faltan: number } {
+  const porId = new Map<string, { t: TarjetaCatalogo; v: VarianteCatalogo }>();
+  for (const t of productos) for (const v of t.variantes) porId.set(v.id, { t, v });
+  const lista: Elegido[] = [];
+  let faltan = 0;
+  for (const id of idea.productoIds.slice(0, MAX_REGALO)) {
+    const x = porId.get(id);
+    const ya = lista.find((e) => e.productoId === id);
+    if (!x || (ya?.cantidad ?? 0) >= x.v.stock) {
+      faltan++;
+      continue;
+    }
+    if (ya) ya.cantidad++;
+    else lista.push(elegido(x.t, x.v));
+  }
+  return { lista, faltan };
+}
+
+export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: TarjetaCatalogo[]; ideas?: IdeaPublica[]; hayWhatsapp: boolean }) {
   const { slug, pedir, palabras } = useBolsa();
   const [elegidos, setElegidos] = useState<Elegido[]>([]);
+  const [ideaElegida, setIdeaElegida] = useState<{ id: string; faltan: number } | null>(null);
+  const vitrina = useRef<HTMLDivElement>(null);
   const [paso, setPaso] = useState<"escoger" | "tarjeta">("escoger");
   const [para, setPara] = useState("");
   const [de, setDe] = useState("");
@@ -44,22 +78,27 @@ export function ArmarCaja({ productos, hayWhatsapp }: { productos: TarjetaCatalo
     setElegidos((lista) =>
       lista.some((e) => e.productoId === v.id)
         ? lista.map((e) => (e.productoId === v.id ? { ...e, cantidad: e.cantidad + 1 } : e))
-        : [
-            ...lista,
-            {
-              productoId: v.id,
-              clave: t.clave,
-              nombre: t.nombre,
-              variante: nombreVariante(v),
-              talla: v.talla,
-              color: v.color,
-              precio: v.precioPromo ?? v.precio,
-              foto: v.foto ?? t.foto,
-              cantidad: 1,
-            },
-          ],
+        : [...lista, elegido(t, v)],
     );
   };
+
+  /** Carga en la caja los productos de una idea; la clienta los puede cambiar después. */
+  const usarIdea = (idea: IdeaPublica) => {
+    const { lista, faltan } = productosDeIdea(idea, productos);
+    setElegidos(lista);
+    setIdeaElegida({ id: idea.id, faltan });
+    vitrina.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // Solo salen las ideas que todavía se pueden armar con lo que hay.
+  const ideasVisibles = ideas
+    .map((idea) => {
+      const { lista } = productosDeIdea(idea, productos);
+      const piezas = lista.reduce((s, e) => s + e.cantidad, 0);
+      const total = lista.reduce((s, e) => s + conDescuento(e.precio, descuentoRegalo(piezas)) * e.cantidad, 0);
+      return { idea, piezas, total };
+    })
+    .filter((x) => x.piezas >= MIN_REGALO);
   const quitar = (id: string) =>
     setElegidos((lista) => lista.map((e) => (e.productoId === id ? { ...e, cantidad: e.cantidad - 1 } : e)).filter((e) => e.cantidad > 0));
 
@@ -164,6 +203,57 @@ export function ArmarCaja({ productos, hayWhatsapp }: { productos: TarjetaCatalo
 
   return (
     <>
+      {ideasVisibles.length > 0 && (
+        <section aria-labelledby="ideas-caja" className="pt-6">
+          <div className="flex items-center gap-2 px-4">
+            <Sparkles className="size-4 text-[var(--ct-acento)]" aria-hidden="true" />
+            <h2 id="ideas-caja" className={`${serif} text-[22px] leading-tight font-medium`}>
+              Ideas para tu caja
+            </h2>
+          </div>
+          <p className="px-4 pt-0.5 text-[13px] text-[var(--ct-gris)]">Toca una y te la armamos. Puedes cambiar lo que quieras.</p>
+          <ul className="flex snap-x gap-3 overflow-x-auto px-4 pt-3 pb-1 [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-4">
+            {ideasVisibles.map(({ idea, piezas, total }) => {
+              const activa = ideaElegida?.id === idea.id;
+              return (
+                <li key={idea.id} className="w-[62%] shrink-0 snap-start sm:w-[40%] md:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => usarIdea(idea)}
+                    aria-pressed={activa}
+                    className={`block w-full bg-white text-left ring-1 ${activa ? "ring-2 ring-[var(--ct-acento)]" : "ring-[var(--ct-borde)]"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={idea.foto} alt={idea.nombre} loading="lazy" className="aspect-[4/5] w-full bg-[var(--ct-fondo)] object-cover" />
+                    <span className="block space-y-0.5 p-3">
+                      <span className="block text-[14px] leading-snug font-medium">{idea.nombre}</span>
+                      <span className="block text-[13px] text-[var(--ct-gris)]">
+                        {piezas} productos · {formatearPesos(total)}
+                      </span>
+                      <span className="block pt-1 text-[11px] font-semibold tracking-[0.14em] text-[var(--ct-acento)] uppercase">
+                        {activa ? "En tu caja ✓" : "La quiero"}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <div ref={vitrina} className="scroll-mt-24">
+        {ideasVisibles.length > 0 && (
+          <h2 className={`${serif} px-4 pt-6 text-[22px] leading-tight font-medium`}>{ideaElegida ? "Cámbiala a tu gusto" : "O escoge tú cada producto"}</h2>
+        )}
+        {ideaElegida && ideaElegida.faltan > 0 && (
+          <p className="mx-4 mt-2 bg-[var(--ct-fondo)] p-3 text-[13px]">
+            {ideaElegida.faltan === 1 ? "Un producto de esa idea se agotó" : `${ideaElegida.faltan} productos de esa idea se agotaron`}: escoge
+            otro abajo.
+          </p>
+        )}
+      </div>
+
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 pt-6 sm:grid-cols-3 lg:grid-cols-4">
         {productos.map((t) => {
           const variantes = t.variantes.filter((v) => v.stock > 0);
