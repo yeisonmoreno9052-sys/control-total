@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]/regalo">
   if (!tienda?.cajaRegalo) return { title: "Caja de regalo no disponible" };
   return {
     title: `Arma tu caja de regalo · ${tienda.nombre}`,
-    description: `Escoge de ${MIN_REGALO} a ${MAX_REGALO} productos, ahorra hasta 15 % y agrega una dedicatoria.`,
+    description: `Escoge de ${MIN_REGALO} a ${MAX_REGALO} productos, ahorra hasta 10 % y agrega una dedicatoria.`,
   };
 }
 
@@ -43,7 +43,7 @@ async function Regalo({ params }: PageProps<"/c/[slug]/regalo">) {
             Arma tu caja de <i className="text-[var(--ct-acento)]">regalo</i>
           </h1>
           <p className="pt-1 text-sm text-[var(--ct-gris)]">
-            Escoge {MIN_REGALO} productos y ahorra 10 %. Con 4 o 5, ahorras 15 %. Le ponemos tu dedicatoria.
+            Escoge {MIN_REGALO} productos y ahorra 5 %. Con 4 o 5, ahorras 10 %. Le ponemos tu dedicatoria.
           </p>
         </div>
       </div>

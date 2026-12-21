@@ -123,12 +123,12 @@ export function ArmarCaja({ productos, ideas = [], hayWhatsapp }: { productos: T
   const estado = !n
     ? `Toca ${MIN_REGALO} a ${MAX_REGALO} productos para tu caja`
     : faltan > 0
-      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para el 10 % de descuento`
+      ? `Te ${faltan === 1 ? "falta 1" : `faltan ${faltan}`} para el 5 % de descuento`
       : n < 4
-        ? "¡Lista con 10 %! Agrega 1 más y ahorras 15 %"
+        ? "¡Lista con 5 %! Agrega 1 más y ahorras 10 %"
         : lleno
-          ? "¡Caja llena con 15 % de descuento!"
-          : "¡Lista con 15 % de descuento!";
+          ? "¡Caja llena con 10 % de descuento!"
+          : "¡Lista con 10 % de descuento!";
 
   const [minFecha] = useState(hoyBogota);
 

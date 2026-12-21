@@ -10,7 +10,7 @@ export const MAX_REGALO = 5;
 /** Descuento de la caja según cuántos productos lleva (en %). */
 export function descuentoRegalo(productos: number) {
   if (productos < MIN_REGALO || productos > MAX_REGALO) return 0;
-  return productos >= 4 ? 15 : 10;
+  return productos >= 4 ? 10 : 5;
 }
 
 /** Precio por unidad con el descuento de la caja, en pesos enteros. */
