@@ -11,17 +11,30 @@ import { achicarFoto } from "@/lib/achicar-foto";
 import type { Banner, OpcionesEnlace } from "@/lib/datos/banners";
 import { agregarBannerAccion, moverBannerAccion, quitarBannerAccion, type EstadoCatalogo } from "./acciones";
 
-/** Banners propios de la portada del catálogo: se agregan, se ordenan y se quitan. */
+export type AccionesBanners = {
+  agregar: (datos: FormData) => Promise<EstadoCatalogo>;
+  quitar: (id: string) => Promise<EstadoCatalogo>;
+  mover: (id: string, hacia: -1 | 1) => Promise<EstadoCatalogo>;
+};
+
+const ACCIONES_PROPIAS: AccionesBanners = { agregar: agregarBannerAccion, quitar: quitarBannerAccion, mover: moverBannerAccion };
+
+/**
+ * Banners propios de la portada del catálogo: se agregan, se ordenan y se quitan.
+ * Las acciones llegan por props para usar la misma pantalla en Configuración y en el panel /emy.
+ */
 export function BannersCatalogo({
   slug,
   banners,
   maximo,
   opciones,
+  acciones = ACCIONES_PROPIAS,
 }: {
   slug: string;
   banners: Banner[];
   maximo: number;
   opciones: OpcionesEnlace;
+  acciones?: AccionesBanners;
 }) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
@@ -51,7 +64,7 @@ export function BannersCatalogo({
         setEstado({ error: "No pudimos abrir esa imagen. Prueba con otra foto." });
         return;
       }
-      const r = await agregarBannerAccion(datos);
+      const r = await acciones.agregar(datos);
       setEstado(r);
       if (r.ok) {
         formulario.current?.reset();
@@ -82,7 +95,7 @@ export function BannersCatalogo({
                 {b.texto && <p className="hidden truncate text-sm text-muted-foreground sm:block">{b.texto}</p>}
               </div>
               <div className="-mr-1 flex shrink-0 items-center">
-                <Button type="button" variant="ghost" size="icon" aria-label="Subir" disabled={ocupado || i === 0} onClick={() => accion(() => moverBannerAccion(b.id, -1))}>
+                <Button type="button" variant="ghost" size="icon" aria-label="Subir" disabled={ocupado || i === 0} onClick={() => accion(() => acciones.mover(b.id, -1))}>
                   <ArrowUp className="size-4" />
                 </Button>
                 <Button
@@ -91,11 +104,11 @@ export function BannersCatalogo({
                   size="icon"
                   aria-label="Bajar"
                   disabled={ocupado || i === banners.length - 1}
-                  onClick={() => accion(() => moverBannerAccion(b.id, 1))}
+                  onClick={() => accion(() => acciones.mover(b.id, 1))}
                 >
                   <ArrowDown className="size-4" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${b.titulo}`} disabled={ocupado} onClick={() => accion(() => quitarBannerAccion(b.id))}>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${b.titulo}`} disabled={ocupado} onClick={() => accion(() => acciones.quitar(b.id))}>
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
               </div>

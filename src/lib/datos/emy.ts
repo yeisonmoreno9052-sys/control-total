@@ -23,6 +23,7 @@ import { cuentaParaLimite, inicioDelMes } from "./lectura-factura";
 import { listarCategorias } from "./categorias";
 import { guardarFotoPorArchivo, guardarFotoProducto, obtenerFotoProducto } from "./fotos-producto";
 import { buscarProductos, contarFotos } from "./productos";
+import { agregarBanner, listarBanners, moverBanner, opcionesEnlaceBanner, quitarBanner } from "./banners";
 import { agregarIdeaCaja, listarIdeasCaja, moverIdeaCaja, productosParaIdea, quitarIdeaCaja } from "./ideas-caja";
 import { prisma } from "./cliente";
 import type { Resultado, Tx } from "./inventario";
@@ -943,4 +944,37 @@ export async function moverIdeaCajaLocal(ce: ContextoEmy, empresaId: string, neg
   const local = await localDeCliente(ce, empresaId, negocioId);
   if (!local) return { ok: false, error: "No encontramos ese local." };
   return moverIdeaCaja(contextoSoporte(ce, local), id, hacia);
+}
+
+// ─── Banners de la portada del catálogo de un local (soporte) ──────────────
+
+/** Banners de un local del cliente, con lo necesario para la pantalla de /emy. */
+export async function bannersLocal(ce: ContextoEmy, empresaId: string, negocioId: string) {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return null;
+  const ctx = contextoSoporte(ce, local);
+  const [n, banners, opciones] = await Promise.all([
+    prisma.negocio.findFirst({ where: { id: local.id }, select: { catalogoActivo: true, catalogoSlug: true } }),
+    listarBanners(ctx, local.id),
+    opcionesEnlaceBanner(ctx, local.id),
+  ]);
+  return { local, slug: n?.catalogoActivo ? n.catalogoSlug : null, banners, opciones };
+}
+
+export async function agregarBannerLocal(ce: ContextoEmy, empresaId: string, negocioId: string, entrada: unknown, bytes: Uint8Array): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return agregarBanner(contextoSoporte(ce, local), local.id, entrada, bytes);
+}
+
+export async function quitarBannerLocal(ce: ContextoEmy, empresaId: string, negocioId: string, id: string): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return quitarBanner(contextoSoporte(ce, local), id);
+}
+
+export async function moverBannerLocal(ce: ContextoEmy, empresaId: string, negocioId: string, id: string, hacia: -1 | 1): Promise<Resultado> {
+  const local = await localDeCliente(ce, empresaId, negocioId);
+  if (!local) return { ok: false, error: "No encontramos ese local." };
+  return moverBanner(contextoSoporte(ce, local), id, hacia);
 }

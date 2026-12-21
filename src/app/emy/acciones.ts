@@ -18,6 +18,9 @@ import {
   ponerFotoPorArchivoLocal,
   restablecerContrasenaCliente,
   agregarIdeaCajaLocal,
+  agregarBannerLocal,
+  quitarBannerLocal,
+  moverBannerLocal,
   quitarIdeaCajaLocal,
   moverIdeaCajaLocal,
 } from "@/lib/datos/emy";
@@ -309,5 +312,38 @@ export async function moverIdeaCajaLocalAccion(empresaId: string, negocioId: str
   const ce = await obtenerSuperadmin();
   const r = await moverIdeaCajaLocal(ce, String(empresaId), String(negocioId), String(id), hacia === -1 ? -1 : 1);
   revalidatePath(`/emy/${empresaId}/ideas/${negocioId}`);
+  return r.ok ? { ok: true } : { error: r.error };
+}
+
+// ─── Banners de la portada del catálogo (soporte) ───────────────────────────
+
+export async function agregarBannerLocalAccion(empresaId: string, negocioId: string, formulario: FormData): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const archivo = formulario.get("foto");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Escoge la foto del banner." };
+  if (archivo.size > FOTO_MAXIMO) return { error: "La foto pesa demasiado. Prueba con otra." };
+  const r = await agregarBannerLocal(
+    ce,
+    String(empresaId),
+    String(negocioId),
+    { titulo: String(formulario.get("titulo") ?? ""), texto: String(formulario.get("texto") ?? ""), enlace: String(formulario.get("enlace") ?? "") },
+    new Uint8Array(await archivo.arrayBuffer()),
+  );
+  if (!r.ok) return { error: r.error, campos: r.campos };
+  revalidatePath(`/emy/${empresaId}/banners/${negocioId}`);
+  return { ok: true };
+}
+
+export async function quitarBannerLocalAccion(empresaId: string, negocioId: string, id: string): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const r = await quitarBannerLocal(ce, String(empresaId), String(negocioId), String(id));
+  revalidatePath(`/emy/${empresaId}/banners/${negocioId}`);
+  return r.ok ? { ok: true } : { error: r.error };
+}
+
+export async function moverBannerLocalAccion(empresaId: string, negocioId: string, id: string, hacia: -1 | 1): Promise<EstadoCatalogo> {
+  const ce = await obtenerSuperadmin();
+  const r = await moverBannerLocal(ce, String(empresaId), String(negocioId), String(id), hacia === -1 ? -1 : 1);
+  revalidatePath(`/emy/${empresaId}/banners/${negocioId}`);
   return r.ok ? { ok: true } : { error: r.error };
 }
