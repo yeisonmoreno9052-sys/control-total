@@ -13,7 +13,18 @@ import { useBolsa } from "../bolsa";
 
 const serif = "font-[family-name:var(--ct-serif)]";
 
-type Elegido = { productoId: string; clave: string; nombre: string; variante: string | null; talla: string | null; color: string | null; precio: number; foto: string | null; cantidad: number };
+type Elegido = {
+  productoId: string;
+  clave: string;
+  nombre: string;
+  variante: string | null;
+  talla: string | null;
+  color: string | null;
+  precio: number;
+  foto: string | null;
+  cantidad: number;
+  bajoPedido?: boolean;
+};
 
 const nombreVariante = (v: VarianteCatalogo) => [v.talla, v.color].filter(Boolean).join(" · ") || null;
 
@@ -32,6 +43,7 @@ const elegido = (t: TarjetaCatalogo, v: VarianteCatalogo, cantidad = 1): Elegido
   precio: v.precioPromo ?? v.precio,
   foto: v.foto ?? t.foto,
   cantidad,
+  bajoPedido: v.bajoPedido,
 });
 
 /** Los productos de una idea que hoy se pueden pedir (con stock), sin pasarse del máximo de la caja. */
@@ -136,6 +148,7 @@ export function ArmarCaja({
         color: e.color,
         cantidad: e.cantidad,
         precio: conDescuento(e.precio, descuento),
+        bajoPedido: e.bajoPedido,
       })),
       [...new Set(elegidos.map((e) => e.clave))],
       false,

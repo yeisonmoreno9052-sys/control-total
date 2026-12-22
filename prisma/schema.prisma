@@ -371,6 +371,8 @@ model Producto {
   sellos          String[]          @default([])
   /// Beneficios y modo de uso para el catálogo en línea. Igual en toda la prenda.
   detalleCatalogo String?
+  /// Catálogo: cuando se acaba sigue saliendo como "Bajo pedido" (solo si se cuenta el stock).
+  bajoPedido      Boolean  @default(false)
   /// Costo promedio ponderado, en pesos enteros.
   costo           Int               @default(0)
   /// Precio de venta al público (IVA incluido), en pesos enteros.

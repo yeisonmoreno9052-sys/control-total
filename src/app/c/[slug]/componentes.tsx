@@ -76,6 +76,7 @@ export function Etiquetas({ tarjeta, grande = false }: { tarjeta: TarjetaCatalog
       {tarjeta.promo && <span className={`bg-[#8c2a2a] text-white ${t}`}>{tarjeta.promo.etiqueta}</span>}
       {tarjeta.nuevo && <span className={`bg-[var(--ct-noche)] text-[var(--ct-acentoClaro)] ${t}`}>Nuevo</span>}
       {tarjeta.ultimas && <span className={`bg-[var(--ct-acentoClaro)] text-[var(--ct-noche)] ${t}`}>Últimas</span>}
+      {tarjeta.bajoPedido && <span className={`border border-[var(--ct-noche)] bg-white/90 text-[var(--ct-noche)] ${t}`}>Bajo pedido</span>}
     </span>
   );
 }

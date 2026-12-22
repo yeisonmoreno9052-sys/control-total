@@ -67,11 +67,13 @@ export type LineaPedido = {
   /** Precio por unidad que ve el cliente (con la promoción, si hay). */
   precio: number;
   link?: string;
+  /** Se acabó y se pide al proveedor: el negocio lo ve en el mensaje. */
+  bajoPedido?: boolean;
 };
 
 /** Un renglón legible: "Jean Rosalía · Talla 8 · Negro" ("Exfoliante · Aroma Mango" en belleza). */
-export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color">, p: Palabras = PALABRAS_ROPA) {
-  return [l.nombre, l.talla ? `${p.talla} ${l.talla}` : null, l.color].filter(Boolean).join(" · ");
+export function describirLinea(l: Pick<LineaPedido, "nombre" | "talla" | "color" | "bajoPedido">, p: Palabras = PALABRAS_ROPA) {
+  return [l.nombre, l.talla ? `${p.talla} ${l.talla}` : null, l.color, l.bajoPedido ? "(bajo pedido)" : null].filter(Boolean).join(" · ");
 }
 
 /**
@@ -101,6 +103,7 @@ export function mensajePedido(
       `🛍️ *${l.nombre}*`,
       l.talla ? `${p.talla}: *${l.talla}*` : null,
       l.color ? `Color: *${l.color}*` : null,
+      l.bajoPedido ? "Bajo pedido (se acabó en la tienda)" : null,
       `Precio: *${formatearPesos(l.precio)}*`,
       l.link ?? null,
       "",
@@ -191,6 +194,8 @@ export type FilaCatalogo = {
   precioVenta: number;
   stock: number;
   controlaStock: boolean;
+  /** Cuando se acaba sigue saliendo "Bajo pedido". */
+  bajoPedido?: boolean;
   fotoEn: Date | null;
   creadoEn: Date;
   categoria: string | null;
@@ -199,7 +204,21 @@ export type FilaCatalogo = {
   detalle?: string | null;
 };
 
-export type VarianteCatalogo = { id: string; talla: string | null; color: string | null; stock: number; precio: number; precioPromo: number | null; foto: string | null };
+export type VarianteCatalogo = {
+  id: string;
+  talla: string | null;
+  color: string | null;
+  /** Lo que se puede pedir: el stock, 99 si no se cuenta o UNIDADES_BAJO_PEDIDO si va bajo pedido. */
+  stock: number;
+  precio: number;
+  precioPromo: number | null;
+  foto: string | null;
+  /** Se acabó, pero se puede pedir (llega en unos días). */
+  bajoPedido?: boolean;
+};
+
+/** Cuántas unidades se dejan pedir de algo que va bajo pedido. */
+export const UNIDADES_BAJO_PEDIDO = 10;
 
 export type FotoExtraCatalogo = { id: string; color: string | null };
 
@@ -224,6 +243,8 @@ export type TarjetaCatalogo = {
   unidades: number;
   nuevo: boolean;
   ultimas: boolean;
+  /** No queda nada en la tienda: todo lo que se ve es bajo pedido. */
+  bajoPedido: boolean;
   /** Sellos ("Vegano"…) y beneficios / modo de uso, para la ficha. */
   sellos: string[];
   detalle: string | null;
@@ -272,16 +293,21 @@ export function armarTarjetas(
   const limiteNuevo = ahora.getTime() - DIAS_NUEVO * 86_400_000;
   const tarjetas: TarjetaCatalogo[] = [];
   for (const [clave, g] of grupos) {
-    const variantes: VarianteCatalogo[] = g.map((f) => ({
-      id: f.id,
-      talla: f.talla,
-      color: f.color,
-      stock: f.controlaStock ? Math.max(0, Math.floor(f.stock)) : 99,
-      precio: f.precioVenta,
-      precioPromo: precioConPromo(f.precioVenta, f.promo, hoy),
-      // Id del producto + versión, para que el celular pida la foto nueva cuando cambia.
-      foto: f.fotoEn ? `${f.id}?v=${f.fotoEn.getTime()}` : null,
-    }));
+    const variantes: VarianteCatalogo[] = g.map((f) => {
+      const enTienda = f.controlaStock ? Math.max(0, Math.floor(f.stock)) : 99;
+      const pedido = enTienda <= 0 && !!f.bajoPedido;
+      return {
+        id: f.id,
+        talla: f.talla,
+        color: f.color,
+        stock: pedido ? UNIDADES_BAJO_PEDIDO : enTienda,
+        precio: f.precioVenta,
+        precioPromo: precioConPromo(f.precioVenta, f.promo, hoy),
+        // Id del producto + versión, para que el celular pida la foto nueva cuando cambia.
+        foto: f.fotoEn ? `${f.id}?v=${f.fotoEn.getTime()}` : null,
+        ...(pedido ? { bajoPedido: true } : {}),
+      };
+    });
     const conStock = variantes.filter((v) => v.stock > 0);
     if (!conStock.length) continue;
     const base = g[0];
@@ -303,7 +329,8 @@ export function armarTarjetas(
       }
     }
     tallas.sort((a, b) => ordenTalla(a.talla, b.talla));
-    const unidades = conStock.reduce((s, v) => s + v.stock, 0);
+    const enTienda = conStock.filter((v) => !v.bajoPedido);
+    const unidades = enTienda.reduce((s, v) => s + v.stock, 0);
     const controla = g.some((f) => f.controlaStock);
     // La foto: primero una de una talla que haya; si no, cualquiera.
     const foto = conStock.find((v) => v.foto)?.foto ?? variantes.find((v) => v.foto)?.foto ?? null;
@@ -328,7 +355,8 @@ export function armarTarjetas(
       variantes,
       unidades,
       nuevo: g.some((f) => f.creadoEn.getTime() >= limiteNuevo),
-      ultimas: controla && unidades <= UNIDADES_ULTIMAS,
+      ultimas: controla && enTienda.length > 0 && unidades <= UNIDADES_ULTIMAS,
+      bajoPedido: enTienda.length === 0,
       sellos: g.find((f) => f.sellos?.length)?.sellos ?? [],
       detalle: g.find((f) => f.detalle)?.detalle ?? null,
     });

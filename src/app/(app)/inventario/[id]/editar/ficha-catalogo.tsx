@@ -13,6 +13,7 @@ import { guardarFichaCatalogoAccion } from "../../acciones";
 export function FichaCatalogo({ productoId, ficha }: { productoId: string; ficha: Ficha }) {
   const [sellos, setSellos] = useState<string[]>(ficha.sellos);
   const [detalle, setDetalle] = useState(ficha.detalle);
+  const [bajoPedido, setBajoPedido] = useState(ficha.bajoPedido);
   const [estado, setEstado] = useState<{ error?: string; ok?: boolean }>({});
   const [guardando, iniciar] = useTransition();
 
@@ -24,8 +25,8 @@ export function FichaCatalogo({ productoId, ficha }: { productoId: string; ficha
   return (
     <section className="mb-6 space-y-4 rounded-2xl border bg-card p-4 shadow-suave md:p-5">
       <div>
-        <p className="font-medium">Sellos y beneficios en el catálogo</p>
-        <p className="text-sm text-muted-foreground">Las clientas los ven en la ficha del producto. Quedan igual en todos sus aromas, tallas o colores.</p>
+        <p className="font-medium">En la tienda en línea</p>
+        <p className="text-sm text-muted-foreground">Sellos, beneficios y si se vende bajo pedido. Quedan igual en todos sus aromas, tallas o colores.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {SELLOS.map((s) => {
@@ -61,17 +62,34 @@ export function FichaCatalogo({ productoId, ficha }: { productoId: string; ficha
           placeholder={"Exfolia y deja la piel suave.\nModo de uso: aplica en la ducha con masajes circulares y enjuaga."}
         />
       </div>
+      <label className="flex items-start gap-3 rounded-lg border p-3">
+        <input
+          type="checkbox"
+          checked={bajoPedido}
+          onChange={(ev) => {
+            setEstado({});
+            setBajoPedido(ev.target.checked);
+          }}
+          className="mt-0.5 size-5 accent-[var(--primary)]"
+        />
+        <span>
+          <span className="font-medium">Vender bajo pedido cuando se acabe</span>
+          <span className="block text-sm text-muted-foreground">
+            Cuando llegue a 0 sigue saliendo en la tienda con la etiqueta &quot;Bajo pedido&quot;, y la clienta lo puede pedir. Mientras haya unidades se vende normal.
+          </span>
+        </span>
+      </label>
       <AvisoError mensaje={estado.error} />
       <Button
         type="button"
         disabled={guardando}
         onClick={() =>
           iniciar(async () => {
-            setEstado(await guardarFichaCatalogoAccion(productoId, sellos, detalle));
+            setEstado(await guardarFichaCatalogoAccion(productoId, sellos, detalle, bajoPedido));
           })
         }
       >
-        {guardando ? "Guardando…" : estado.ok ? "Guardado ✓" : "Guardar sellos y beneficios"}
+        {guardando ? "Guardando…" : estado.ok ? "Guardado ✓" : "Guardar"}
       </Button>
     </section>
   );

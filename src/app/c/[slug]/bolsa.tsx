@@ -24,6 +24,7 @@ export type ItemBolsa = {
   cantidad: number;
   foto: string | null;
   link: string;
+  bajoPedido?: boolean;
 };
 
 type Bolsa = {
@@ -371,7 +372,7 @@ function PanelBolsa({ cerrar }: { cerrar: () => void }) {
                   type="button"
                   onClick={() =>
                     pedir(
-                      items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, talla: i.talla, color: i.color, cantidad: i.cantidad, precio: i.precio, link: i.link })),
+                      items.map((i) => ({ productoId: i.productoId, nombre: i.nombre, talla: i.talla, color: i.color, cantidad: i.cantidad, precio: i.precio, link: i.link, bajoPedido: i.bajoPedido })),
                       items.map((i) => i.clave),
                       true,
                     )

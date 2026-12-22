@@ -119,6 +119,7 @@ const camposPublicos = {
   creadoEn: true,
   sellos: true,
   detalleCatalogo: true,
+  bajoPedido: true,
   categoria: { select: { nombre: true } },
   promocion: { select: { nombre: true, tipo: true, valor: true, desde: true, hasta: true, activa: true } },
 } as const;
@@ -137,6 +138,7 @@ type FilaDb = {
   creadoEn: Date;
   sellos: string[];
   detalleCatalogo: string | null;
+  bajoPedido: boolean;
   categoria: { nombre: string } | null;
   promocion: { nombre: string; tipo: "PORCENTAJE" | "PRECIO"; valor: number; desde: Date; hasta: Date; activa: boolean } | null;
 };
@@ -155,6 +157,7 @@ function aFila(f: FilaDb): FilaCatalogo {
     precioVenta: f.precioVenta,
     stock: Number(f.stock.toString()),
     controlaStock: f.controlaStock,
+    bajoPedido: f.bajoPedido,
     fotoEn: f.fotoEn,
     creadoEn: f.creadoEn,
     categoria: f.categoria?.nombre ?? null,
@@ -184,7 +187,7 @@ const vendible = (negocioId: string) => ({
   negocioId,
   activo: true,
   precioVenta: { gt: 0 },
-  OR: [{ stock: { gt: 0 } }, { controlaStock: false }],
+  OR: [{ stock: { gt: 0 } }, { controlaStock: false }, { bajoPedido: true }],
   // Un kit sale solo si todo lo que trae está activo y con stock.
   NOT: { esKit: true, componentesKit: { some: { componente: { OR: [{ activo: false }, { controlaStock: true, stock: { lte: 0 } }] } } } },
 });
