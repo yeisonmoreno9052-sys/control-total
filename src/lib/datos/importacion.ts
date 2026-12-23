@@ -55,6 +55,12 @@ export const COLUMNAS = [
   },
   { clave: "talla", titulo: "Talla", ejemplo: "", nota: "Solo ropa y calzado: S, M, L, 8, 38… Necesita la columna Prenda." },
   { clave: "color", titulo: "Color", ejemplo: "", nota: "Solo ropa y calzado. Opcional: Negro, Beige…" },
+  {
+    clave: "bajoPedido",
+    titulo: "Bajo pedido",
+    ejemplo: "",
+    nota: "sí o no. Sí = en la tienda en línea se sigue ofreciendo aunque se acabe (se pide al proveedor). Vacío = no cambia.",
+  },
 ] as const;
 
 type Clave = (typeof COLUMNAS)[number]["clave"];
@@ -79,6 +85,7 @@ const ALIAS: Record<string, Clave> = {
   talla: "talla", tallas: "talla", size: "talla", numero: "talla",
   aroma: "talla", aromas: "talla", tamano: "talla", tono: "talla", presentacion: "talla",
   color: "color", colores: "color",
+  "bajo pedido": "bajoPedido", "sobre pedido": "bajoPedido", "por encargo": "bajoPedido", encargo: "bajoPedido",
 };
 
 /** "sí"/"no" escrito a mano → true/false; vacío → undefined (no se toca). */
@@ -207,6 +214,7 @@ type ProductoImportado = {
     condicion?: string;
     controlaStock?: boolean;
     botonRapido?: boolean;
+    bajoPedido?: boolean;
     prendaId?: string | null;
     prenda?: string | null;
     talla?: string | null;
@@ -348,8 +356,10 @@ async function analizar(ctx: Contexto, negocioId: string, archivo: Uint8Array, n
 
     const controlaStock = leerSiNo(v.controlaStock);
     const botonRapido = leerSiNo(v.botonRapido);
-    if (controlaStock === null || botonRapido === null) {
-      errorFila(`Escribe sí o no en "${controlaStock === null ? "Controlar stock" : "Botón rápido"}".`);
+    const bajoPedido = leerSiNo(v.bajoPedido);
+    if (controlaStock === null || botonRapido === null || bajoPedido === null) {
+      const columna = controlaStock === null ? "Controlar stock" : botonRapido === null ? "Botón rápido" : "Bajo pedido";
+      errorFila(`Escribe sí o no en "${columna}".`);
       continue;
     }
     const seCuenta = controlaStock ?? existente?.controlaStock ?? true;
@@ -427,7 +437,13 @@ async function analizar(ctx: Contexto, negocioId: string, archivo: Uint8Array, n
       codigo,
       existenteId: existente?.id ?? null,
       categoria: categoriaNombre || null,
-      datos: { ...validado.data, codigoBarras: validado.data.codigoBarras ?? null, ...datosPrenda },
+      datos: {
+        ...validado.data,
+        codigoBarras: validado.data.codigoBarras ?? null,
+        ...datosPrenda,
+        // Vacío = no se toca (en uno nuevo queda en no, el valor de la base).
+        ...(bajoPedido === undefined ? {} : { bajoPedido }),
+      },
       stock,
     });
   }
