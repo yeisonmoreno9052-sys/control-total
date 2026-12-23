@@ -67,12 +67,16 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
   // sin sombra ni letras encima; los lados se llenan con la misma imagen difuminada.
   const soloImagen = !b.titulo;
 
-  // Todos de solo imagen: la imagen va a su tamaño natural, a lo ancho de la página
-  // (sin franjas difuminadas ni recorte). Pasan una tras otra con el mismo fundido.
+  // Todos de solo imagen: la imagen va completa, a su tamaño natural. En el celular de borde
+  // a borde; en el computador sobre una franja del color de la tienda (marco), al ancho de
+  // la página. Pasan una tras otra con el mismo fundido.
   if (banners.every((x) => !x.titulo)) {
     return (
-      <section aria-label="Novedades de la tienda" className="relative bg-[var(--ct-noche)] md:mt-6 md:bg-transparent">
-        <div className="relative">
+      <section
+        aria-label="Novedades de la tienda"
+        className="relative bg-[var(--ct-noche)] md:mx-[calc(50%-50vw)] md:px-5 md:pt-7 md:pb-3"
+      >
+        <div className="relative mx-auto max-w-6xl md:shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
           {banners.map((x, i) => {
             const img = (
               // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
@@ -93,7 +97,7 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
           })}
         </div>
         {banners.length > 1 && (
-          <div className="flex justify-center py-2">
+          <div className="flex justify-center py-2 md:pt-3 md:pb-0">
             <Puntos items={banners.map((x, i) => ({ id: x.id, nombre: `Banner ${i + 1}` }))} actual={actual} elegir={setActual} />
           </div>
         )}
