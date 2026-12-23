@@ -252,7 +252,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
             <span className={`${serif} block text-[22px] leading-tight font-medium text-white`}>
               Arma tu caja de <i className="text-[var(--ct-acentoClaro)]">regalo</i>
             </span>
-            <span className="block text-[12.5px] text-white/75">Escoge 3 a 5 productos y ahorra hasta 10 %. Con dedicatoria.</span>
+            <span className="block text-[12.5px] text-white/75">Escoge 3 a 8 productos y ahorra hasta 10 %. Con dedicatoria.</span>
           </span>
           <span aria-hidden="true" className="text-xl">›</span>
         </Link>

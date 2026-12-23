@@ -86,7 +86,7 @@ export function SelectorPrenda({
     setFalta(true);
     return false;
   };
-  const linea = () => ({ productoId: variante?.id, nombre: tarjeta.nombre, talla: variante?.talla ?? null, color: variante?.color ?? null, cantidad: 1, precio, link: linkPrenda });
+  const linea = () => ({ productoId: variante?.id, nombre: tarjeta.nombre, talla: variante?.talla ?? null, color: variante?.color ?? null, cantidad: 1, precio, link: linkPrenda, bajoPedido: variante?.bajoPedido });
 
   return (
     <div className="md:grid md:grid-cols-2 md:gap-8 md:px-4 md:pt-6">
@@ -206,7 +206,14 @@ export function SelectorPrenda({
           </div>
         )}
 
-        {completa && !agotada && variante && (
+        {completa && !agotada && variante?.bajoPedido && (
+          <p className="border-l-2 border-[var(--ct-acento)] bg-[var(--ct-suave)] px-3 py-2 text-[13px] leading-snug text-[var(--ct-tinta)]">
+            <b className="font-semibold">Bajo pedido.</b> Se nos acabó{variante.talla ? ` en ${palabras.tallaMin} ${variante.talla}` : ""}, pero te lo
+            pedimos: llega en unos días y te confirmamos por WhatsApp.
+          </p>
+        )}
+
+        {completa && !agotada && variante && !variante.bajoPedido && (
           <p className="text-[13px] font-medium text-emerald-700">
             ● {mostrarCantidad && variante.stock < 99 ? `Disponible: ${variante.stock === 1 ? "queda 1" : `quedan ${variante.stock}`}` : "Disponible"}
             {variante.talla ? ` en ${palabras.tallaMin} ${variante.talla}` : ""}
@@ -240,6 +247,7 @@ export function SelectorPrenda({
                   precio,
                   foto: foto ? `/c/${slug}/foto/${foto}` : null,
                   link: linkPrenda,
+                  bajoPedido: variante.bajoPedido,
                 });
                 setAgregada(true);
               }}

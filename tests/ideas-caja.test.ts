@@ -82,7 +82,7 @@ describe("Ideas para tu caja", () => {
   it("revisa el nombre, cuántos productos, la foto y el máximo", async () => {
     expect((await poner("")).ok).toBe(false);
     expect((await poner("Dos", ids.slice(0, 2))).ok).toBe(false);
-    expect((await poner("Seis", [...ids, ids[0], ids[1]])).ok).toBe(false);
+    expect((await poner("Nueve", [...ids, ...ids, ids[0]])).ok).toBe(false);
     expect((await agregarIdeaCaja(e.ctx.admin, e.motos.id, { nombre: "x", productoIds: ids.slice(0, 3) }, new Uint8Array([1, 2, 3]))).ok).toBe(false);
     for (let i = 0; i < MAX_IDEAS; i++) expect((await poner(`Idea ${i}`)).ok).toBe(true);
     expect((await poner("Una más")).ok).toBe(false);

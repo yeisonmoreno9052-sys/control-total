@@ -176,7 +176,7 @@ export function IdeasInicio({ slug, ideas }: { slug: string; ideas: IdeaPublica[
         <span className={`${serif} text-[28px] leading-tight font-medium md:text-[32px]`}>
           Arma tu caja de <i className="text-[var(--ct-acentoClaro)]">regalo</i>
         </span>
-        <span className="text-[13px] text-white/80">Escoge de 3 a 5 productos · ahorra hasta 10 % · con dedicatoria</span>
+        <span className="text-[13px] text-white/80">Escoge de 3 a 8 productos · ahorra hasta 10 % · con dedicatoria</span>
         <span className="inline-flex h-12 items-center justify-center self-start bg-[var(--ct-acentoClaro)] px-7 text-[11px] font-semibold tracking-[0.2em] text-[var(--ct-noche)] uppercase md:self-auto">
           Empezar
         </span>

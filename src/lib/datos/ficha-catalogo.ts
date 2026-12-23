@@ -7,19 +7,20 @@ import { datosDe } from "./alcance";
 import type { Contexto } from "./contexto";
 import type { Resultado } from "./inventario";
 
-export type FichaCatalogo = { sellos: string[]; detalle: string };
+export type FichaCatalogo = { sellos: string[]; detalle: string; bajoPedido: boolean };
 
 const esquemaFicha = z.object({
   sellos: z.array(z.string()).max(SELLOS.length).default([]).refine((l) => l.every(esSello), "Escoge sellos de la lista."),
   detalle: z.string().trim().max(MAX_DETALLE, `Máximo ${MAX_DETALLE} letras.`).default(""),
+  bajoPedido: z.boolean().default(false),
 });
 
 export async function obtenerFichaCatalogo(ctx: Contexto, productoId: string): Promise<FichaCatalogo | null> {
   const p = await datosDe(ctx).producto.findFirst({
     where: { id: String(productoId).slice(0, 40) },
-    select: { sellos: true, detalleCatalogo: true },
+    select: { sellos: true, detalleCatalogo: true, bajoPedido: true },
   });
-  return p ? { sellos: p.sellos, detalle: p.detalleCatalogo ?? "" } : null;
+  return p ? { sellos: p.sellos, detalle: p.detalleCatalogo ?? "", bajoPedido: p.bajoPedido } : null;
 }
 
 export async function guardarFichaCatalogo(ctx: Contexto, productoId: string, entrada: unknown): Promise<Resultado> {
@@ -33,7 +34,7 @@ export async function guardarFichaCatalogo(ctx: Contexto, productoId: string, en
   const sellos = SELLOS.filter((s) => r.data.sellos.includes(s));
   await datos.producto.updateMany({
     where: p.prendaId ? { prendaId: p.prendaId, negocioId: p.negocioId } : { id: p.id },
-    data: { sellos, detalleCatalogo: r.data.detalle || null },
+    data: { sellos, detalleCatalogo: r.data.detalle || null, bajoPedido: r.data.bajoPedido },
   });
   return { ok: true, id: p.id };
 }

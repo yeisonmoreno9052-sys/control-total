@@ -291,9 +291,14 @@ export async function crearCategoriaRapidaAccion(
 }
 
 /** Sellos y beneficios / modo de uso para la ficha del catálogo. */
-export async function guardarFichaCatalogoAccion(productoId: string, sellos: string[], detalle: string): Promise<EstadoFormulario> {
+export async function guardarFichaCatalogoAccion(
+  productoId: string,
+  sellos: string[],
+  detalle: string,
+  bajoPedido = false,
+): Promise<EstadoFormulario> {
   const ctx = await contextoInventario();
-  const r = await guardarFichaCatalogo(ctx, productoId, { sellos, detalle });
+  const r = await guardarFichaCatalogo(ctx, productoId, { sellos, detalle, bajoPedido: !!bajoPedido });
   if (!r.ok) return { error: r.error };
   revalidatePath(`/inventario/${productoId}/editar`);
   return { ok: true };
