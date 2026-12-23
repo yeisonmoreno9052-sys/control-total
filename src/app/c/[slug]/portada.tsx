@@ -66,6 +66,41 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
   // Banner de solo imagen: la imagen ya trae su texto, así que se ve completa (sin recortar),
   // sin sombra ni letras encima; los lados se llenan con la misma imagen difuminada.
   const soloImagen = !b.titulo;
+
+  // Todos de solo imagen: la imagen va a su tamaño natural, a lo ancho de la página
+  // (sin franjas difuminadas ni recorte). Pasan una tras otra con el mismo fundido.
+  if (banners.every((x) => !x.titulo)) {
+    return (
+      <section aria-label="Novedades de la tienda" className="relative bg-[var(--ct-noche)] md:mt-6 md:bg-transparent">
+        <div className="relative">
+          {banners.map((x, i) => {
+            const img = (
+              // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
+              <img src={x.foto} alt="Novedades de la tienda" loading={i === 0 ? "eager" : "lazy"} className="block h-auto w-full" />
+            );
+            const capa = `${i === 0 ? "relative" : "absolute inset-0"} transition-opacity duration-[1400ms] ease-out ${
+              i === actual ? "opacity-100" : "pointer-events-none opacity-0"
+            }`;
+            return x.href ? (
+              <Link key={x.id} href={x.href} aria-label="Ver ahora" className={`block ${capa}`}>
+                {img}
+              </Link>
+            ) : (
+              <div key={x.id} className={capa}>
+                {img}
+              </div>
+            );
+          })}
+        </div>
+        {banners.length > 1 && (
+          <div className="flex justify-center py-2">
+            <Puntos items={banners.map((x, i) => ({ id: x.id, nombre: `Banner ${i + 1}` }))} actual={actual} elegir={setActual} />
+          </div>
+        )}
+      </section>
+    );
+  }
+
   const contenido = (
     <>
       <p key={b.id} className="animate-[ct-aparecer_700ms_ease-out_both]" aria-live="polite">
