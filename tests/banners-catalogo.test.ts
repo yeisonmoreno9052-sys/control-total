@@ -43,8 +43,13 @@ describe("Banners del catálogo", () => {
     expect(await prisma.auditoria.count({ where: { entidad: "BannerCatalogo" } })).toBe(3);
   });
 
+  it("acepta un banner de solo imagen, sin frase", async () => {
+    expect((await poner("   ")).ok).toBe(true);
+    expect((await listarBanners(e.ctx.admin, e.motos.id)).map((x) => x.titulo)).toEqual([""]);
+  });
+
   it("revisa la frase, el enlace, la foto y el máximo", async () => {
-    expect((await poner("")).ok).toBe(false);
+    expect((await poner("x".repeat(41))).ok).toBe(false);
     expect((await poner("Hola", { enlace: "https://otro-sitio.com" })).ok).toBe(false);
     expect((await agregarBanner(e.ctx.admin, e.motos.id, { titulo: "Hola" }, new Uint8Array([1, 2, 3]))).ok).toBe(false);
     for (let i = 0; i < MAX_BANNERS; i++) expect((await poner(`B${i}`)).ok).toBe(true);

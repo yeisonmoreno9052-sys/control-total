@@ -63,6 +63,9 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
   const { actual, setActual, quieta } = useRotar(banners.length);
   const b = banners[actual];
   if (!b) return null;
+  // Banner de solo imagen: la imagen ya trae su texto, así que se ve completa (sin recortar),
+  // sin sombra ni letras encima; los lados se llenan con la misma imagen difuminada.
+  const soloImagen = !b.titulo;
   const contenido = (
     <>
       <p key={b.id} className="animate-[ct-aparecer_700ms_ease-out_both]" aria-live="polite">
@@ -78,20 +81,33 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
   );
   return (
     <section aria-label="Novedades de la tienda" className="relative h-[300px] overflow-hidden bg-[var(--ct-noche)] text-white sm:h-[380px] md:mx-[calc(50%-50vw)] md:h-[460px]">
-      {banners.map((x, i) => (
-        // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
-        <img
-          key={x.id}
-          src={x.foto}
-          alt=""
-          loading={i === 0 ? "eager" : "lazy"}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1400ms] ease-out ${i === actual ? "opacity-100" : "opacity-0"} ${
-            i === actual && !quieta ? "animate-[ct-acercar_7s_ease-out_both]" : ""
-          }`}
-        />
-      ))}
-      <div className="absolute inset-0 bg-gradient-to-t from-[var(--ct-noche)]/90 via-[var(--ct-noche)]/35 via-[55%] to-transparent" />
-      {b.href ? (
+      {banners.map((x, i) =>
+        x.titulo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada
+          <img
+            key={x.id}
+            src={x.foto}
+            alt=""
+            loading={i === 0 ? "eager" : "lazy"}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1400ms] ease-out ${i === actual ? "opacity-100" : "opacity-0"} ${
+              i === actual && !quieta ? "animate-[ct-acercar_7s_ease-out_both]" : ""
+            }`}
+          />
+        ) : (
+          <div key={x.id} className={`absolute inset-0 transition-opacity duration-[1400ms] ease-out ${i === actual ? "opacity-100" : "opacity-0"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada */}
+            <img src={x.foto} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- la foto ya viene achicada */}
+            <img src={x.foto} alt="Novedades de la tienda" loading={i === 0 ? "eager" : "lazy"} className="absolute inset-0 h-full w-full object-contain" />
+          </div>
+        ),
+      )}
+      {soloImagen ? (
+        b.href && <Link href={b.href} aria-label="Ver ahora" className="absolute inset-0" />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--ct-noche)]/90 via-[var(--ct-noche)]/35 via-[55%] to-transparent" />
+      )}
+      {soloImagen ? null : b.href ? (
         <Link href={b.href} className={`absolute bottom-6 block pr-16 md:bottom-12 ${alineado}`}>
           {contenido}
         </Link>
@@ -99,7 +115,7 @@ export function PortadaBanners({ banners }: { banners: BannerPublico[] }) {
         <div className={`absolute bottom-6 pr-16 md:bottom-12 ${alineado}`}>{contenido}</div>
       )}
       <div className="absolute right-5 bottom-7 md:right-[max(1.25rem,calc(50%-36rem+1rem))] md:bottom-12">
-        <Puntos items={banners.map((x) => ({ id: x.id, nombre: x.titulo }))} actual={actual} elegir={setActual} />
+        <Puntos items={banners.map((x, i) => ({ id: x.id, nombre: x.titulo || `Banner ${i + 1}` }))} actual={actual} elegir={setActual} />
       </div>
     </section>
   );

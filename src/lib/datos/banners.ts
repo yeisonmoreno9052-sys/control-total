@@ -17,7 +17,8 @@ export type Banner = { id: string; titulo: string; texto: string | null; enlace:
 
 /** Lo que el formulario manda. El enlace es interno al catálogo: nunca una dirección de afuera. */
 const esquemaBanner = z.object({
-  titulo: z.string().trim().min(1, "Escribe la frase grande del banner.").max(40, "Máximo 40 letras."),
+  // Vacía = banner de solo imagen (la imagen ya trae su propio texto).
+  titulo: z.string().trim().max(40, "Máximo 40 letras.").optional().default(""),
   texto: z.string().trim().max(80, "Máximo 80 letras.").optional().default(""),
   enlace: z
     .string()

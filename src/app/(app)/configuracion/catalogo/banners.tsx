@@ -91,7 +91,7 @@ export function BannersCatalogo({
               {/* eslint-disable-next-line @next/next/no-img-element -- foto propia ya achicada */}
               <img src={`/c/${slug}/banner/${b.id}`} alt="" className="h-12 w-16 shrink-0 rounded-md object-cover sm:h-16 sm:w-28" />
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-sm font-medium sm:text-base">{b.titulo}</p>
+                <p className="line-clamp-2 text-sm font-medium sm:text-base">{b.titulo || "Solo imagen (sin texto)"}</p>
                 {b.texto && <p className="hidden truncate text-sm text-muted-foreground sm:block">{b.texto}</p>}
               </div>
               <div className="-mr-1 flex shrink-0 items-center">
@@ -108,7 +108,7 @@ export function BannersCatalogo({
                 >
                   <ArrowDown className="size-4" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${b.titulo}`} disabled={ocupado} onClick={() => accion(() => acciones.quitar(b.id))}>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${b.titulo || "banner"}`} disabled={ocupado} onClick={() => accion(() => acciones.quitar(b.id))}>
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
               </div>
@@ -134,8 +134,13 @@ export function BannersCatalogo({
             )}
             <input name="foto" type="file" accept="image/*" className="sr-only" onChange={(ev) => elegirFoto(ev.target.files?.[0])} />
           </label>
-          <Campo id="titulo" etiqueta="Frase grande" error={e.titulo} ayuda='Corta. Por ejemplo: "Regala amor propio".'>
-            <Input id="titulo" name="titulo" maxLength={40} required placeholder="Regala amor propio" />
+          <Campo
+            id="titulo"
+            etiqueta="Frase grande (opcional)"
+            error={e.titulo}
+            ayuda='Corta. Por ejemplo: "Regala amor propio". Déjala vacía si la imagen ya trae su texto: se ve completa, sin letras encima.'
+          >
+            <Input id="titulo" name="titulo" maxLength={40} placeholder="Regala amor propio" />
           </Campo>
           <Campo id="texto" etiqueta="Frase pequeña (opcional)" error={e.texto}>
             <Input id="texto" name="texto" maxLength={80} placeholder="Kits de Navidad con 15% de descuento" />
