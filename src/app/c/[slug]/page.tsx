@@ -168,7 +168,13 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         <BotonBolsa />
       </Encabezado>
 
-      {editorial ? (
+      {editorial && banners.some((b) => !b.titulo) ? (
+        // Con un banner de solo imagen, la portada va a todo el ancho para que se vea completa.
+        <>
+          <PortadaBanners banners={banners} />
+          <Promesas tienda={tienda} />
+        </>
+      ) : editorial ? (
         entrada && (
           <>
             <PortadaEditorial items={diapositivasEditorial} regalo={tienda.cajaRegalo ? `/c/${tienda.slug}/regalo` : null} />
