@@ -43,6 +43,29 @@ describe("cargar inventario desde el panel de EMY", () => {
     expect(await prisma.accionEmy.count({ where: { accion: "IMPORTAR_INVENTARIO", empresaId: e.camila.id } })).toBe(1);
   });
 
+  it("la columna Bajo pedido marca, desmarca o deja igual cada producto", async () => {
+    const libro = async (filas: (string | number)[][]) => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Productos");
+      ws.addRow(["Código", "Nombre", "Precio de venta", "Stock", "Bajo pedido"]);
+      filas.forEach((f) => ws.addRow(f));
+      return new Uint8Array(await wb.xlsx.writeBuffer());
+    };
+    const cargar = async (filas: (string | number)[][]) =>
+      importarInventarioLocal(ce, e.camila.id, e.ferreteria.id, await libro(filas), "juanito.xlsx", true);
+    const marcas = async () =>
+      (await prisma.producto.findMany({ where: { codigo: { startsWith: "KS-" } }, orderBy: { codigo: "asc" } })).map((p) => p.bajoPedido);
+
+    expect(await cargar([["KS-093", "Pretzel Chantilly", 38000, 0, "sí"], ["KS-094", "Be my Cookie", 28000, 0, ""]])).toMatchObject({ ok: true, nuevos: 2 });
+    expect(await marcas()).toEqual([true, false]);
+    // Vacío no cambia lo que ya tenía; "no" lo quita.
+    expect(await cargar([["KS-093", "Pretzel Chantilly", 38000, 0, ""], ["KS-094", "Be my Cookie", 28000, 0, "si"]])).toMatchObject({ ok: true });
+    expect(await marcas()).toEqual([true, true]);
+    await cargar([["KS-093", "Pretzel Chantilly", 38000, 0, "no"]]);
+    expect(await marcas()).toEqual([false, true]);
+    expect(await cargar([["KS-095", "Body Party", 38000, 0, "tal vez"]])).toMatchObject({ ok: false });
+  });
+
   it("no carga en un local de otra empresa ni deja entrar a quien no es superadmin", async () => {
     const archivo = await excel();
     expect(await importarInventarioLocal(ce, e.camila.id, e.tiendaOtra.id, archivo, "x.xlsx", true)).toBeNull();
