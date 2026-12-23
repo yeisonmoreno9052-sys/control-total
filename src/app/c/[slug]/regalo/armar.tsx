@@ -164,8 +164,12 @@ export function ArmarCaja({
       : n === 3
         ? "¡Lista! Agrega 1 más y ahorras 5 %"
         : n === 4
-          ? "¡Lista con 5 %! Agrega 1 más y ahorras 10 %"
-          : "¡Caja llena con 10 % de descuento!";
+          ? "¡Lista con 5 %! Agrega 1 más y ahorras 7 %"
+          : n === 5
+            ? "¡Lista con 7 %! Agrega 1 más y ahorras 10 %"
+            : n >= MAX_REGALO
+              ? "¡Caja llena con 10 % de descuento!"
+              : "¡Caja grande con 10 % de descuento!";
 
   const [minFecha] = useState(hoyBogota);
 

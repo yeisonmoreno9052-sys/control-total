@@ -1,5 +1,5 @@
-// "Arma tu caja de regalo": descuento por cantidad (3 = 0 %, 4 = 5 %, 5 = 10 %), solo si el local
-// la tiene prendida, de 3 a 5 productos, precio calculado en el servidor y descuento en la caja.
+// "Arma tu caja de regalo": descuento por cantidad (3 = 0 %, 4 = 5 %, 5 = 7 %, 6 a 8 = 10 %), solo si el local
+// la tiene prendida, de 3 a 8 productos, precio calculado en el servidor y descuento en la caja.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { ahorroRegalo, bloqueRegalo, cierreConRegalo, conDescuento, descuentoRegalo, leerRegalo } from "@/lib/catalogo/regalo";
 import { leerLineas } from "@/lib/catalogo/pedidos";
@@ -55,8 +55,8 @@ async function tienda(cajaRegalo = true) {
 const tarjeta = { para: "Mamá", de: "Laura", mensaje: "Feliz cumpleaños", sinPrecio: true, fecha: "2026-12-24" };
 
 describe("cuentas de la caja de regalo", () => {
-  it("no da descuento con 3, 5 % con 4, 10 % con 5 y nada fuera de ese rango", () => {
-    expect([1, 2, 3, 4, 5, 6].map(descuentoRegalo)).toEqual([0, 0, 0, 5, 10, 0]);
+  it("no da descuento con 3, 5 % con 4, 7 % con 5, 10 % de 6 a 8 y nada fuera de ese rango", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(descuentoRegalo)).toEqual([0, 0, 0, 5, 7, 10, 10, 10, 0]);
     expect(conDescuento(42000, 10)).toBe(37800);
     expect(conDescuento(29000, 15)).toBe(24650);
     expect(ahorroRegalo([{ precio: 42000, cantidad: 2 }, { precio: 26000, cantidad: 1 }], 10)).toBe(11000);
@@ -119,14 +119,23 @@ describe("pedir la caja desde el catálogo", () => {
     expect(r).toMatchObject({ ok: true, total: 42000 * 2 + 29000, descuento: 0 });
   });
 
-  it("exige de 3 a 5 productos", async () => {
+  it("la caja grande, de 6 productos, lleva 10 %", async () => {
+    const a = await crear("A", 42000);
+    const b = await crear("B", 29000);
+    const t = await tienda();
+    const r = await crearPedido(t, { lineas: [{ productoId: a, cantidad: 3 }, { productoId: b, cantidad: 3 }], regalo: tarjeta });
+    // 42.000 → 37.800 y 29.000 → 26.100, tres de cada uno.
+    expect(r).toMatchObject({ ok: true, total: 37800 * 3 + 26100 * 3, descuento: 10 });
+  });
+
+  it("exige de 3 a 8 productos", async () => {
     const a = await crear("A", 42000);
     const b = await crear("B", 29000);
     const t = await tienda();
     const dos = await crearPedido(t, { lineas: [{ productoId: a, cantidad: 1 }, { productoId: b, cantidad: 1 }], regalo: tarjeta });
-    expect(dos).toEqual({ ok: false, error: "La caja de regalo lleva de 3 a 5 productos." });
-    const seis = await crearPedido(t, { lineas: [{ productoId: a, cantidad: 3 }, { productoId: b, cantidad: 3 }], regalo: tarjeta });
-    expect(seis.ok).toBe(false);
+    expect(dos).toEqual({ ok: false, error: "La caja de regalo lleva de 3 a 8 productos." });
+    const nueve = await crearPedido(t, { lineas: [{ productoId: a, cantidad: 5 }, { productoId: b, cantidad: 4 }], regalo: tarjeta });
+    expect(nueve.ok).toBe(false);
     expect(await prisma.pedido.count()).toBe(0);
   });
 

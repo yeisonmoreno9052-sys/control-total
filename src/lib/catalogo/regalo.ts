@@ -1,17 +1,18 @@
-// "Arma tu caja de regalo" del catálogo: la clienta escoge de 3 a 5 productos, le sale
+// "Arma tu caja de regalo" del catálogo: la clienta escoge de 3 a 8 productos, le sale
 // descuento, escribe una dedicatoria y dice si se envía directo (sin precio) y cuándo.
 // Cuentas sin base de datos: se prueban solas.
 import { z } from "zod";
 import { formatearFecha, formatearPesos } from "@/lib/formato";
 
 export const MIN_REGALO = 3;
-export const MAX_REGALO = 5;
+export const MAX_REGALO = 8;
 
 /** Descuento de la caja según cuántos productos lleva (en %). */
 export function descuentoRegalo(productos: number) {
   if (productos < MIN_REGALO || productos > MAX_REGALO) return 0;
-  // Decisión de Laura (21/12/2026): 3 productos sin descuento, 4 = 5 %, 5 = 10 %.
-  return productos >= 5 ? 10 : productos === 4 ? 5 : 0;
+  // Decisión de Laura con su proveedora (22/12/2026): 3 productos sin descuento, 4 = 5 %,
+  // 5 = 7 % y el 10 % solo para la caja grande, de 6 productos en adelante.
+  return productos >= 6 ? 10 : productos === 5 ? 7 : productos === 4 ? 5 : 0;
 }
 
 /** Precio por unidad con el descuento de la caja, en pesos enteros. */
