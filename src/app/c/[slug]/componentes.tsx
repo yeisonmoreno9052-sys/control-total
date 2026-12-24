@@ -38,6 +38,13 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
   );
 }
 
+/** Logos oficiales de los medios de pago (en /public/medios-pago). Los que no están salen con ícono y nombre. */
+const LOGOS_MEDIOS: Record<string, string> = {
+  bancolombia: "/medios-pago/bancolombia.png",
+  addi: "/medios-pago/addi.svg",
+  sistecredito: "/medios-pago/sistecredito.svg",
+};
+
 function IconoMedio({ medio, className }: { medio: MedioVisible; className?: string }) {
   const Icono =
     medio.clave === "addi" || medio.clave === "sistecredito"
@@ -68,16 +75,23 @@ export function MediosDePago({ tienda, className = "" }: { tienda: TiendaPublica
       </div>
       <ul className="mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">
         {medios.map((m) => (
-          <li key={m.clave} className="flex flex-col items-center gap-2 border border-[var(--ct-acento)]/45 bg-white/[0.03] px-3 py-5">
-            <span className="flex size-11 items-center justify-center rounded-full ring-1 ring-[var(--ct-acento)]/70">
-              <IconoMedio medio={m} className="size-5 text-[var(--ct-acentoClaro)]" />
+          <li key={m.clave} className="flex flex-col items-center gap-2 border border-[var(--ct-acento)]/45 bg-white/[0.03] p-2 pb-3">
+            <span className="flex h-[88px] w-full items-center justify-center bg-[#fbf8f2] px-4">
+              {LOGOS_MEDIOS[m.clave] ? (
+                // eslint-disable-next-line @next/next/no-img-element -- logo pequeño del medio de pago
+                <img src={LOGOS_MEDIOS[m.clave]} alt={m.nombre} className="max-h-9 w-full max-w-[150px] object-contain" />
+              ) : (
+                <span className="flex flex-col items-center gap-1.5 text-[var(--ct-noche)]">
+                  <IconoMedio medio={m} className="size-6 text-[var(--ct-acento)]" />
+                  <span className={`${serif} text-[20px] leading-none font-semibold tracking-[0.03em]`}>{m.nombre}</span>
+                </span>
+              )}
             </span>
-            <span className={`${serif} text-[19px] leading-none font-semibold tracking-[0.04em]`}>{m.nombre}</span>
-            {m.detalle && <span className="text-[9.5px] font-medium tracking-[0.24em] text-white/60 uppercase">{m.detalle}</span>}
+            {m.detalle && <span className="pt-1 text-[9.5px] font-medium tracking-[0.24em] text-white/70 uppercase">{m.detalle}</span>}
           </li>
         ))}
       </ul>
-      <p className="mx-auto mt-7 flex max-w-md items-center justify-center gap-2 text-[12px] text-white/65">
+      <p className="mx-auto mt-7 flex max-w-lg items-center justify-center gap-2 text-[12px] text-white/65">
         <ShieldCheck className="size-4 shrink-0 text-[var(--ct-acentoClaro)]" strokeWidth={1.5} />
         Confirmamos cada pedido contigo por WhatsApp. Nunca te pedimos claves.
       </p>
