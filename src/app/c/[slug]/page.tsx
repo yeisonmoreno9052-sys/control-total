@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TarjetaCajaRegalo } from "./regalo-animado";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -246,23 +247,7 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
         </>
       )}
 
-      {!editorial && entrada && tienda.cajaRegalo && (
-        <Link
-          href={`/c/${tienda.slug}/regalo`}
-          className="mx-4 mt-5 flex items-center gap-4 bg-[var(--ct-noche)] p-4 text-[var(--ct-acentoClaro)] shadow-sm md:mt-8 md:p-6"
-        >
-          <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--ct-acentoClaro)]/15 text-2xl">
-            🎁
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={`${serif} block text-[22px] leading-tight font-medium text-white`}>
-              Arma tu caja de <i className="text-[var(--ct-acentoClaro)]">regalo</i>
-            </span>
-            <span className="block text-[12.5px] text-white/75">Escoge 3 a 8 productos y ahorra hasta 10 %. Con dedicatoria.</span>
-          </span>
-          <span aria-hidden="true" className="text-xl">›</span>
-        </Link>
-      )}
+      {!editorial && entrada && tienda.cajaRegalo && <TarjetaCajaRegalo href={`/c/${tienda.slug}/regalo`} serif={serif} />}
 
       {favoritos.length > 0 && (
         <section aria-label="Los favoritos" className={editorial ? "pt-14 md:pt-20" : "pt-6"}>
