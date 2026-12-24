@@ -5,7 +5,7 @@ import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
-import { PAGO_ADDI, PAGO_EN_TIENDA } from "@/lib/catalogo/pago";
+import { esPagoACuotas, PAGO_ADDI, PAGO_EN_TIENDA } from "@/lib/catalogo/pago";
 import { listarPedidos, PESTANAS, type PedidoVista, type PestanaPedidos } from "@/lib/datos/pedidos";
 import { formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
@@ -142,6 +142,8 @@ function TarjetaPedido({ pedido: p, palabraTalla }: { pedido: PedidoVista; palab
                 ? "Paga en la tienda al recoger"
                 : p.formaPago === PAGO_ADDI
                   ? "Paga con Addi: mándale el link de pago y al cobrar escoge Addi"
+                  : esPagoACuotas(p.formaPago)
+                    ? `Paga con ${p.formaPago}: explícale cómo y al cobrar escoge ${p.formaPago}`
                   : `Paga por ${p.formaPago}: pídele el comprobante`}
             </p>
           )}
