@@ -11,6 +11,7 @@ import type { MedioVisible } from "@/lib/catalogo/pago";
 export const LOGOS_MEDIOS: Record<string, string> = {
   bancolombia: "/medios-pago/bancolombia.png",
   nequi: "/medios-pago/nequi.svg",
+  llave: "/medios-pago/bre-b.png",
   addi: "/medios-pago/addi.svg",
   sistecredito: "/medios-pago/sistecredito.svg",
 };
