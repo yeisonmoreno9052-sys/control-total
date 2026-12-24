@@ -146,10 +146,16 @@ export function bloqueEntregaYPago(p: DatosPago, d: DatosClienta): string[] {
 }
 
 /** Un medio de pago para la franja "Paga como prefieras" del catálogo. */
-export type MedioVisible = { clave: string; nombre: string; detalle: string | null };
+export type MedioVisible = {
+  clave: string;
+  nombre: string;
+  detalle: string | null;
+  /** Las cuentas de la tienda en ese banco (para copiar el número al tocar el logo). */
+  cuentas: Cuenta[];
+};
 
 /** Nombre corto y conocido de una cuenta ("Bancolombia ahorros" → Bancolombia; "Llave" → Llave Bre-B). */
-function medioDeCuenta(banco: string): MedioVisible {
+function medioDeCuenta(banco: string): Omit<MedioVisible, "cuentas"> {
   const b = banco.toLowerCase();
   if (b.includes("bancolombia")) return { clave: "bancolombia", nombre: "Bancolombia", detalle: "Transferencia" };
   if (b.includes("nequi")) return { clave: "nequi", nombre: "Nequi", detalle: "Transferencia" };
@@ -161,10 +167,13 @@ function medioDeCuenta(banco: string): MedioVisible {
 /** Todos los medios con que se puede pagar en esta tienda, sin repetir, para mostrarlos con confianza. */
 export function mediosVisibles(p: Pick<DatosPago, "cuentas" | "addi" | "sistecredito" | "recoger" | "envios">): MedioVisible[] {
   const lista: MedioVisible[] = [];
-  const poner = (m: MedioVisible) => {
-    if (!lista.some((x) => x.clave === m.clave)) lista.push(m);
+  const poner = (m: Omit<MedioVisible, "cuentas">, cuenta?: Cuenta) => {
+    const ya = lista.find((x) => x.clave === m.clave);
+    if (ya) {
+      if (cuenta) ya.cuentas.push(cuenta);
+    } else lista.push({ ...m, cuentas: cuenta ? [cuenta] : [] });
   };
-  for (const c of p.cuentas) if (!esPagoACuotas(c.banco)) poner(medioDeCuenta(c.banco));
+  for (const c of p.cuentas) if (!esPagoACuotas(c.banco)) poner(medioDeCuenta(c.banco), c);
   if (p.addi) poner({ clave: "addi", nombre: "Addi", detalle: "A cuotas" });
   if (p.sistecredito) poner({ clave: "sistecredito", nombre: "Sistecrédito", detalle: "A cuotas" });
   if (entregasPosibles(p).includes("RECOGER")) poner({ clave: "efectivo", nombre: "Efectivo", detalle: "En la tienda" });

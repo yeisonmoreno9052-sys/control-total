@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Banknote, CalendarClock, Camera, Landmark, ShieldCheck, Zap } from "lucide-react";
+import { Camera, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TarjetaCatalogo } from "@/lib/catalogo/catalogo";
 import { mediosVisibles, type MedioVisible } from "@/lib/catalogo/pago";
 import { colorMuestra } from "@/lib/catalogo/colores";
 import type { TiendaPublica } from "@/lib/datos/catalogo-publico";
 import { formatearPesos } from "@/lib/formato";
+import { TarjetasMedios } from "./medios-pago";
 
 /** foto = "<productoId>?v=<versión>" (como viene en la tarjeta). */
 export function urlFotoPublica(slug: string, foto: string) {
@@ -38,26 +39,6 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
   );
 }
 
-/** Logos oficiales de los medios de pago (en /public/medios-pago). Los que no están salen con ícono y nombre. */
-const LOGOS_MEDIOS: Record<string, string> = {
-  bancolombia: "/medios-pago/bancolombia.png",
-  nequi: "/medios-pago/nequi.svg",
-  addi: "/medios-pago/addi.svg",
-  sistecredito: "/medios-pago/sistecredito.svg",
-};
-
-function IconoMedio({ medio, className }: { medio: MedioVisible; className?: string }) {
-  const Icono =
-    medio.clave === "addi" || medio.clave === "sistecredito"
-      ? CalendarClock
-      : medio.clave === "llave"
-        ? Zap
-        : medio.clave === "efectivo"
-          ? Banknote
-          : Landmark;
-  return <Icono className={className} strokeWidth={1.4} />;
-}
-
 /**
  * Franja "Paga como prefieras": los medios de pago de la tienda en negro y dorado, para que la
  * clienta compre con confianza. Sale solo con lo que la tienda tiene configurado.
@@ -74,24 +55,7 @@ export function MediosDePago({ tienda, className = "" }: { tienda: TiendaPublica
         <span className="size-1.5 rotate-45 bg-[var(--ct-acento)]" />
         <span className="h-px flex-1 bg-[var(--ct-acento)]/60" />
       </div>
-      <ul className="mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">
-        {medios.map((m) => (
-          <li key={m.clave} className="flex flex-col items-center gap-2 border border-[var(--ct-acento)]/45 bg-white/[0.03] p-2 pb-3">
-            <span className="flex h-[88px] w-full items-center justify-center bg-[#fbf8f2] px-4">
-              {LOGOS_MEDIOS[m.clave] ? (
-                // eslint-disable-next-line @next/next/no-img-element -- logo pequeño del medio de pago
-                <img src={LOGOS_MEDIOS[m.clave]} alt={m.nombre} className="max-h-9 w-full max-w-[150px] object-contain" />
-              ) : (
-                <span className="flex flex-col items-center gap-1.5 text-[var(--ct-noche)]">
-                  <IconoMedio medio={m} className="size-6 text-[var(--ct-acento)]" />
-                  <span className={`${serif} text-[20px] leading-none font-semibold tracking-[0.03em]`}>{m.nombre}</span>
-                </span>
-              )}
-            </span>
-            {m.detalle && <span className="pt-1 text-[9.5px] font-medium tracking-[0.24em] text-white/70 uppercase">{m.detalle}</span>}
-          </li>
-        ))}
-      </ul>
+      <TarjetasMedios medios={medios} titular={tienda.pago.titular} />
       <p className="mx-auto mt-7 flex max-w-lg items-center justify-center gap-2 text-[12px] text-white/65">
         <ShieldCheck className="size-4 shrink-0 text-[var(--ct-acentoClaro)]" strokeWidth={1.5} />
         Confirmamos cada pedido contigo por WhatsApp. Nunca te pedimos claves.
