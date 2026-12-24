@@ -8,7 +8,7 @@ import { Banknote, CalendarClock, Check, Copy, Landmark, X, Zap } from "lucide-r
 import type { MedioVisible } from "@/lib/catalogo/pago";
 
 /** Logos oficiales de los medios de pago (en /public/medios-pago). Los que no están salen con ícono y nombre. */
-const LOGOS_MEDIOS: Record<string, string> = {
+export const LOGOS_MEDIOS: Record<string, string> = {
   bancolombia: "/medios-pago/bancolombia.png",
   nequi: "/medios-pago/nequi.svg",
   addi: "/medios-pago/addi.svg",
