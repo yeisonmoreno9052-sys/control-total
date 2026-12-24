@@ -104,17 +104,17 @@ function CopiarCuenta({ cuenta }: { cuenta: { banco: string; numero: string } | 
     }
   };
   return (
-    <div className="flex items-center justify-between gap-3 bg-white p-3 pl-4 ring-1 ring-[var(--ct-acento)]">
+    <div className="flex items-center justify-between gap-3 bg-white px-4 py-2 ring-1 ring-[var(--ct-acento)]">
       <div className="min-w-0">
-        <p className="text-[10.5px] font-semibold tracking-[0.14em] text-[var(--ct-gris)] uppercase">Número de {cuenta.banco}</p>
-        <p className="text-lg font-semibold tracking-[0.04em] break-all">{cuenta.numero}</p>
+        <p className="text-[9.5px] font-semibold tracking-[0.14em] text-[var(--ct-gris)] uppercase">Número de {cuenta.banco}</p>
+        <p className="text-sm font-semibold tracking-[0.03em] break-all">{cuenta.numero}</p>
       </div>
       <button
         type="button"
         onClick={copiar}
-        className="flex h-11 shrink-0 items-center gap-1.5 bg-[var(--ct-noche)] px-4 text-xs font-semibold tracking-[0.1em] text-[var(--ct-acentoClaro)] uppercase"
+        className="flex h-9 shrink-0 items-center gap-1.5 bg-[var(--ct-noche)] px-3 text-[11px] font-semibold tracking-[0.1em] text-[var(--ct-acentoClaro)] uppercase"
       >
-        {copiado ? <Check className="size-4" /> : <Copy className="size-4" />}
+        {copiado ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
         {copiado ? "Copiado" : "Copiar"}
       </button>
     </div>
