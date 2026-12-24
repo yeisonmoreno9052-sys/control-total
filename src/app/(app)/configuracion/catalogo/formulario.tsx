@@ -165,6 +165,12 @@ function DatosDePago({ pago }: { pago: DatosPago }) {
         titulo="Recibimos pagos con Addi (a cuotas)"
         ayuda="La clienta puede escoger Addi. Le mandas el link de pago de Addi por WhatsApp. También aparece al cobrar en la caja."
       />
+      <Interruptor
+        name="sistecredito"
+        defaultChecked={pago.sistecredito}
+        titulo="Recibimos pagos con Sistecrédito (a cuotas)"
+        ayuda="La clienta puede escoger Sistecrédito y le explicas cómo pagar por WhatsApp. También aparece al cobrar en la caja."
+      />
       <Campo id="envioNota" etiqueta="Qué decir del envío (opcional)" ayuda={`Valor, días o empresa. Vacío: "${NOTA_ENVIO_POR_DEFECTO}"`}>
         <Input id="envioNota" name="envioNota" defaultValue={pago.envioNota ?? ""} maxLength={200} placeholder={NOTA_ENVIO_POR_DEFECTO} />
       </Campo>
@@ -278,7 +284,7 @@ export function TextosWhatsapp({ link, negocio, pago }: { link: string; negocio:
             id: "r-pagos",
             titulo: "Respuesta rápida /pagos",
             donde: "Atajo: pagos",
-            texto: `Puedes pagar a:\n${cuentas}${pago.titular ? `\nA nombre de: ${pago.titular}` : ""}${pago.addi ? "\n• También con Addi, a cuotas: te enviamos el link de pago" : ""}\nCuando pagues, envíanos el comprobante por aquí 🙌`,
+            texto: `Puedes pagar a:\n${cuentas}${pago.titular ? `\nA nombre de: ${pago.titular}` : ""}${pago.addi ? "\n• También con Addi, a cuotas: te enviamos el link de pago" : ""}${pago.sistecredito ? "\n• También con Sistecrédito, a cuotas" : ""}\nCuando pagues, envíanos el comprobante por aquí 🙌`,
           },
         ]
       : []),

@@ -30,6 +30,7 @@ export async function guardarCatalogoAccion(_: EstadoCatalogo, formulario: FormD
       envioNota: String(formulario.get("envioNota") ?? ""),
       notaPedido: String(formulario.get("notaPedido") ?? ""),
       addi: formulario.get("addi") === "on",
+      sistecredito: formulario.get("sistecredito") === "on",
     },
   });
   if (!r.ok) return { error: r.error, campos: r.campos };

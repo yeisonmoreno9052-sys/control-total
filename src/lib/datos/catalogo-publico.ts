@@ -69,6 +69,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoEnvioNota: true,
       catalogoNotaPedido: true,
       aceptaAddi: true,
+      aceptaSistecredito: true,
       empresa: { select: { activo: true, estadoSuscripcion: true, pruebaHasta: true, logoTipo: true, actualizadoEn: true, paleta: true, modulosActivos: true } },
     },
   });
@@ -98,6 +99,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       envioNota: n.catalogoEnvioNota,
       notaPedido: n.catalogoNotaPedido,
       addi: n.aceptaAddi,
+      sistecredito: n.aceptaSistecredito,
     },
     cajaRegalo: n.cajaRegalo,
     estilo: n.catalogoEstilo === "editorial" ? "editorial" : "clasico",

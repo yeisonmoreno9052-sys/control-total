@@ -6,6 +6,8 @@ import { ordenTalla, type TarjetaCatalogo, type VarianteCatalogo } from "@/lib/c
 import { colorMuestra } from "@/lib/catalogo/colores";
 import { normalizar } from "@/lib/inventario/prendas";
 import { contarEvento, IconoWhatsapp, useBolsa } from "../../bolsa";
+import type { MedioVisible } from "@/lib/catalogo/pago";
+import { LineaMedios } from "../../componentes";
 import { Galeria } from "./galeria";
 
 const igual = (a: string | null | undefined, b: string | null | undefined) => normalizar(a ?? "") === normalizar(b ?? "");
@@ -19,6 +21,7 @@ export function SelectorPrenda({
   cabecera,
   sobreFoto,
   marcaAgua,
+  medios = [],
 }: {
   slug: string;
   tarjeta: TarjetaCatalogo;
@@ -29,6 +32,8 @@ export function SelectorPrenda({
   sobreFoto: ReactNode;
   /** Logo de la tienda para poner sobre las fotos (null = sin logo). */
   marcaAgua: string | null;
+  /** Medios de pago de la tienda, para la línea de confianza bajo los botones. */
+  medios?: MedioVisible[];
 }) {
   const { agregar, pedir, abrir, palabras } = useBolsa();
   const tallas = useMemo(() => [...tarjeta.tallas].sort((a, b) => ordenTalla(a.talla, b.talla)), [tarjeta.tallas]);
@@ -261,6 +266,7 @@ export function SelectorPrenda({
                 Ver mi bolsa y enviar el pedido
               </button>
             )}
+            <LineaMedios medios={medios} />
           </div>
         )}
       </div>

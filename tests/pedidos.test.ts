@@ -2,7 +2,7 @@
 // no le vende a otra persona, cobro del pedido en caja y aislamiento entre empresas.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { mensajePedido } from "@/lib/catalogo/catalogo";
-import { bloqueEntregaYPago, errorDatosClienta, formasDePago, leerCuentas, limpiarDatosClienta, PAGO_ADDI, PAGO_EN_TIENDA, type DatosPago } from "@/lib/catalogo/pago";
+import { bloqueEntregaYPago, errorDatosClienta, formasDePago, leerCuentas, limpiarDatosClienta, mediosVisibles, PAGO_ADDI, PAGO_EN_TIENDA, PAGO_SISTECREDITO, type DatosPago } from "@/lib/catalogo/pago";
 import { apartadosPorProducto, estadoVisible, leerLineas } from "@/lib/catalogo/pedidos";
 import { abrirCaja } from "@/lib/datos/caja";
 import { guardarConfigCatalogo } from "@/lib/datos/catalogo";
@@ -122,6 +122,7 @@ describe("pago y entrega del pedido", () => {
     envioNota: null,
     notaPedido: null,
     addi: false,
+    sistecredito: false,
   };
   const base = { nombre: "Laura", entrega: null, ciudad: null, direccion: null, formaPago: null };
 
@@ -155,6 +156,25 @@ describe("pago y entrega del pedido", () => {
     expect(m).not.toContain("¿Está todo disponible?");
     const tienda = bloqueEntregaYPago(pago, { ...base, entrega: "RECOGER", formaPago: PAGO_EN_TIENDA }).join("\n");
     expect(tienda).toContain("en la tienda, al recoger");
+  });
+
+  it("la franja de medios de pago muestra nombres conocidos, sin repetir", () => {
+    const p = {
+      ...pago,
+      cuentas: [
+        { banco: "Bancolombia ahorros", numero: "1" },
+        { banco: "Nequi", numero: "2" },
+        { banco: "Llave", numero: "@dbshop" },
+        { banco: "Bancolombia corriente", numero: "3" },
+      ],
+      addi: true,
+      sistecredito: true,
+    };
+    expect(mediosVisibles(p).map((m) => m.nombre)).toEqual(["Bancolombia", "Nequi", "Llave Bre-B", "Addi", "Sistecrédito", "Efectivo"]);
+    expect(mediosVisibles({ ...p, recoger: false }).map((m) => m.nombre)).not.toContain("Efectivo");
+    expect(formasDePago(p, "ENVIO")).toContain(PAGO_SISTECREDITO);
+    const d = { ...base, entrega: "RECOGER" as const, formaPago: PAGO_SISTECREDITO };
+    expect(bloqueEntregaYPago(p, d).join("\n")).toContain("cómo pagar con Sistecrédito");
   });
 
   it("con Addi la clienta puede escogerlo y pide el link de pago", () => {

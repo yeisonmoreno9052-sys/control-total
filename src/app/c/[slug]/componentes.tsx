@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { Camera } from "lucide-react";
+import { Camera, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { TarjetaCatalogo } from "@/lib/catalogo/catalogo";
+import { mediosVisibles, type MedioVisible } from "@/lib/catalogo/pago";
 import { colorMuestra } from "@/lib/catalogo/colores";
 import type { TiendaPublica } from "@/lib/datos/catalogo-publico";
 import { formatearPesos } from "@/lib/formato";
+import { TarjetasMedios } from "./medios-pago";
 
 /** foto = "<productoId>?v=<versión>" (como viene en la tarjeta). */
 export function urlFotoPublica(slug: string, foto: string) {
@@ -37,14 +39,62 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
   );
 }
 
+/**
+ * Franja "Paga como prefieras": los medios de pago de la tienda en negro y dorado, para que la
+ * clienta compre con confianza. Sale solo con lo que la tienda tiene configurado.
+ */
+export function MediosDePago({ tienda, className = "" }: { tienda: TiendaPublica; className?: string }) {
+  const medios = mediosVisibles(tienda.pago);
+  if (medios.length < 2) return null;
+  return (
+    <section aria-label="Medios de pago" className={`bg-[var(--ct-noche)] px-5 py-12 text-center text-white md:mx-[calc(50%-50vw)] ${className}`}>
+      <p className={`${versalitas} text-[var(--ct-acentoClaro)]`}>Compra segura</p>
+      <h2 className={`${serif} mt-2 text-[30px] leading-tight font-medium`}>Paga como prefieras</h2>
+      <div className="mx-auto mt-4 flex w-24 items-center gap-2">
+        <span className="h-px flex-1 bg-[var(--ct-acento)]/60" />
+        <span className="size-1.5 rotate-45 bg-[var(--ct-acento)]" />
+        <span className="h-px flex-1 bg-[var(--ct-acento)]/60" />
+      </div>
+      <TarjetasMedios medios={medios} titular={tienda.pago.titular} />
+      <p className="mx-auto mt-7 flex max-w-lg items-center justify-center gap-2 text-[12px] text-white/65">
+        <ShieldCheck className="size-4 shrink-0 text-[var(--ct-acentoClaro)]" strokeWidth={1.5} />
+        Confirmamos cada pedido contigo por WhatsApp. Nunca te pedimos claves.
+      </p>
+    </section>
+  );
+}
+
+/** Una línea discreta bajo los botones de la prenda: "Paga con Nequi · Bancolombia · Addi a cuotas". */
+export function LineaMedios({ medios }: { medios: MedioVisible[] }) {
+  if (medios.length < 2) return null;
+  return (
+    <p className="flex items-start justify-center gap-2 pt-1 text-center text-[12px] leading-snug text-[var(--ct-gris)]">
+      <ShieldCheck className="mt-px size-4 shrink-0 text-[var(--ct-acento)]" strokeWidth={1.5} />
+      <span>
+        Paga con{" "}
+        {medios.map((m, i) => (
+          <span key={m.clave}>
+            {i > 0 && " · "}
+            <b className="font-semibold text-[var(--ct-tinta)]">{m.nombre}</b>
+            {m.detalle === "A cuotas" && " a cuotas"}
+          </span>
+        ))}
+      </span>
+    </p>
+  );
+}
+
 export function Pie({ tienda }: { tienda: TiendaPublica }) {
   return (
-    <footer className="mt-12 space-y-1 border-t border-[var(--ct-borde)] px-4 pt-8 text-center text-sm text-[var(--ct-gris)] md:mt-20">
-      <p className={`${serif} text-2xl font-semibold tracking-[0.14em] text-[var(--ct-tinta)] uppercase`}>{tienda.nombre}</p>
-      {tienda.direccion && <p>{tienda.direccion}</p>}
-      <p>Precios y disponibilidad se actualizan solos con el inventario de la tienda.</p>
-      <p className="pt-3 text-xs">Catálogo hecho con Control Total · EMY TELECOM</p>
-    </footer>
+    <>
+      <MediosDePago tienda={tienda} className="mt-12 md:mt-20" />
+      <footer className="mt-12 space-y-1 border-t border-[var(--ct-borde)] px-4 pt-8 text-center text-sm text-[var(--ct-gris)]">
+        <p className={`${serif} text-2xl font-semibold tracking-[0.14em] text-[var(--ct-tinta)] uppercase`}>{tienda.nombre}</p>
+        {tienda.direccion && <p>{tienda.direccion}</p>}
+        <p>Precios y disponibilidad se actualizan solos con el inventario de la tienda.</p>
+        <p className="pt-3 text-xs">Catálogo hecho con Control Total · EMY TELECOM</p>
+      </footer>
+    </>
   );
 }
 

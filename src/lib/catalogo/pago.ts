@@ -13,6 +13,12 @@ export const PAGO_EN_TIENDA = "En la tienda";
 /** Forma de pago a cuotas con Addi: la tienda le manda a la clienta el link de pago por WhatsApp. */
 export const PAGO_ADDI = "Addi";
 
+/** Forma de pago a cuotas con Sistecrédito: la tienda le dice a la clienta cómo pagar por WhatsApp. */
+export const PAGO_SISTECREDITO = "Sistecrédito";
+
+/** Pagos a cuotas: no hay cuenta ni comprobante; la tienda le manda el link o le explica por WhatsApp. */
+export const esPagoACuotas = (f: string | null | undefined) => f === PAGO_ADDI || f === PAGO_SISTECREDITO;
+
 export const NOTA_ENVIO_POR_DEFECTO = "Te confirmamos el valor del envío por WhatsApp.";
 export const NOTA_PEDIDO_POR_DEFECTO = "Envía el comprobante de pago por WhatsApp. Te apartamos tu pedido por 24 horas.";
 
@@ -28,6 +34,8 @@ export type DatosPago = {
   notaPedido: string | null;
   /** La tienda recibe pagos con Addi (a cuotas). */
   addi: boolean;
+  /** La tienda recibe pagos con Sistecrédito (a cuotas). */
+  sistecredito: boolean;
 };
 
 /** Lo que escribió la clienta antes de mandar el pedido. */
@@ -62,9 +70,10 @@ export function entregasPosibles(p: Pick<DatosPago, "recoger" | "envios">): Entr
 }
 
 /** Las formas de pago: cada cuenta, Addi si la tienda lo recibe y, si recoge, pagar en la tienda. */
-export function formasDePago(p: Pick<DatosPago, "cuentas" | "addi">, entrega: Entrega | null): string[] {
-  const lista = p.cuentas.map((c) => c.banco).filter((b) => b !== PAGO_ADDI);
+export function formasDePago(p: Pick<DatosPago, "cuentas" | "addi" | "sistecredito">, entrega: Entrega | null): string[] {
+  const lista = p.cuentas.map((c) => c.banco).filter((b) => !esPagoACuotas(b));
   if (p.addi) lista.push(PAGO_ADDI);
+  if (p.sistecredito) lista.push(PAGO_SISTECREDITO);
   if (entrega !== "ENVIO") lista.push(PAGO_EN_TIENDA);
   return lista;
 }
@@ -119,7 +128,7 @@ export function bloqueEntregaYPago(p: DatosPago, d: DatosClienta): string[] {
   const entrega = textoEntrega(d);
   if (entrega) lineas.push(`${d.entrega === "ENVIO" ? "🚚" : "🏬"} *Entrega:* ${entrega}`);
   if (d.formaPago === PAGO_EN_TIENDA) lineas.push("💵 *Pago:* en la tienda, al recoger");
-  else if (d.formaPago === PAGO_ADDI) lineas.push("💳 *Pago:* con Addi, a cuotas");
+  else if (esPagoACuotas(d.formaPago)) lineas.push(`💳 *Pago:* con ${d.formaPago}, a cuotas`);
   else if (d.formaPago) {
     const c = cuentaDe(p, d.formaPago);
     lineas.push(`💳 *Pago:* ${d.formaPago}${c ? ` ${c.numero}` : ""}${c && p.titular ? ` (a nombre de ${p.titular})` : ""}`);
@@ -128,10 +137,47 @@ export function bloqueEntregaYPago(p: DatosPago, d: DatosClienta): string[] {
   const cierre =
     d.formaPago === PAGO_ADDI
       ? "¿Me envían el link de pago de Addi, por favor? 🙌"
-      : d.formaPago && d.formaPago !== PAGO_EN_TIENDA
-        ? "Ya les envío el comprobante por aquí 🙌"
-        : "¿Me confirman, por favor? 🙌";
+      : d.formaPago === PAGO_SISTECREDITO
+        ? "¿Me indican cómo pagar con Sistecrédito, por favor? 🙌"
+        : d.formaPago && d.formaPago !== PAGO_EN_TIENDA
+          ? "Ya les envío el comprobante por aquí 🙌"
+          : "¿Me confirman, por favor? 🙌";
   return [...lineas, "", cierre];
+}
+
+/** Un medio de pago para la franja "Paga como prefieras" del catálogo. */
+export type MedioVisible = {
+  clave: string;
+  nombre: string;
+  detalle: string | null;
+  /** Las cuentas de la tienda en ese banco (para copiar el número al tocar el logo). */
+  cuentas: Cuenta[];
+};
+
+/** Nombre corto y conocido de una cuenta ("Bancolombia ahorros" → Bancolombia; "Llave" → Llave Bre-B). */
+function medioDeCuenta(banco: string): Omit<MedioVisible, "cuentas"> {
+  const b = banco.toLowerCase();
+  if (b.includes("bancolombia")) return { clave: "bancolombia", nombre: "Bancolombia", detalle: "Transferencia" };
+  if (b.includes("nequi")) return { clave: "nequi", nombre: "Nequi", detalle: "Transferencia" };
+  if (b.includes("daviplata")) return { clave: "daviplata", nombre: "Daviplata", detalle: "Transferencia" };
+  if (b.includes("llave") || b.includes("bre-b") || b.includes("breb")) return { clave: "llave", nombre: "Llave Bre-B", detalle: "Al instante" };
+  return { clave: b.trim(), nombre: banco.trim(), detalle: "Transferencia" };
+}
+
+/** Todos los medios con que se puede pagar en esta tienda, sin repetir, para mostrarlos con confianza. */
+export function mediosVisibles(p: Pick<DatosPago, "cuentas" | "addi" | "sistecredito" | "recoger" | "envios">): MedioVisible[] {
+  const lista: MedioVisible[] = [];
+  const poner = (m: Omit<MedioVisible, "cuentas">, cuenta?: Cuenta) => {
+    const ya = lista.find((x) => x.clave === m.clave);
+    if (ya) {
+      if (cuenta) ya.cuentas.push(cuenta);
+    } else lista.push({ ...m, cuentas: cuenta ? [cuenta] : [] });
+  };
+  for (const c of p.cuentas) if (!esPagoACuotas(c.banco)) poner(medioDeCuenta(c.banco), c);
+  if (p.addi) poner({ clave: "addi", nombre: "Addi", detalle: "A cuotas" });
+  if (p.sistecredito) poner({ clave: "sistecredito", nombre: "Sistecrédito", detalle: "A cuotas" });
+  if (entregasPosibles(p).includes("RECOGER")) poner({ clave: "efectivo", nombre: "Efectivo", detalle: "En la tienda" });
+  return lista;
 }
 
 // ─── Configuración ─────────────────────────────────────────────────────────
@@ -157,4 +203,5 @@ export const esquemaDatosPago = z.object({
   envioNota: texto(200),
   notaPedido: texto(300),
   addi: z.boolean().default(false),
+  sistecredito: z.boolean().default(false),
 });

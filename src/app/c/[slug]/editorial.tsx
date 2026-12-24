@@ -5,7 +5,7 @@ import type { DatosPago } from "@/lib/catalogo/pago";
 import { colorAroma } from "@/lib/catalogo/aromas";
 import type { IdeaPublica } from "@/lib/datos/ideas-caja";
 import { categoriasCatalogo, type TiendaPublica } from "@/lib/datos/catalogo-publico";
-import { Pie, serif, urlFotoPublica, versalitas } from "./componentes";
+import { MediosDePago, Pie, serif, urlFotoPublica, versalitas } from "./componentes";
 
 export function FranjaAviso({ texto }: { texto: string }) {
   if (!texto) return null;
@@ -188,65 +188,68 @@ export function IdeasInicio({ slug, ideas }: { slug: string; ideas: IdeaPublica[
 export function PieEditorial({ tienda, lineas }: { tienda: TiendaPublica; lineas: string[] }) {
   const ig = tienda.instagram;
   return (
-    <footer className="mt-20 bg-[var(--ct-noche)] text-white/85 md:mx-[calc(50%-50vw)]">
-      <div className="mx-auto grid max-w-6xl gap-9 px-6 pt-14 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div>
-          <p className={`${serif} text-[28px] font-semibold tracking-[0.28em] text-white uppercase`}>{tienda.nombre}</p>
-          {tienda.direccion && <p className="mt-2 text-[13px]">{tienda.direccion}</p>}
-        </div>
-        {lineas.length > 0 && (
+    <>
+      <MediosDePago tienda={tienda} className="mt-20 border-b border-white/10" />
+      <footer className="bg-[var(--ct-noche)] text-white/85 md:mx-[calc(50%-50vw)]">
+        <div className="mx-auto grid max-w-6xl gap-9 px-6 pt-14 pb-8 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Tienda</p>
+            <p className={`${serif} text-[28px] font-semibold tracking-[0.28em] text-white uppercase`}>{tienda.nombre}</p>
+            {tienda.direccion && <p className="mt-2 text-[13px]">{tienda.direccion}</p>}
+          </div>
+          {lineas.length > 0 && (
+            <div>
+              <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Tienda</p>
+              <ul className="space-y-2 text-[13px]">
+                {lineas.map((l) => (
+                  <li key={l}>
+                    <Link href={`/c/${tienda.slug}?cat=${encodeURIComponent(l)}`} className="hover:text-white">
+                      {l}
+                    </Link>
+                  </li>
+                ))}
+                {tienda.cajaRegalo && (
+                  <li>
+                    <Link href={`/c/${tienda.slug}/regalo`} className="hover:text-white">
+                      Cajas de regalo
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+          <div>
+            <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Cómo comprar</p>
             <ul className="space-y-2 text-[13px]">
-              {lineas.map((l) => (
-                <li key={l}>
-                  <Link href={`/c/${tienda.slug}?cat=${encodeURIComponent(l)}`} className="hover:text-white">
-                    {l}
-                  </Link>
-                </li>
-              ))}
-              {tienda.cajaRegalo && (
+              <li>Agrega a la bolsa</li>
+              <li>Envía tu pedido por WhatsApp</li>
+              <li>{tienda.pago.envios ? "Te lo enviamos" : "Lo recoges"}</li>
+            </ul>
+          </div>
+          <div>
+            <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Contacto</p>
+            <ul className="space-y-2 text-[13px]">
+              {tienda.whatsapp && (
                 <li>
-                  <Link href={`/c/${tienda.slug}/regalo`} className="hover:text-white">
-                    Cajas de regalo
-                  </Link>
+                  <a href={`https://wa.me/${tienda.whatsapp}`} target="_blank" rel="noopener" className="hover:text-white">
+                    WhatsApp
+                  </a>
+                </li>
+              )}
+              {ig && (
+                <li>
+                  <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener" className="hover:text-white">
+                    @{ig}
+                  </a>
                 </li>
               )}
             </ul>
           </div>
-        )}
-        <div>
-          <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Cómo comprar</p>
-          <ul className="space-y-2 text-[13px]">
-            <li>Agrega a la bolsa</li>
-            <li>Envía tu pedido por WhatsApp</li>
-            <li>{tienda.pago.envios ? "Te lo enviamos" : "Lo recoges"}</li>
-          </ul>
         </div>
-        <div>
-          <p className={`${versalitas} mb-3 text-[var(--ct-acentoClaro)]`}>Contacto</p>
-          <ul className="space-y-2 text-[13px]">
-            {tienda.whatsapp && (
-              <li>
-                <a href={`https://wa.me/${tienda.whatsapp}`} target="_blank" rel="noopener" className="hover:text-white">
-                  WhatsApp
-                </a>
-              </li>
-            )}
-            {ig && (
-              <li>
-                <a href={`https://instagram.com/${ig}`} target="_blank" rel="noopener" className="hover:text-white">
-                  @{ig}
-                </a>
-              </li>
-            )}
-          </ul>
-        </div>
-      </div>
-      <p className="border-t border-white/10 px-4 py-5 text-center text-[11px] text-white/50">
-        Precios y disponibilidad al día con el inventario · Catálogo hecho con Control Total · EMY TELECOM
-      </p>
-    </footer>
+        <p className="border-t border-white/10 px-4 py-5 text-center text-[11px] text-white/50">
+          Precios y disponibilidad al día con el inventario · Catálogo hecho con Control Total · EMY TELECOM
+        </p>
+      </footer>
+    </>
   );
 }
 

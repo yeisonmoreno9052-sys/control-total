@@ -13,6 +13,7 @@ import {
   NOTA_ENVIO_POR_DEFECTO,
   NOTA_PEDIDO_POR_DEFECTO,
   PAGO_ADDI,
+  esPagoACuotas,
   PAGO_EN_TIENDA,
   type DatosClienta,
   type DatosPago,
@@ -212,7 +213,12 @@ export function PanelFinalizar({
                       activa={datos.formaPago === f}
                       onClick={() => poner({ formaPago: f })}
                       titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
-                      detalle={f === PAGO_ADDI ? "Paga a cuotas. Solo necesitas tu cédula y tu celular." : cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
+                      detalle={
+                        f === PAGO_ADDI
+                          ? "Paga a cuotas. Solo necesitas tu cédula y tu celular."
+                          : esPagoACuotas(f)
+                            ? "Paga a cuotas con tu cédula. Te explicamos por WhatsApp."
+                            : cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
                     />
                   ))}
                 </div>
@@ -260,7 +266,7 @@ function Listo({ pago, listo, cerrar }: { pago: DatosPago; listo: PedidoListo; c
     }
   };
   const enTienda = listo.datos.formaPago === PAGO_EN_TIENDA;
-  const conAddi = listo.datos.formaPago === PAGO_ADDI;
+  const conAddi = esPagoACuotas(listo.datos.formaPago);
   const escogida = cuentaDe(pago, listo.datos.formaPago);
   // La cuenta que escogió va primero; las demás debajo, por si prefiere otra.
   const cuentas = enTienda ? [] : escogida ? [escogida, ...pago.cuentas.filter((c) => c !== escogida)] : pago.cuentas;
@@ -278,8 +284,12 @@ function Listo({ pago, listo, cerrar }: { pago: DatosPago; listo: PedidoListo; c
         <p className="bg-white p-4 text-sm ring-1 ring-[var(--ct-borde)]">Pagas cuando recojas tu pedido en la tienda.</p>
       ) : conAddi ? (
         <div className="space-y-1 bg-white p-4 text-sm ring-1 ring-[var(--ct-acento)]">
-          <p className="text-xs font-semibold tracking-[0.12em] text-[var(--ct-gris)] uppercase">Pago con Addi</p>
-          <p>Te enviamos por WhatsApp el link de Addi para pagar a cuotas. Solo necesitas tu cédula y tu celular.</p>
+          <p className="text-xs font-semibold tracking-[0.12em] text-[var(--ct-gris)] uppercase">Pago con {listo.datos.formaPago}</p>
+          <p>
+            {listo.datos.formaPago === PAGO_ADDI
+              ? "Te enviamos por WhatsApp el link de Addi para pagar a cuotas. Solo necesitas tu cédula y tu celular."
+              : "Te explicamos por WhatsApp cómo pagar a cuotas con Sistecrédito. Solo necesitas tu cédula."}
+          </p>
         </div>
       ) : (
         cuentas.length > 0 && (

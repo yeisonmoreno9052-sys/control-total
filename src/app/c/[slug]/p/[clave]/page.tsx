@@ -10,6 +10,7 @@ import { BarraInferior, BotonBolsa } from "../../bolsa";
 import { Encabezado, Etiquetas, Precio, serif, TarjetaPrenda, urlFotoPublica, versalitas } from "../../componentes";
 import { FranjaAviso, PieTienda } from "../../editorial";
 import { tiendaDe } from "../../tienda";
+import { mediosVisibles } from "@/lib/catalogo/pago";
 import { SelectorPrenda } from "./selector";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]/p/[clave]">): Promise<Metadata> {
@@ -82,6 +83,7 @@ async function Prenda({ params }: PageProps<"/c/[slug]/p/[clave]">) {
           }
           slug={tienda.slug}
           marcaAgua={tienda.marcaAgua ? tienda.logoUrl : null}
+          medios={mediosVisibles(tienda.pago)}
           tarjeta={tarjeta}
           mostrarCantidad={tienda.mostrarCantidad}
           hayWhatsapp={!!tienda.whatsapp}
