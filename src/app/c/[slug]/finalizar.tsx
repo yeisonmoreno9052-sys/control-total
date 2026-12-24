@@ -90,6 +90,37 @@ function Opcion({
   );
 }
 
+/** Bajo las formas de pago: el número de la cuenta escogida, con botón para copiarlo. */
+function CopiarCuenta({ cuenta }: { cuenta: { banco: string; numero: string } | null }) {
+  const [copiado, setCopiado] = useState(false);
+  if (!cuenta) return null;
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(cuenta.numero.replace(/\s/g, ""));
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // Sin portapapeles: el número se ve en grande para escribirlo.
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3 bg-white p-3 pl-4 ring-1 ring-[var(--ct-acento)]">
+      <div className="min-w-0">
+        <p className="text-[10.5px] font-semibold tracking-[0.14em] text-[var(--ct-gris)] uppercase">Número de {cuenta.banco}</p>
+        <p className="text-lg font-semibold tracking-[0.04em] break-all">{cuenta.numero}</p>
+      </div>
+      <button
+        type="button"
+        onClick={copiar}
+        className="flex h-11 shrink-0 items-center gap-1.5 bg-[var(--ct-noche)] px-4 text-xs font-semibold tracking-[0.1em] text-[var(--ct-acentoClaro)] uppercase"
+      >
+        {copiado ? <Check className="size-4" /> : <Copy className="size-4" />}
+        {copiado ? "Copiado" : "Copiar"}
+      </button>
+    </div>
+  );
+}
+
 export function PanelFinalizar({
   pago,
   total,
@@ -231,19 +262,21 @@ export function PanelFinalizar({
                 <p className={etiqueta}>¿Cómo vas a pagar?</p>
                 <div className="grid gap-2">
                   {formas.map((f) => (
-                    <Opcion
-                      key={f}
-                      activa={datos.formaPago === f}
-                      onClick={() => poner({ formaPago: f })}
-                      logo={LOGOS_MEDIOS[claveDeMedio(f)] ?? null}
-                      titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
-                      detalle={
-                        f === PAGO_ADDI
-                          ? "Paga a cuotas. Solo necesitas tu cédula y tu celular."
-                          : esPagoACuotas(f)
-                            ? "Paga a cuotas con tu cédula. Te explicamos por WhatsApp."
-                            : cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
-                    />
+                    <div key={f} className="space-y-1.5">
+                      <Opcion
+                        activa={datos.formaPago === f}
+                        onClick={() => poner({ formaPago: f })}
+                        logo={LOGOS_MEDIOS[claveDeMedio(f)] ?? null}
+                        titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
+                        detalle={
+                          f === PAGO_ADDI
+                            ? "Paga a cuotas. Solo necesitas tu cédula y tu celular."
+                            : esPagoACuotas(f)
+                              ? "Paga a cuotas con tu cédula. Te explicamos por WhatsApp."
+                              : cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
+                      />
+                      {datos.formaPago === f && <CopiarCuenta cuenta={cuentaDe(pago, f)} />}
+                    </div>
                   ))}
                 </div>
               </div>
