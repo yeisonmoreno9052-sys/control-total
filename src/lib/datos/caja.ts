@@ -93,6 +93,7 @@ export type ResumenCaja = {
   /** Datáfono y Sistecrédito: no entran a la caja. */
   ventasTarjeta: number;
   ventasSistecredito: number;
+  ventasAddi: number;
   /** Lo fiado en esta caja: no entra plata. */
   ventasCredito: number;
   abonosEfectivo: number;
@@ -172,6 +173,7 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     ventasTransferencia: porMedio("TRANSFERENCIA"),
     ventasTarjeta: porMedio("TARJETA"),
     ventasSistecredito: porMedio("SISTECREDITO"),
+    ventasAddi: porMedio("ADDI"),
     ventasCredito: porMedio("CREDITO"),
     abonosEfectivo,
     abonosTransferencia: abonoPor("TRANSFERENCIA"),

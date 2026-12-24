@@ -12,6 +12,7 @@ import {
   formasDePago,
   NOTA_ENVIO_POR_DEFECTO,
   NOTA_PEDIDO_POR_DEFECTO,
+  PAGO_ADDI,
   PAGO_EN_TIENDA,
   type DatosClienta,
   type DatosPago,
@@ -211,7 +212,7 @@ export function PanelFinalizar({
                       activa={datos.formaPago === f}
                       onClick={() => poner({ formaPago: f })}
                       titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
-                      detalle={cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
+                      detalle={f === PAGO_ADDI ? "Paga a cuotas. Solo necesitas tu cédula y tu celular." : cuentaDe(pago, f) ? [cuentaDe(pago, f)?.numero, pago.titular ? `A nombre de ${pago.titular}` : null].filter(Boolean).join(" · ") : null}
                     />
                   ))}
                 </div>
@@ -259,6 +260,7 @@ function Listo({ pago, listo, cerrar }: { pago: DatosPago; listo: PedidoListo; c
     }
   };
   const enTienda = listo.datos.formaPago === PAGO_EN_TIENDA;
+  const conAddi = listo.datos.formaPago === PAGO_ADDI;
   const escogida = cuentaDe(pago, listo.datos.formaPago);
   // La cuenta que escogió va primero; las demás debajo, por si prefiere otra.
   const cuentas = enTienda ? [] : escogida ? [escogida, ...pago.cuentas.filter((c) => c !== escogida)] : pago.cuentas;
@@ -274,6 +276,11 @@ function Listo({ pago, listo, cerrar }: { pago: DatosPago; listo: PedidoListo; c
 
       {enTienda ? (
         <p className="bg-white p-4 text-sm ring-1 ring-[var(--ct-borde)]">Pagas cuando recojas tu pedido en la tienda.</p>
+      ) : conAddi ? (
+        <div className="space-y-1 bg-white p-4 text-sm ring-1 ring-[var(--ct-acento)]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[var(--ct-gris)] uppercase">Pago con Addi</p>
+          <p>Te enviamos por WhatsApp el link de Addi para pagar a cuotas. Solo necesitas tu cédula y tu celular.</p>
+        </div>
       ) : (
         cuentas.length > 0 && (
           <div className="space-y-2">
@@ -311,7 +318,7 @@ function Listo({ pago, listo, cerrar }: { pago: DatosPago; listo: PedidoListo; c
           rel="noopener"
           className="flex h-14 w-full items-center justify-center bg-[var(--ct-noche)] text-xs font-semibold tracking-[0.2em] text-[var(--ct-acentoClaro)] uppercase"
         >
-          {enTienda ? "Abrir WhatsApp" : "Enviar comprobante por WhatsApp"}
+          {enTienda || conAddi ? "Abrir WhatsApp" : "Enviar comprobante por WhatsApp"}
         </a>
         <button type="button" onClick={cerrar} className="flex h-[52px] w-full items-center justify-center border border-[var(--ct-tinta)] text-xs font-medium tracking-[0.2em] uppercase">
           Seguir viendo el catálogo

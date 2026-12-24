@@ -5,7 +5,7 @@ import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
-import { PAGO_EN_TIENDA } from "@/lib/catalogo/pago";
+import { PAGO_ADDI, PAGO_EN_TIENDA } from "@/lib/catalogo/pago";
 import { listarPedidos, PESTANAS, type PedidoVista, type PestanaPedidos } from "@/lib/datos/pedidos";
 import { formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
@@ -138,7 +138,11 @@ function TarjetaPedido({ pedido: p, palabraTalla }: { pedido: PedidoVista; palab
           {p.formaPago && (
             <p className="flex items-center gap-2">
               <CreditCard className="size-4 shrink-0" />
-              {p.formaPago === PAGO_EN_TIENDA ? "Paga en la tienda al recoger" : `Paga por ${p.formaPago}: pídele el comprobante`}
+              {p.formaPago === PAGO_EN_TIENDA
+                ? "Paga en la tienda al recoger"
+                : p.formaPago === PAGO_ADDI
+                  ? "Paga con Addi: mándale el link de pago y al cobrar escoge Addi"
+                  : `Paga por ${p.formaPago}: pídele el comprobante`}
             </p>
           )}
         </div>

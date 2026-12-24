@@ -135,6 +135,7 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
                 {formatearPesos(resumen.ventasTransferencia + resumen.abonosTransferencia)} (no están en la caja)
                 {!!resumen.ventasTarjeta && <> · Datáfono {formatearPesos(resumen.ventasTarjeta)}</>}
                 {!!resumen.ventasSistecredito && <> · Sistecrédito {formatearPesos(resumen.ventasSistecredito)}</>}
+                {!!resumen.ventasAddi && <> · Addi {formatearPesos(resumen.ventasAddi)}</>}
                 {!!resumen.ventasCredito && <> · Fiado {formatearPesos(resumen.ventasCredito)}</>}
               </p>
               {resumen.pacOperaciones > 0 && (

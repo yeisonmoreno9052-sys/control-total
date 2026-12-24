@@ -139,6 +139,7 @@ model Negocio {
   /// Formas de pago que no son efectivo ni transferencia. Aparecen al cobrar solo si están activas.
   aceptaTarjeta           Boolean  @default(false)
   aceptaSistecredito      Boolean  @default(false)
+  aceptaAddi              Boolean  @default(false)
   /// Catálogo en línea: página pública con lo que hay en inventario (sin costos ni ventas).
   catalogoActivo          Boolean  @default(false)
   /// La parte del link: app.controltotalpos.com/c/<catalogoSlug>. Única en todo el sistema.
@@ -507,6 +508,8 @@ enum MedioPago {
   TARJETA
   /// Sistecrédito: la cliente le queda debiendo a Sistecrédito, que le paga al negocio.
   SISTECREDITO
+  /// Addi: la cliente le queda debiendo a Addi, que le paga al negocio.
+  ADDI
 }
 
 enum TipoDocumento {

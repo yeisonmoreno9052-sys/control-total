@@ -2,7 +2,7 @@
 // no le vende a otra persona, cobro del pedido en caja y aislamiento entre empresas.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { mensajePedido } from "@/lib/catalogo/catalogo";
-import { bloqueEntregaYPago, errorDatosClienta, formasDePago, leerCuentas, limpiarDatosClienta, PAGO_EN_TIENDA, type DatosPago } from "@/lib/catalogo/pago";
+import { bloqueEntregaYPago, errorDatosClienta, formasDePago, leerCuentas, limpiarDatosClienta, PAGO_ADDI, PAGO_EN_TIENDA, type DatosPago } from "@/lib/catalogo/pago";
 import { apartadosPorProducto, estadoVisible, leerLineas } from "@/lib/catalogo/pedidos";
 import { abrirCaja } from "@/lib/datos/caja";
 import { guardarConfigCatalogo } from "@/lib/datos/catalogo";
@@ -121,6 +121,7 @@ describe("pago y entrega del pedido", () => {
     envios: true,
     envioNota: null,
     notaPedido: null,
+    addi: false,
   };
   const base = { nombre: "Laura", entrega: null, ciudad: null, direccion: null, formaPago: null };
 
@@ -154,6 +155,20 @@ describe("pago y entrega del pedido", () => {
     expect(m).not.toContain("¿Está todo disponible?");
     const tienda = bloqueEntregaYPago(pago, { ...base, entrega: "RECOGER", formaPago: PAGO_EN_TIENDA }).join("\n");
     expect(tienda).toContain("en la tienda, al recoger");
+  });
+
+  it("con Addi la clienta puede escogerlo y pide el link de pago", () => {
+    const conAddi = { ...pago, addi: true };
+    expect(formasDePago(pago, "ENVIO")).not.toContain(PAGO_ADDI);
+    expect(formasDePago(conAddi, "ENVIO")).toEqual(["Nequi", "Bancolombia ahorros", PAGO_ADDI]);
+    expect(formasDePago(conAddi, "RECOGER")).toContain(PAGO_ADDI);
+    const d = { ...base, entrega: "ENVIO" as const, ciudad: "Medellín", direccion: "Cra 50", formaPago: PAGO_ADDI };
+    expect(errorDatosClienta(conAddi, d)).toBeNull();
+    expect(errorDatosClienta(pago, d)).toMatch(/pagar/);
+    const texto = bloqueEntregaYPago(conAddi, d).join("\n");
+    expect(texto).toContain("*Pago:* con Addi, a cuotas");
+    expect(texto).toContain("link de pago de Addi");
+    expect(texto).not.toContain("comprobante");
   });
 
   it("se configura por negocio y el pedido guarda nombre, entrega y pago", async () => {

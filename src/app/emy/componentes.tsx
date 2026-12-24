@@ -787,6 +787,7 @@ export type FuncionesLocal = {
   usaTallas: boolean;
   aceptaTarjeta: boolean;
   aceptaSistecredito: boolean;
+  aceptaAddi: boolean;
   usaPac: boolean;
   catalogoActivo: boolean;
   catalogoSlug: string | null;
@@ -806,6 +807,7 @@ const INTERRUPTORES: { campo: keyof FuncionesLocal; nombre: string; ayuda: strin
   { campo: "permiteCredito", nombre: "Ventas a crédito (fiado)", ayuda: "Deudas y abonos de clientes" },
   { campo: "aceptaTarjeta", nombre: "Pago con tarjeta", ayuda: "Aparece al cobrar" },
   { campo: "aceptaSistecredito", nombre: "Pago con Sistecrédito", ayuda: "Aparece al cobrar" },
+  { campo: "aceptaAddi", nombre: "Pago con Addi", ayuda: "Aparece al cobrar" },
   { campo: "usaPac", nombre: "PAC (recargas y retiros)", ayuda: "Corresponsal con comisión" },
 ];
 

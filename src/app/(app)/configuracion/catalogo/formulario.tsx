@@ -159,6 +159,12 @@ function DatosDePago({ pago }: { pago: DatosPago }) {
         titulo="Hacemos envíos a domicilio"
         ayuda="Le pide ciudad y dirección. Con envío, paga a una de las cuentas."
       />
+      <Interruptor
+        name="addi"
+        defaultChecked={pago.addi}
+        titulo="Recibimos pagos con Addi (a cuotas)"
+        ayuda="La clienta puede escoger Addi. Le mandas el link de pago de Addi por WhatsApp. También aparece al cobrar en la caja."
+      />
       <Campo id="envioNota" etiqueta="Qué decir del envío (opcional)" ayuda={`Valor, días o empresa. Vacío: "${NOTA_ENVIO_POR_DEFECTO}"`}>
         <Input id="envioNota" name="envioNota" defaultValue={pago.envioNota ?? ""} maxLength={200} placeholder={NOTA_ENVIO_POR_DEFECTO} />
       </Campo>
@@ -272,7 +278,7 @@ export function TextosWhatsapp({ link, negocio, pago }: { link: string; negocio:
             id: "r-pagos",
             titulo: "Respuesta rápida /pagos",
             donde: "Atajo: pagos",
-            texto: `Puedes pagar a:\n${cuentas}${pago.titular ? `\nA nombre de: ${pago.titular}` : ""}\nCuando pagues, envíanos el comprobante por aquí 🙌`,
+            texto: `Puedes pagar a:\n${cuentas}${pago.titular ? `\nA nombre de: ${pago.titular}` : ""}${pago.addi ? "\n• También con Addi, a cuotas: te enviamos el link de pago" : ""}\nCuando pagues, envíanos el comprobante por aquí 🙌`,
           },
         ]
       : []),

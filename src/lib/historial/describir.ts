@@ -45,6 +45,7 @@ const NOMBRES_CAMPO: Record<string, string> = {
   cajaRegalo: "caja de regalo del catálogo",
   aceptaTarjeta: "pago con tarjeta",
   aceptaSistecredito: "pago con Sistecrédito",
+  aceptaAddi: "pago con Addi",
   catalogoActivo: "catálogo en línea",
   catalogoSlug: "link del catálogo",
   catalogoWhatsapp: "WhatsApp del catálogo",

@@ -117,6 +117,7 @@ export default async function Historial({ searchParams }: PageProps<"/ventas/his
             <option value="CREDITO">Fiado (a crédito)</option>
             <option value="TARJETA">Datáfono</option>
             <option value="SISTECREDITO">Sistecrédito</option>
+            <option value="ADDI">Addi</option>
           </NativeSelect>
         </div>
         <Button type="submit" className="col-span-2 h-11 md:col-span-1">

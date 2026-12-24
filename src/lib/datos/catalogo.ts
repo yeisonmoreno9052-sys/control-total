@@ -44,6 +44,7 @@ const CAMPOS_CONFIG = {
   catalogoEnvios: true,
   catalogoEnvioNota: true,
   catalogoNotaPedido: true,
+  aceptaAddi: true,
 } as const;
 
 export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): Promise<ConfigCatalogo | null> {
@@ -68,6 +69,7 @@ export async function obtenerConfigCatalogo(ctx: Contexto, negocioId: string): P
       envios: n.catalogoEnvios,
       envioNota: n.catalogoEnvioNota,
       notaPedido: n.catalogoNotaPedido,
+      addi: n.aceptaAddi,
     },
     telefonoNegocio: n.telefono,
     nombreNegocio: n.nombre,
@@ -136,6 +138,7 @@ export async function guardarConfigCatalogo(ctx: Contexto, negocioId: string, en
       catalogoEnvios: d.pago.envios,
       catalogoEnvioNota: d.pago.envioNota,
       catalogoNotaPedido: d.pago.notaPedido,
+      aceptaAddi: d.pago.addi,
     }),
   };
   await prisma.$transaction(async (tx) => {

@@ -47,8 +47,8 @@ const vender = (pago: FormaPago) =>
     pago,
   });
 
-const activar = (aceptaTarjeta: boolean, aceptaSistecredito: boolean) =>
-  guardarPreferenciasVenta(e.ctx.admin, e.motos.id, { ivaPorDefecto: "0", botonesRapidos: false, aceptaTarjeta, aceptaSistecredito });
+const activar = (aceptaTarjeta: boolean, aceptaSistecredito: boolean, aceptaAddi = false) =>
+  guardarPreferenciasVenta(e.ctx.admin, e.motos.id, { ivaPorDefecto: "0", botonesRapidos: false, aceptaTarjeta, aceptaSistecredito, aceptaAddi });
 
 describe("Datáfono y Sistecrédito", () => {
   it("el total va completo al medio, sin vueltas", () => {
@@ -78,5 +78,16 @@ describe("Datáfono y Sistecrédito", () => {
     expect(resumen?.esperado).toBe(145000);
     const historial = await listarVentas(e.ctx.admin, e.motos.id, { medio: "TARJETA" });
     expect(historial.ventas).toHaveLength(1);
+  });
+
+  it("Addi: solo si el negocio lo activa, y en el cierre sale aparte", async () => {
+    expect(calcularPago(45000, { forma: "addi" }).pagos[0].medio).toBe("ADDI");
+    expect(await vender({ forma: "addi" })).toMatchObject({ ok: false, error: "Este negocio no tiene activado el cobro con Addi." });
+    await activar(false, false, true);
+    const r = await vender({ forma: "addi" });
+    if (!r.ok) throw new Error(r.error);
+    const resumen = await verResumenDeCaja(e.ctx.admin, cajaId);
+    expect(resumen).toMatchObject({ ventasAddi: 45000 });
+    expect((await listarVentas(e.ctx.admin, e.motos.id, { medio: "ADDI" })).ventas).toHaveLength(1);
   });
 });

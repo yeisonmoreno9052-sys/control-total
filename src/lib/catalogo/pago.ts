@@ -10,6 +10,9 @@ export const MAX_CUENTAS = 4;
 /** Forma de pago cuando la clienta paga al recoger. */
 export const PAGO_EN_TIENDA = "En la tienda";
 
+/** Forma de pago a cuotas con Addi: la tienda le manda a la clienta el link de pago por WhatsApp. */
+export const PAGO_ADDI = "Addi";
+
 export const NOTA_ENVIO_POR_DEFECTO = "Te confirmamos el valor del envío por WhatsApp.";
 export const NOTA_PEDIDO_POR_DEFECTO = "Envía el comprobante de pago por WhatsApp. Te apartamos tu pedido por 24 horas.";
 
@@ -23,6 +26,8 @@ export type DatosPago = {
   envios: boolean;
   envioNota: string | null;
   notaPedido: string | null;
+  /** La tienda recibe pagos con Addi (a cuotas). */
+  addi: boolean;
 };
 
 /** Lo que escribió la clienta antes de mandar el pedido. */
@@ -56,9 +61,10 @@ export function entregasPosibles(p: Pick<DatosPago, "recoger" | "envios">): Entr
   return lista.length ? lista : ["RECOGER"];
 }
 
-/** Las formas de pago: cada cuenta y, si recoge, pagar en la tienda. */
-export function formasDePago(p: Pick<DatosPago, "cuentas">, entrega: Entrega | null): string[] {
-  const lista = p.cuentas.map((c) => c.banco);
+/** Las formas de pago: cada cuenta, Addi si la tienda lo recibe y, si recoge, pagar en la tienda. */
+export function formasDePago(p: Pick<DatosPago, "cuentas" | "addi">, entrega: Entrega | null): string[] {
+  const lista = p.cuentas.map((c) => c.banco).filter((b) => b !== PAGO_ADDI);
+  if (p.addi) lista.push(PAGO_ADDI);
   if (entrega !== "ENVIO") lista.push(PAGO_EN_TIENDA);
   return lista;
 }
@@ -113,12 +119,18 @@ export function bloqueEntregaYPago(p: DatosPago, d: DatosClienta): string[] {
   const entrega = textoEntrega(d);
   if (entrega) lineas.push(`${d.entrega === "ENVIO" ? "🚚" : "🏬"} *Entrega:* ${entrega}`);
   if (d.formaPago === PAGO_EN_TIENDA) lineas.push("💵 *Pago:* en la tienda, al recoger");
+  else if (d.formaPago === PAGO_ADDI) lineas.push("💳 *Pago:* con Addi, a cuotas");
   else if (d.formaPago) {
     const c = cuentaDe(p, d.formaPago);
     lineas.push(`💳 *Pago:* ${d.formaPago}${c ? ` ${c.numero}` : ""}${c && p.titular ? ` (a nombre de ${p.titular})` : ""}`);
   }
   if (!lineas.length) return [];
-  const cierre = d.formaPago && d.formaPago !== PAGO_EN_TIENDA ? "Ya les envío el comprobante por aquí 🙌" : "¿Me confirman, por favor? 🙌";
+  const cierre =
+    d.formaPago === PAGO_ADDI
+      ? "¿Me envían el link de pago de Addi, por favor? 🙌"
+      : d.formaPago && d.formaPago !== PAGO_EN_TIENDA
+        ? "Ya les envío el comprobante por aquí 🙌"
+        : "¿Me confirman, por favor? 🙌";
   return [...lineas, "", cierre];
 }
 
@@ -144,4 +156,5 @@ export const esquemaDatosPago = z.object({
   envios: z.boolean().default(false),
   envioNota: texto(200),
   notaPedido: texto(300),
+  addi: z.boolean().default(false),
 });
