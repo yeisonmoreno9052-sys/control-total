@@ -41,6 +41,7 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
 /** Logos oficiales de los medios de pago (en /public/medios-pago). Los que no están salen con ícono y nombre. */
 const LOGOS_MEDIOS: Record<string, string> = {
   bancolombia: "/medios-pago/bancolombia.png",
+  nequi: "/medios-pago/nequi.svg",
   addi: "/medios-pago/addi.svg",
   sistecredito: "/medios-pago/sistecredito.svg",
 };
