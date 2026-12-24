@@ -165,6 +165,7 @@ export async function cambiarFuncionesLocalAccion(_: EstadoEmy, f: FormData): Pr
     usaTallas: marcado("usaTallas"),
     aceptaTarjeta: marcado("aceptaTarjeta"),
     aceptaSistecredito: marcado("aceptaSistecredito"),
+    aceptaAddi: marcado("aceptaAddi"),
     usaPac: marcado("usaPac"),
     catalogoActivo: marcado("catalogoActivo"),
     catalogoSlug: texto(f, "catalogoSlug"),

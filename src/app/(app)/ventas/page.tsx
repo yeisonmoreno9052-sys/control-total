@@ -160,7 +160,7 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
         permiteCredito={fiar}
         varios={varios}
         pedidoACargar={pedido}
-        mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito }}
+        mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito, addi: preferencias.aceptaAddi }}
         palabraTalla={preferencias.palabraTalla}
       />
       <ListoSinInternet />

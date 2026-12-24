@@ -236,6 +236,7 @@ describe("funciones de cada local desde el panel", () => {
     usaTallas: false,
     aceptaTarjeta: false,
     aceptaSistecredito: false,
+    aceptaAddi: false,
     usaPac: false,
     catalogoActivo: false,
     catalogoSlug: "",

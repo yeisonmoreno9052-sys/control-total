@@ -178,6 +178,20 @@ export function FormularioPreferenciasVenta({ preferencias }: { preferencias: Pr
       <label className="flex items-start gap-3 rounded-lg border p-3">
         <input
           type="checkbox"
+          name="aceptaAddi"
+          defaultChecked={preferencias.aceptaAddi}
+          className="mt-0.5 size-5 accent-[var(--primary)]"
+        />
+        <span>
+          <span className="font-medium">Cobrar con Addi</span>
+          <span className="block text-sm text-muted-foreground">
+            Al cobrar aparece &quot;Addi&quot;. En el cierre de caja sale aparte, porque esa plata la paga Addi.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 rounded-lg border p-3">
+        <input
+          type="checkbox"
           name="usaPac"
           defaultChecked={preferencias.usaPac}
           className="mt-0.5 size-5 accent-[var(--primary)]"

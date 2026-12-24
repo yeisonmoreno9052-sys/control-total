@@ -39,6 +39,7 @@ export async function guardarPreferenciasVentaAccion(_: EstadoConfig, formulario
     palabraTalla: String(formulario.get("palabraTalla") ?? "Talla"),
     aceptaTarjeta: formulario.get("aceptaTarjeta") === "on",
     aceptaSistecredito: formulario.get("aceptaSistecredito") === "on",
+    aceptaAddi: formulario.get("aceptaAddi") === "on",
     usaPac: formulario.get("usaPac") === "on",
   });
   if (!r.ok) return { error: r.error, campos: r.campos };

@@ -64,6 +64,7 @@ const NOMBRE_MEDIO: Record<string, string> = {
   CREDITO: "Crédito (fiado)",
   TARJETA: "Datáfono",
   SISTECREDITO: "Sistecrédito",
+  ADDI: "Addi",
 };
 
 export function leerVista(p: Parametros): Vista {

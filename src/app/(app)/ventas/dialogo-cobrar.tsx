@@ -87,19 +87,20 @@ export function DialogoCobrar(props: {
   );
 }
 
-export type MediosExtra = { tarjeta: boolean; sistecredito: boolean };
+export type MediosExtra = { tarjeta: boolean; sistecredito: boolean; addi?: boolean };
 
 const FORMAS = [
   { forma: "efectivo", nombre: "Efectivo", icono: Banknote },
   { forma: "transferencia", nombre: "Transferencia", icono: Landmark },
   { forma: "tarjeta", nombre: "Datáfono", icono: CreditCard },
   { forma: "sistecredito", nombre: "Sistecrédito", icono: BadgeCheck },
+  { forma: "addi", nombre: "Addi", icono: BadgeCheck },
   { forma: "mixto", nombre: "Mixto", icono: Shuffle },
   { forma: "credito", nombre: "Fiado", icono: HandCoins },
 ] as const;
 
 /** Lo pagan otros (el banco o Sistecrédito): no entra a la caja y no hay vueltas. */
-const esDeTercero = (f: FormaPago["forma"]) => f === "tarjeta" || f === "sistecredito";
+const esDeTercero = (f: FormaPago["forma"]) => f === "tarjeta" || f === "sistecredito" || f === "addi";
 
 /** Billetes con los que probablemente paga el cliente: los 3 valores redondos más cercanos por encima. */
 function sugerencias(total: number) {
@@ -152,6 +153,7 @@ function FormularioPago({
     if (f.forma === "credito") return permiteCredito && enLinea;
     if (f.forma === "tarjeta") return !!mediosExtra?.tarjeta && enLinea;
     if (f.forma === "sistecredito") return !!mediosExtra?.sistecredito && enLinea;
+    if (f.forma === "addi") return !!mediosExtra?.addi && enLinea;
     return true;
   });
   const fiado = forma === "credito";
@@ -188,7 +190,7 @@ function FormularioPago({
   const pago: FormaPago =
     forma === "efectivo"
       ? { forma, recibido: recibido ?? total }
-      : forma === "transferencia" || forma === "tarjeta" || forma === "sistecredito"
+      : forma === "transferencia" || forma === "tarjeta" || forma === "sistecredito" || forma === "addi"
         ? { forma, referencia }
         : forma === "credito"
           ? { forma }

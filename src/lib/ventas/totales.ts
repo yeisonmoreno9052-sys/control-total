@@ -143,11 +143,12 @@ export type FormaPago =
   | { forma: "mixto"; transferencia: number; recibido: number; referencia?: string | null }
   /** Fiado: el total queda como deuda del cliente. */
   | { forma: "credito" }
-  /** Datáfono (tarjeta) o Sistecrédito: el total lo paga un tercero; no entra a la caja. */
+  /** Datáfono (tarjeta), Sistecrédito o Addi: el total lo paga un tercero; no entra a la caja. */
   | { forma: "tarjeta"; referencia?: string | null }
-  | { forma: "sistecredito"; referencia?: string | null };
+  | { forma: "sistecredito"; referencia?: string | null }
+  | { forma: "addi"; referencia?: string | null };
 
-export type MedioDePago = "EFECTIVO" | "TRANSFERENCIA" | "CREDITO" | "TARJETA" | "SISTECREDITO";
+export type MedioDePago = "EFECTIVO" | "TRANSFERENCIA" | "CREDITO" | "TARJETA" | "SISTECREDITO" | "ADDI";
 
 export type PagoCalculado = {
   pagos: { medio: MedioDePago; valor: number; referencia: string | null }[];
@@ -161,8 +162,8 @@ export function calcularPago(total: number, forma: FormaPago): PagoCalculado {
   if (forma.forma === "transferencia") {
     return { pagos: [{ medio: "TRANSFERENCIA", valor: total, referencia: referencia(forma.referencia) }], recibido: null, cambio: null };
   }
-  if (forma.forma === "tarjeta" || forma.forma === "sistecredito") {
-    const medio = forma.forma === "tarjeta" ? "TARJETA" : "SISTECREDITO";
+  if (forma.forma === "tarjeta" || forma.forma === "sistecredito" || forma.forma === "addi") {
+    const medio = forma.forma === "tarjeta" ? "TARJETA" : forma.forma === "sistecredito" ? "SISTECREDITO" : "ADDI";
     return { pagos: [{ medio, valor: total, referencia: referencia(forma.referencia) }], recibido: null, cambio: null };
   }
   if (forma.forma === "credito") {

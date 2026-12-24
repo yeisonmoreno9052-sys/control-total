@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { PALABRAS_ROPA, type Palabras } from "@/lib/catalogo/palabras";
 import { describirLinea, linkWhatsapp, mensajePedido, type LineaPedido } from "@/lib/catalogo/catalogo";
-import { bloqueEntregaYPago, PAGO_EN_TIENDA, type DatosClienta, type DatosPago } from "@/lib/catalogo/pago";
+import { bloqueEntregaYPago, PAGO_ADDI, PAGO_EN_TIENDA, type DatosClienta, type DatosPago } from "@/lib/catalogo/pago";
 import { cierreConRegalo, type RegaloGuardado } from "@/lib/catalogo/regalo";
 import { formatearPesos } from "@/lib/formato";
 import { PanelFinalizar, type PedidoListo } from "./finalizar";
@@ -140,7 +140,7 @@ export function ProveedorBolsa({
         const conRegalo = regalo ? cierreConRegalo(regalo, regalo.ahorro, cierre) : cierre;
         const url = linkWhatsapp(whatsapp, mensajePedido(tienda, lineas, numero, datos.nombre, conRegalo, palabras));
         const deNuevo =
-          datos.formaPago && datos.formaPago !== PAGO_EN_TIENDA
+          datos.formaPago && datos.formaPago !== PAGO_EN_TIENDA && datos.formaPago !== PAGO_ADDI
             ? linkWhatsapp(whatsapp, `¡Hola ${tienda}! Les envío el comprobante de pago${numero ? ` del Pedido #${numero}` : ""} 🧾`)
             : url;
         setListo({ numero, total, datos, urlWhatsapp: deNuevo });

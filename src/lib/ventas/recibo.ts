@@ -47,6 +47,7 @@ export const NOMBRE_MEDIO = {
   CREDITO: "Crédito (fiado)",
   TARJETA: "Datáfono",
   SISTECREDITO: "Sistecrédito",
+  ADDI: "Addi",
 } as const;
 
 export type VentaParaRecibo = {

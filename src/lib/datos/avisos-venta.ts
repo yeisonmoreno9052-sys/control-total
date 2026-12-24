@@ -84,6 +84,7 @@ const MEDIOS: Record<string, string> = {
   TRANSFERENCIA: "transferencia",
   TARJETA: "datáfono",
   SISTECREDITO: "Sistecrédito",
+  ADDI: "Addi",
   CREDITO: "fiado",
 };
 

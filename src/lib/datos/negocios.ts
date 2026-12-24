@@ -94,6 +94,7 @@ export type PreferenciasVenta = {
   palabraTalla: string;
   aceptaTarjeta: boolean;
   aceptaSistecredito: boolean;
+  aceptaAddi: boolean;
   usaPac: boolean;
   /** Solo lectura aquí: con catálogo en línea la caja muestra los pedidos. Se cambia en Catálogo en línea. */
   catalogoActivo?: boolean;
@@ -103,7 +104,7 @@ export type PreferenciasVenta = {
 export async function obtenerPreferenciasVenta(ctx: Contexto, negocioId: string): Promise<PreferenciasVenta> {
   const n = await datosDe(ctx).negocio.findFirst({
     where: { id: negocioId },
-    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, palabraTalla: true, aceptaTarjeta: true, aceptaSistecredito: true, usaPac: true, catalogoActivo: true },
+    select: { ivaPorDefecto: true, botonesRapidos: true, permiteCredito: true, usaTallas: true, palabraTalla: true, aceptaTarjeta: true, aceptaSistecredito: true, aceptaAddi: true, usaPac: true, catalogoActivo: true },
   });
   return (
     n ?? {
@@ -114,6 +115,7 @@ export async function obtenerPreferenciasVenta(ctx: Contexto, negocioId: string)
       palabraTalla: "Talla",
       aceptaTarjeta: false,
       aceptaSistecredito: false,
+      aceptaAddi: false,
       usaPac: false,
     }
   );
@@ -129,6 +131,7 @@ export const esquemaPreferenciasVenta = z.object({
   palabraTalla: z.string().optional().default("Talla").refine(esPalabraTalla, "Escoge una opción de la lista."),
   aceptaTarjeta: z.boolean().optional().default(false),
   aceptaSistecredito: z.boolean().optional().default(false),
+  aceptaAddi: z.boolean().optional().default(false),
   usaPac: z.boolean().optional().default(false),
 });
 
