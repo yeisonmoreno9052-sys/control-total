@@ -164,6 +164,14 @@ function medioDeCuenta(banco: string): Omit<MedioVisible, "cuentas"> {
   return { clave: b.trim(), nombre: banco.trim(), detalle: "Transferencia" };
 }
 
+/** La clave del medio para su logo: "Bancolombia ahorros" → bancolombia, "Addi" → addi. */
+export function claveDeMedio(formaPago: string): string {
+  if (formaPago === PAGO_ADDI) return "addi";
+  if (formaPago === PAGO_SISTECREDITO) return "sistecredito";
+  if (formaPago === PAGO_EN_TIENDA) return "efectivo";
+  return medioDeCuenta(formaPago).clave;
+}
+
 /** Todos los medios con que se puede pagar en esta tienda, sin repetir, para mostrarlos con confianza. */
 export function mediosVisibles(p: Pick<DatosPago, "cuentas" | "addi" | "sistecredito" | "recoger" | "envios">): MedioVisible[] {
   const lista: MedioVisible[] = [];

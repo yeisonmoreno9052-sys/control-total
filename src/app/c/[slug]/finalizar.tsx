@@ -13,12 +13,14 @@ import {
   NOTA_ENVIO_POR_DEFECTO,
   NOTA_PEDIDO_POR_DEFECTO,
   PAGO_ADDI,
+  claveDeMedio,
   esPagoACuotas,
   PAGO_EN_TIENDA,
   type DatosClienta,
   type DatosPago,
   type Entrega,
 } from "@/lib/catalogo/pago";
+import { LOGOS_MEDIOS } from "./medios-pago";
 import { formatearPesos } from "@/lib/formato";
 
 const LLAVE_DATOS = "ct-datos";
@@ -51,18 +53,39 @@ const etiqueta = "text-[11px] font-medium tracking-[0.22em] text-[var(--ct-gris)
 const campo =
   "mt-1 h-11 w-full border-b border-[var(--ct-borde)] bg-transparent text-base outline-none placeholder:text-[var(--ct-gris)]/70 focus:border-[var(--ct-acento)]";
 
-function Opcion({ activa, onClick, titulo, detalle }: { activa: boolean; onClick: () => void; titulo: string; detalle?: string | null }) {
+function Opcion({
+  activa,
+  onClick,
+  titulo,
+  detalle,
+  logo,
+}: {
+  activa: boolean;
+  onClick: () => void;
+  titulo: string;
+  detalle?: string | null;
+  /** Logo del medio de pago, en una cajita clara a la derecha (se ve igual escogido o no). */
+  logo?: string | null;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={activa}
-      className={`flex min-h-12 w-full flex-col items-start justify-center px-4 py-2 text-left ring-1 ${
+      className={`flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left ring-1 ${
         activa ? "bg-[var(--ct-noche)] text-white ring-[var(--ct-noche)]" : "bg-white ring-[var(--ct-borde)]"
       }`}
     >
-      <span className="text-sm font-semibold">{titulo}</span>
-      {detalle && <span className={`text-xs ${activa ? "text-[var(--ct-acentoClaro)]" : "text-[var(--ct-gris)]"}`}>{detalle}</span>}
+      <span className="flex min-w-0 flex-1 flex-col items-start">
+        <span className="text-sm font-semibold">{titulo}</span>
+        {detalle && <span className={`text-xs ${activa ? "text-[var(--ct-acentoClaro)]" : "text-[var(--ct-gris)]"}`}>{detalle}</span>}
+      </span>
+      {logo && (
+        <span className="flex h-10 w-[84px] shrink-0 items-center justify-center rounded-sm bg-[#fbf8f2] px-2 ring-1 ring-[var(--ct-borde)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo pequeño del medio de pago */}
+          <img src={logo} alt="" className="max-h-6 w-full object-contain" />
+        </span>
+      )}
     </button>
   );
 }
@@ -212,6 +235,7 @@ export function PanelFinalizar({
                       key={f}
                       activa={datos.formaPago === f}
                       onClick={() => poner({ formaPago: f })}
+                      logo={LOGOS_MEDIOS[claveDeMedio(f)] ?? null}
                       titulo={f === PAGO_EN_TIENDA ? "Pago en la tienda al recoger" : f}
                       detalle={
                         f === PAGO_ADDI
