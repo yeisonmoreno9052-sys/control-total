@@ -5,7 +5,7 @@ import { CheckCircle2, Hourglass, Printer } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { SinPermiso } from "@/components/layout/sin-permiso";
 import { Button } from "@/components/ui/button";
-import { verEntrega } from "@/lib/datos/entregas";
+import { verEntrega, type HojaEntrega } from "@/lib/datos/entregas";
 import { formatearDia, formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeGestionar } from "@/lib/permisos";
@@ -82,7 +82,7 @@ export default async function HojaEntrega({ params }: PageProps<"/inventario/ent
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Cifra titulo="Vendido" valor={r.ventas.total} detalle={`${r.ventas.cantidad.toLocaleString("es-CO")} ventas`} destacada />
         <Cifra titulo="Gastos" valor={r.gastos.total} />
-        <Cifra titulo="Utilidad (referencia)" valor={r.utilidad} detalle="Ventas − costo − gastos" />
+        <Cifra titulo="Ganancia" valor={r.utilidad} rojo={r.utilidad < 0} detalle="Lo que quedó, abajo el detalle" />
         <Cifra titulo="Plata en caja" valor={r.caja?.efectivo ?? 0} detalle={r.caja?.detalle ?? "No hay cierres de caja"} />
         <Cifra titulo="Inventario que se entrega" valor={r.inventario.valorCosto} detalle={`A costo · ${r.inventario.productos} productos`} />
         <Cifra
@@ -93,14 +93,9 @@ export default async function HojaEntrega({ params }: PageProps<"/inventario/ent
         />
       </div>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <Caja titulo="Cómo pagaron">
-          {r.ventas.porMedio.length ? (
-            r.ventas.porMedio.map((m) => <Fila key={m.medio} nombre={m.medio} valor={m.total} />)
-          ) : (
-            <p className="text-sm text-muted-foreground">No hubo ventas.</p>
-          )}
-        </Caja>
+      {r.cuenta ? (
+        <CuantoQuedo r={r} />
+      ) : (
         <Caja titulo="Gastos de la quincena">
           {r.gastos.porCategoria.length ? (
             r.gastos.porCategoria.map((g) => <Fila key={g.categoria} nombre={g.categoria} valor={g.valor} />)
@@ -108,7 +103,15 @@ export default async function HojaEntrega({ params }: PageProps<"/inventario/ent
             <p className="text-sm text-muted-foreground">No se anotaron gastos.</p>
           )}
         </Caja>
-      </section>
+      )}
+
+      <Caja titulo="Cómo pagaron">
+        {r.ventas.porMedio.length ? (
+          r.ventas.porMedio.map((m) => <Fila key={m.medio} nombre={m.medio} valor={m.total} />)
+        ) : (
+          <p className="text-sm text-muted-foreground">No hubo ventas.</p>
+        )}
+      </Caja>
 
       <Caja titulo="Pendiente para el que recibe">
         <Fila
@@ -159,6 +162,48 @@ export default async function HojaEntrega({ params }: PageProps<"/inventario/ent
   );
 }
 
+/** "¿Cuánto quedó?": lo vendido menos todo lo que hubo que pagar, renglón por renglón. */
+function CuantoQuedo({ r }: { r: HojaEntrega }) {
+  const cuenta = r.cuenta!;
+  return (
+    <section className="rounded-2xl bg-card p-5 shadow-suave">
+      <h2 className="mb-2 text-lg font-bold">¿Cuánto quedó?</h2>
+      <Fila nombre={r.ventas.total === cuenta.ventasNetas ? "Vendido en la quincena" : "Vendido (sin el IVA)"} valor={cuenta.ventasNetas} fuerte />
+      {cuenta.costoVendido > 0 && <Fila nombre="− Lo que costó a los proveedores lo vendido" valor={-cuenta.costoVendido} />}
+      {r.gastos.porCategoria.map((g) => (
+        <div key={g.categoria}>
+          <Fila nombre={`− ${g.categoria}`} valor={-g.valor} />
+          {g.categoria === "Nómina" && cuenta.nomina.length > 0 && (
+            <ul className="mb-1 ml-4 border-l-2 pl-3 text-sm text-muted-foreground">
+              {cuenta.nomina.map((n) => (
+                <li key={n.empleado} className="flex justify-between gap-3 py-0.5">
+                  <span>{n.empleado}</span>
+                  <span className="whitespace-nowrap tabular-nums">{formatearPesos(n.valor)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      <div
+        className={cn(
+          "mt-2 flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-lg font-extrabold",
+          r.utilidad < 0 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary",
+        )}
+      >
+        <span>= Ganancia de la quincena</span>
+        <span className="whitespace-nowrap tabular-nums">{formatearPesos(r.utilidad)}</span>
+      </div>
+      {r.facturas.saldo > 0 && (
+        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+          Ojo: todavía se les deben <b>{formatearPesos(r.facturas.saldo)}</b> a los proveedores ({r.facturas.cantidad}{" "}
+          {r.facturas.cantidad === 1 ? "factura" : "facturas"}). Esa plata no es ganancia: hay que pagarla.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function LineaConteo({ l }: { l: { nombre: string; unidad: string; esperado: string; contado: string; diferencia: string; valor: number } }) {
   const d = Number(l.diferencia);
   return (
@@ -203,9 +248,9 @@ function Caja({ titulo, children }: { titulo: string; children: React.ReactNode 
   );
 }
 
-function Fila({ nombre, valor }: { nombre: string; valor: number }) {
+function Fila({ nombre, valor, fuerte }: { nombre: string; valor: number; fuerte?: boolean }) {
   return (
-    <p className="flex justify-between gap-3 py-1">
+    <p className={cn("flex justify-between gap-3 py-1", fuerte && "font-bold")}>
       <span>{nombre}</span>
       <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">{formatearPesos(valor)}</span>
     </p>

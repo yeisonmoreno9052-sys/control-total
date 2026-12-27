@@ -64,11 +64,19 @@ async function Hoja({ params, searchParams }: PageProps<"/entrega/[id]">) {
         {r.ventas.porMedio.map((m) => (
           <Fila key={m.medio} nombre={`  ${m.medio}`} valor={m.total} />
         ))}
-        <Fila nombre="Gastos" valor={r.gastos.total} fuerte />
+        <Separador />
+        <p className="font-bold">¿Cuánto quedó?</p>
+        {r.cuenta && <Fila nombre="Vendido" valor={r.cuenta.ventasNetas} />}
+        {!!r.cuenta?.costoVendido && <Fila nombre="− Costo a proveedores" valor={-r.cuenta.costoVendido} />}
         {r.gastos.porCategoria.map((g) => (
-          <Fila key={g.categoria} nombre={`  ${g.categoria}`} valor={g.valor} />
+          <div key={g.categoria}>
+            <Fila nombre={`− ${g.categoria}`} valor={-g.valor} />
+            {g.categoria === "Nómina" &&
+              r.cuenta?.nomina.map((n) => <Fila key={n.empleado} nombre={`    ${n.empleado}`} valor={n.valor} />)}
+          </div>
         ))}
-        <Fila nombre="Utilidad (referencia)" valor={r.utilidad} />
+        <Fila nombre="= Ganancia" valor={r.utilidad} fuerte />
+        {r.facturas.saldo > 0 && <p className="text-[11px]">Se les deben {formatearPesos(r.facturas.saldo)} a proveedores: no es ganancia.</p>}
 
         <Separador />
         <Fila nombre="Plata en caja" valor={r.caja?.efectivo ?? 0} fuerte />
