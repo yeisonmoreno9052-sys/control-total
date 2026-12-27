@@ -102,6 +102,9 @@ describe("entregar la quincena", () => {
     expect(v?.resumen.ventas).toMatchObject({ cantidad: 1, total: 20000 });
     expect(v?.resumen.ventas.porMedio).toEqual([{ medio: "Efectivo", total: 20000 }]);
     expect(v?.resumen.gastos.total).toBe(50000);
+    // ¿Cuánto quedó?: 20.000 vendidos − 10.000 que costaron las 4 cervezas − 50.000 de nómina.
+    expect(v?.resumen.cuenta).toEqual({ ventasNetas: 20000, costoVendido: 10000, nomina: [{ empleado: "Mesera", valor: 50000 }] });
+    expect(v?.resumen.utilidad).toBe(-40000);
     expect(v?.resumen.caja?.efectivo).toBe(100000 + 20000 - 50000);
     // La venta ya bajó el stock a 20: el conteo cuadra.
     expect(v?.resumen.conteo.conDiferencia).toBe(0);

@@ -493,6 +493,13 @@ async function entregaDeEjemplo(admin: Contexto, negocioId: string, hoy: string)
   await prisma.entregaQuincena.update({ where: { id: r.id }, data: { entregadaEn: new Date(`${sumarDias(finPasada, 1)}T03:00:00.000Z`) } });
 }
 
+const NOMINA_RESTAURANTE: [string, number][] = [
+  ["Doña Rosa (cocina)", 0.3],
+  ["Sofía (mesera)", 0.25],
+  ["Camilo (mesero)", 0.25],
+  ["Jhon (barra)", 0.2],
+];
+
 /** Restaurante: mesas por piso, propina sugerida y a qué pantalla va cada categoría. */
 async function armarMesas(admin: Contexto, negocioId: string, mesas: NonNullable<NegocioDemo["mesas"]>, categorias: Map<string, string>) {
   exigirOk(await guardarConfigMesas(admin, negocioId, { usaMesas: true, propinaPorcentaje: mesas.propina }), "activar las mesas");
@@ -652,7 +659,12 @@ async function gastosDelDia(
   if (demo.mesas) {
     gastos.push({ categoria: "MERCADO_COCINA", valor: azar.entero(...demo.mesas.mercadoDia) * 1_000, pagadoA: "Carnes y fruver del día" });
   }
-  if (n === 15 || n === 30) {
+  if ((n === 15 || n === 30) && demo.mesas) {
+    // Restaurante: un pago por persona, para que la hoja de entrega muestre la nómina por empleado.
+    for (const [nombre, parte] of NOMINA_RESTAURANTE) {
+      gastos.push({ categoria: "NOMINA", valor: Math.round((demo.nomina * parte) / 1_000) * 1_000, pagadoA: nombre });
+    }
+  } else if (n === 15 || n === 30) {
     gastos.push({ categoria: "NOMINA", valor: demo.nomina, pagadoA: "Quincena empleados" });
   }
   if (n === 5) gastos.push({ categoria: "ARRIENDO", valor: demo.arriendo, pagadoA: "Inmobiliaria" });

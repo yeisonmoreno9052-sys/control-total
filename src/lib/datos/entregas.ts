@@ -61,8 +61,13 @@ export type HojaEntrega = {
     total: number;
     porCategoria: { categoria: string; valor: number }[];
   };
-  /** Ventas netas − costo de lo vendido − gastos. Solo como referencia. */
+  /** Ventas netas − costo de lo vendido − gastos: la ganancia de la quincena. */
   utilidad: number;
+  /**
+   * La cuenta de "¿Cuánto quedó?": lo vendido (sin IVA si el local lo cobra), lo que costó a los
+   * proveedores lo que se vendió y la nómina por empleado. Falta en entregas viejas.
+   */
+  cuenta?: { ventasNetas: number; costoVendido: number; nomina: { empleado: string; valor: number }[] };
   /** Plata del cajón: la caja de hoy (si está abierta) o lo contado en el último cierre. */
   caja: { efectivo: number; detalle: string } | null;
   cajita: number;
@@ -173,6 +178,7 @@ export async function armarHoja(
         })),
     },
     utilidad: ventas.utilidadBruta - gastos.gastos,
+    cuenta: { ventasNetas: ventas.ventasNetas, costoVendido: ventas.costo, nomina: gastos.nomina },
     caja,
     cajita,
     facturas: {
