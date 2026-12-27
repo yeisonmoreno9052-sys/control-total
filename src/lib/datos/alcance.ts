@@ -53,7 +53,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "negocios", "usuarios", "usuarioNegocios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja", "accionesEmy",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta",
     ],
   },
   Negocio: {
@@ -63,7 +63,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "empresa", "usuarios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta",
     ],
   },
   Usuario: {
@@ -269,6 +269,26 @@ const MODELOS: Record<string, ReglaModelo> = {
     filtro: deNegocios,
     alCrear: null,
     relaciones: ["empresa", "negocio"],
+    porNegocio: true,
+  },
+  // Restaurantes: mesas, la cuenta abierta de cada mesa y lo que se ha pedido en ella.
+  // No se borran: la mesa se desactiva, la cuenta se cobra o se cancela y la línea se quita con motivo.
+  Mesa: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio", "cuentas"],
+    porNegocio: true,
+  },
+  CuentaMesa: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio", "mesa", "lineas"],
+    porNegocio: true,
+  },
+  LineaCuenta: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio", "cuenta"],
     porNegocio: true,
   },
   VistaCatalogo: {

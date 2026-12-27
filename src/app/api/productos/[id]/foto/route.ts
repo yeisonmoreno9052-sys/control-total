@@ -1,9 +1,10 @@
 import { obtenerFotoProducto } from "@/lib/datos/fotos-producto";
-import { obtenerContexto } from "@/lib/sesion";
+import { obtenerContextoMesas } from "@/lib/sesion";
 
 /** Foto de un producto. La dirección lleva ?v=… y cambia cuando cambia la foto. */
 export async function GET(_: Request, { params }: RouteContext<"/api/productos/[id]/foto">) {
-  const ctx = await obtenerContexto();
+  // La mesera también ve las fotos de la carta.
+  const ctx = await obtenerContextoMesas();
   const { id } = await params;
   const foto = await obtenerFotoProducto(ctx, id.slice(0, 40));
   if (!foto) return new Response(null, { status: 404 });

@@ -11,7 +11,7 @@ import { fechaDeHoy } from "@/lib/formato";
 import { leerPresentaciones, unidadesDe } from "@/lib/inventario/presentaciones";
 import { puedeGestionar, puedeVerCostos } from "@/lib/permisos";
 import {
-  calcularPago,
+  calcularPagoConPropina,
   calcularTotales,
   ErrorTotales,
   separarIva,
@@ -23,6 +23,7 @@ import { cajaAbiertaDeHoy } from "./caja";
 import { limpiarDescripcion, nombreVarios, problemaVarios } from "@/lib/ventas/varios";
 import { prisma } from "./cliente";
 import { apartadosEnVenta, marcarPedidoCobrado } from "./pedidos";
+import { cobrarLineasDeCuenta } from "./mesas";
 import type { Contexto } from "./contexto";
 import {
   exigirNegocioPermitido,
@@ -83,7 +84,13 @@ export type EntradaVenta = {
   idLocal?: string | null;
   /** Pedido del catálogo que se está cobrando: queda pagado y sus tallas apartadas sí se pueden vender. */
   pedidoId?: string | null;
+  /** Restaurantes: cuenta de mesa que se cobra (toda o una parte) y propina voluntaria en pesos. */
+  cuentaMesaId?: string | null;
+  propina?: number | null;
 };
+
+/** Nota con la que queda la propina en la caja; con ella se encuentra para anularla con la venta. */
+export const notaPropina = (consecutivo: number, mesa: number) => `Propina de la venta Nº ${consecutivo} · mesa ${mesa}`;
 
 type ProductoBloqueado = {
   id: string;
@@ -160,7 +167,11 @@ export async function registrarVenta(
   entrada: EntradaVenta,
 ): Promise<Resultado<{ id: string; consecutivo: number; total: number; cambio: number | null }>> {
   exigirNegocioPermitido(ctx, negocioId);
+  if (ctx.rol === "MESERO") return { ok: false, error: "Las meseras no cobran: la mesa se cobra en la caja." };
   if (!entrada.lineas.length) return { ok: false, error: "Agrega al menos un producto." };
+  const propina = entrada.propina ? Math.round(entrada.propina) : 0;
+  if (propina && (!entrada.cuentaMesaId || propina < 0)) return { ok: false, error: "La propina solo se cobra con una mesa." };
+  if (entrada.cuentaMesaId && entrada.pedidoId) return { ok: false, error: "Cobra la mesa y el pedido por separado." };
   if (entrada.lineas.length > 300) return { ok: false, error: "La venta tiene demasiados productos." };
 
   const idLocal = entrada.idLocal && /^[\w-]{8,60}$/.test(entrada.idLocal) ? entrada.idLocal : null;
@@ -280,7 +291,8 @@ export async function registrarVenta(
         if (totales.total !== entrada.totalEsperado) {
           throw new ErrorVenta("Los precios cambiaron mientras armabas la venta. Revisa el total y vuelve a cobrar.");
         }
-        const pago = calcularPago(totales.total, entrada.pago);
+        if (propina > totales.total) throw new ErrorVenta("La propina no puede ser mayor que la cuenta.");
+        const pago = calcularPagoConPropina(totales.total, propina, entrada.pago);
 
         const consecutivo = await siguienteConsecutivo(tx, negocioId, "consecutivoVenta");
         const venta = await tx.venta.create({
@@ -342,6 +354,33 @@ export async function registrarVenta(
         }
         if (entrada.pedidoId && !(await marcarPedidoCobrado(tx, ctx, negocioId, entrada.pedidoId, venta.id))) {
           throw new ErrorVenta("Ese pedido ya se cobró o se canceló. Quítalo de la caja y revisa en Pedidos.");
+        }
+        if (entrada.cuentaMesaId) {
+          // Lo vendido de cada producto, como lo pidió la mesa (los kits no se piden en mesas).
+          const vendidos = new Map<string, Decimal>();
+          for (const l of lineas) vendidos.set(l.producto.id, (vendidos.get(l.producto.id) ?? new Decimal(0)).plus(l.unidades));
+          const mesa = await cobrarLineasDeCuenta(tx, ctx, negocioId, entrada.cuentaMesaId, venta.id, vendidos);
+          if (!mesa) throw new ErrorVenta("Esa mesa ya se cobró. Quítala de la caja y revisa las mesas abiertas.");
+          await tx.venta.update({
+            where: { id: venta.id },
+            data: { cuentaMesaId: entrada.cuentaMesaId, mesaNumero: mesa.mesa, meseroId: mesa.meseroId },
+          });
+          for (const p of pago.propinas) {
+            await tx.movimientoCaja.create({
+              data: {
+                empresaId: ctx.empresaId,
+                negocioId,
+                tipo: "INGRESO",
+                categoria: "PROPINA",
+                fecha: fechaDeHoy(),
+                valor: p.valor,
+                medio: p.medio,
+                cajaId: p.medio === "EFECTIVO" ? caja.id : null,
+                usuarioId: ctx.usuarioId,
+                nota: notaPropina(consecutivo, mesa.mesa),
+              },
+            });
+          }
         }
         return { ok: true as const, id: venta.id, consecutivo, total: totales.total, cambio: pago.cambio };
       },
@@ -430,6 +469,17 @@ export async function anularVenta(ctx: Contexto, ventaId: string, motivo: string
           permitirNegativo: true,
         });
       }
+      // Si era una mesa con propina, la propina también se devuelve.
+      await tx.movimientoCaja.updateMany({
+        where: {
+          empresaId: ctx.empresaId,
+          negocioId: venta.negocioId,
+          categoria: "PROPINA",
+          anulado: false,
+          nota: { startsWith: `Propina de la venta Nº ${venta.consecutivo} ·` },
+        },
+        data: { anulado: true, anuladoEn: new Date(), anuladoPorId: ctx.usuarioId, motivoAnulacion: "Se anuló la venta" },
+      });
       await registrarAuditoria(tx, ctx, {
         negocioId: venta.negocioId,
         accion: "ANULACION_VENTA",

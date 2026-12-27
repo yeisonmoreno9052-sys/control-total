@@ -21,7 +21,7 @@ import {
   RestablecerContrasena,
 } from "../componentes";
 
-const NOMBRE_ROL: Record<string, string> = { ADMINISTRADOR: "Administrador", SOCIO: "Socio", CAJERO: "Cajero" };
+const NOMBRE_ROL: Record<string, string> = { ADMINISTRADOR: "Administrador", SOCIO: "Socio", CAJERO: "Cajero", MESERO: "Mesero" };
 const TEXTO_PAGO = { al_dia: "Al día", vence_pronto: "Vence pronto", vencido: "Pago vencido", sin_fecha: "Sin fecha de pago" };
 
 export default async function FichaCliente({ params }: PageProps<"/emy/[id]">) {

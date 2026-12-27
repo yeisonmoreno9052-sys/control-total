@@ -10,16 +10,23 @@ import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { registrarAuditoria, type Resultado, type Tx } from "./inventario";
 
-export const ROLES_EMPRESA = ["ADMINISTRADOR", "SOCIO", "CAJERO"] as const;
+export const ROLES_EMPRESA = ["ADMINISTRADOR", "SOCIO", "CAJERO", "MESERO"] as const;
 export type RolEmpresa = (typeof ROLES_EMPRESA)[number];
 
 export const ROLES: Record<RolEmpresa, { nombre: string; descripcion: string }> = {
   ADMINISTRADOR: { nombre: "Administrador", descripcion: "Todo, en todos los negocios. Maneja los usuarios." },
   SOCIO: { nombre: "Socio", descripcion: "Todo, pero solo en los negocios que se le asignen." },
   CAJERO: { nombre: "Cajero", descripcion: "Vende, da descuentos, anula ventas y consulta inventario. No ve costos ni cifras." },
+  MESERO: { nombre: "Mesero", descripcion: "Restaurantes: toma pedidos en las mesas y ve la pantalla de la cocina. No cobra ni ve plata." },
 };
 
 export const OPCIONES_ROL = ROLES_EMPRESA.map((valor) => ({ valor, ...ROLES[valor] }));
+
+/** El rol Mesero solo se ofrece si algún local de la empresa atiende por mesas (o si ya lo tiene). */
+export async function opcionesRol(ctx: Contexto, rolActual?: Rol) {
+  const conMesas = await datosDe(ctx).negocio.count({ where: { activo: true, usaMesas: true } });
+  return OPCIONES_ROL.filter((o) => o.valor !== "MESERO" || conMesas > 0 || rolActual === "MESERO");
+}
 
 export function exigirAdministrador(ctx: Pick<Contexto, "rol">) {
   if (ctx.rol !== "ADMINISTRADOR") throw new AccesoDenegado("solo el administrador maneja usuarios");

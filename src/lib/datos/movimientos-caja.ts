@@ -25,6 +25,8 @@ export const CATEGORIAS_CAJA: Record<CategoriaMovimientoCaja, { tipo: TipoMovimi
   RETIRO_DUENO: { tipo: "EGRESO", nombre: "Retiro del dueño", gasto: false },
   APORTE: { tipo: "INGRESO", nombre: "Aporte del dueño o socio", gasto: false },
   OTRO_INGRESO: { tipo: "INGRESO", nombre: "Otro ingreso", gasto: false },
+  // La deja la mesa al pagar (restaurantes). No es venta ni utilidad: es de los trabajadores.
+  PROPINA: { tipo: "INGRESO", nombre: "Propina", gasto: false },
 };
 
 /** Categorías que cuentan como gasto del negocio en la utilidad. */
