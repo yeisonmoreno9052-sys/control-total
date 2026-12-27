@@ -29,6 +29,7 @@ import { guardarProveedor, registrarFactura } from "./compras";
 import type { Contexto } from "./contexto";
 import type { ContextoEmy } from "./emy";
 import { crearProducto, type Resultado } from "./inventario";
+import { cambiarDestinoCategoria, crearMesas, despachar, enviarPedido, guardarConfigMesas, marcarPidioCuenta } from "./mesas";
 import { registrarMovimientoCaja } from "./movimientos-caja";
 import { crearPrenda } from "./prendas";
 import { anularVenta, registrarVenta } from "./ventas";
@@ -267,6 +268,9 @@ async function borrarDatos(empresaId: string) {
       const demo = await tx.empresa.findFirst({ where: { id: empresaId, esDemo: true }, select: { id: true } });
       if (!demo) throw new ErrorDemo("Esa empresa no es la demo.");
       const w = { empresaId };
+      // Cuentas de mesas (restaurantes): las mesas se quedan, lo pedido se va.
+      await tx.lineaCuenta.deleteMany({ where: w });
+      await tx.cuentaMesa.deleteMany({ where: w });
       await tx.detalleDevolucion.deleteMany({ where: w });
       await tx.devolucion.deleteMany({ where: w });
       await tx.pagoVenta.deleteMany({ where: w });
@@ -342,7 +346,7 @@ export async function armar(
       }
       const unidad = p.unidad ?? "UNIDAD";
       const codigo = p.segunda ? `SEG-${String(++s).padStart(4, "0")}` : `${demo.prefijo}-${String(++n).padStart(3, "0")}`;
-      const precio = precioConMargen(p.costo, p.segunda ? 60 : demo.margen);
+      const precio = p.precio ?? precioConMargen(p.costo, p.segunda ? 60 : demo.margen);
       const stock = stockInicial(p, azar);
       const entrada = esquemaProducto.parse({
         codigo,
@@ -367,6 +371,7 @@ export async function armar(
       productos.push({ id: r.id, demo: p, unidad, precio, stock: p.sinStock ? Number.POSITIVE_INFINITY : stock });
     }
     catalogos.set(negocioId, productos);
+    if (demo.mesas) await armarMesas(admin, negocioId, demo.mesas, categorias);
     await correrFechas(admin.empresaId, negocioId, marca, inicio, 9);
   }
 
@@ -456,6 +461,42 @@ export async function armar(
       exigirOk(await cerrarCaja(cajero, caja.id, Math.max(0, (resumen?.esperado ?? 0) + diferencia), null), "cerrar la caja");
       await moverDia(admin.empresaId, negocioId, caja.id, marca, dia);
     }
+  }
+
+  // 4. Restaurantes: mesas ocupadas ahora, con pedidos en la cocina y en la barra.
+  for (const { id: negocioId, demo } of negocios) {
+    if (demo.mesas) await mesasOcupadasHoy(cajero, negocioId, catalogos.get(negocioId)!, azar);
+  }
+}
+
+/** Restaurante: mesas por piso, propina sugerida y a qué pantalla va cada categoría. */
+async function armarMesas(admin: Contexto, negocioId: string, mesas: NonNullable<NegocioDemo["mesas"]>, categorias: Map<string, string>) {
+  exigirOk(await guardarConfigMesas(admin, negocioId, { usaMesas: true, propinaPorcentaje: mesas.propina }), "activar las mesas");
+  for (const z of mesas.zonas) exigirOk(await crearMesas(admin, negocioId, z), "crear las mesas");
+  for (const [nombre, destino] of Object.entries(mesas.destinos)) {
+    const id = categorias.get(nombre);
+    if (id) exigirOk(await cambiarDestinoCategoria(admin, id, destino), "escoger quién prepara");
+  }
+}
+
+/** Unas mesas ocupadas ahora mismo, para mostrar el tablero, la cocina y la barra con pedidos. */
+async function mesasOcupadasHoy(mesero: Contexto, negocioId: string, productos: ProductoArmado[], azar: ReturnType<typeof generador>) {
+  const mesas = await prisma.mesa.findMany({ where: { negocioId, activo: true }, select: { id: true, numero: true }, orderBy: { numero: "asc" } });
+  const elegidas = [3, 7, 12, 26, 28, 31, 40, 45].map((n) => mesas.find((m) => m.numero === n)).filter((m) => !!m);
+  const notas = ["Sin cebolla", "Término medio", "Bien asado", "Sin hielo", null, null, null];
+  for (const [i, mesa] of elegidas.entries()) {
+    const lineas = Array.from({ length: azar.entero(2, 4) }, () => ({
+      productoId: azar.elegir(productos).id,
+      cantidad: String(azar.entero(1, 2)),
+      nota: azar.elegir(notas),
+    }));
+    const r = exigirOk(await enviarPedido(mesero, mesa.id, lineas), "abrir una mesa");
+    // Las primeras ya comieron (la cocina despachó) y una pidió la cuenta.
+    if (i < 4) {
+      const pendientes = await prisma.lineaCuenta.findMany({ where: { cuentaId: r.cuentaId, estado: "ENVIADA" }, select: { id: true } });
+      if (pendientes.length) exigirOk(await despachar(mesero, negocioId, pendientes.map((l) => l.id)), "despachar");
+    }
+    if (i === 1) exigirOk(await marcarPidioCuenta(mesero, r.cuentaId, true), "pedir la cuenta");
   }
 }
 
@@ -576,7 +617,10 @@ async function gastosDelDia(
   azar: ReturnType<typeof generador>,
 ) {
   const n = Number(dia.slice(8, 10));
-  const gastos: { categoria: "NOMINA" | "ARRIENDO" | "SERVICIOS" | "TRANSPORTE"; valor: number; pagadoA: string }[] = [];
+  const gastos: { categoria: "NOMINA" | "ARRIENDO" | "SERVICIOS" | "TRANSPORTE" | "MERCADO_COCINA"; valor: number; pagadoA: string }[] = [];
+  if (demo.mesas) {
+    gastos.push({ categoria: "MERCADO_COCINA", valor: azar.entero(...demo.mesas.mercadoDia) * 1_000, pagadoA: "Carnes y fruver del día" });
+  }
   if (n === 15 || n === 30) {
     gastos.push({ categoria: "NOMINA", valor: demo.nomina, pagadoA: "Quincena empleados" });
   }

@@ -21,7 +21,9 @@ import {
   quitarLinea,
   tableroMesas,
 } from "@/lib/datos/mesas";
+import { CATEGORIAS_GASTO, categoriasParaFormulario, registrarMovimientoCaja } from "@/lib/datos/movimientos-caja";
 import { anularVenta, registrarVenta } from "@/lib/datos/ventas";
+import { diaEnBogota } from "@/lib/formato";
 import { esquemaProducto } from "@/lib/inventario/esquemas";
 import { calcularPagoConPropina } from "@/lib/ventas/totales";
 import { crearEscenario, type Escenario } from "./escenario";
@@ -283,6 +285,11 @@ describe("cobrar la mesa en caja", () => {
     const propina = await prisma.movimientoCaja.findFirstOrThrow({ where: { categoria: "PROPINA" } });
     expect(propina).toMatchObject({ valor: 7900, medio: "EFECTIVO", cajaId, tipo: "INGRESO" });
     expect((await resumenDeCaja(prisma, e.ctx.admin, cajaId))?.esperado).toBe(50000 + 79000 + 7900);
+    // El cierre muestra la propina aparte y cuánto efectivo cobró cada persona.
+    const resumen = (await resumenDeCaja(prisma, e.ctx.admin, cajaId))!;
+    expect(resumen.propinasEfectivo).toBe(7900);
+    const delCajero = resumen.porPersona.find((p) => p.usuarioId === e.ctx.cajero.usuarioId);
+    expect(delCajero).toMatchObject({ ventas: 1, efectivo: 79000, propinas: 7900 });
 
     expect(await anularVenta(e.ctx.cajero, r.id, "Error de mesa")).toMatchObject({ ok: true });
     expect((await prisma.movimientoCaja.findFirstOrThrow({ where: { categoria: "PROPINA" } })).anulado).toBe(true);
@@ -305,6 +312,24 @@ describe("cobrar la mesa en caja", () => {
       cuentaMesaId: cuentaId,
     });
     expect(mesero).toMatchObject({ ok: false });
+  });
+});
+
+describe("gasto de mercado de cocina", () => {
+  it("solo se ofrece donde hay mesas, cuenta como gasto y la propina no se anota a mano", async () => {
+    expect(categoriasParaFormulario("GASTO", true).map((c) => c.valor)).toContain("MERCADO_COCINA");
+    expect(categoriasParaFormulario("GASTO", false).map((c) => c.valor)).not.toContain("MERCADO_COCINA");
+    expect(categoriasParaFormulario("INGRESO", true).map((c) => c.valor)).not.toContain("PROPINA");
+    const hoy = diaEnBogota();
+    const mercado = await registrarMovimientoCaja(e.ctx.admin, e.motos.id, {
+      categoria: "MERCADO_COCINA", valor: 450000, medio: "TRANSFERENCIA", fecha: hoy, desdeCaja: false, pagadoA: "Carnes El Llano",
+    });
+    expect(mercado).toMatchObject({ ok: true });
+    const propina = await registrarMovimientoCaja(e.ctx.admin, e.motos.id, {
+      categoria: "PROPINA", valor: 5000, medio: "EFECTIVO", fecha: hoy, desdeCaja: false,
+    });
+    expect(propina).toMatchObject({ ok: false });
+    expect(CATEGORIAS_GASTO).toContain("MERCADO_COCINA");
   });
 });
 

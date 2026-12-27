@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import type { ClienteVista } from "@/lib/datos/clientes";
 import { formatearHora, formatearPesos } from "@/lib/formato";
 import type { Descuento } from "@/lib/ventas/totales";
-import { totalesDe, type Linea, type PedidoCaja } from "./caja";
+import { totalesDe, type Linea, type MesaCaja, type PedidoCaja } from "./caja";
 
 /** Una venta que se dejó a un lado (el cliente fue por la plata) para atender a otro. No mueve stock ni caja. */
 export type VentaEnEspera = {
@@ -20,6 +20,8 @@ export type VentaEnEspera = {
   cliente: ClienteVista | null;
   /** Si era un pedido del catálogo, para seguir cobrándolo como pedido al retomarla. */
   pedido?: PedidoCaja | null;
+  /** Si era la cuenta de una mesa (restaurantes). */
+  mesa?: MesaCaja | null;
 };
 
 export function leerEnEspera(clave: string): VentaEnEspera[] {

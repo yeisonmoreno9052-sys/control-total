@@ -39,6 +39,16 @@ export async function exigirMesas(ctx: Contexto, negocioId: string) {
   return negocio;
 }
 
+/** Configuración de mesas del local, esté encendida o no (para la pantalla de configuración). */
+export async function configMesas(ctx: Contexto, negocioId: string) {
+  exigirNegocioPermitido(ctx, negocioId);
+  const negocio = await datosDe(ctx).negocio.findFirst({
+    where: { id: negocioId },
+    select: { usaMesas: true, propinaPorcentaje: true, nombre: true },
+  });
+  return negocio ?? { usaMesas: false, propinaPorcentaje: 0, nombre: "" };
+}
+
 /** El local atiende por mesas (sin lanzar error): para mostrar u ocultar botones. */
 export async function usaMesas(ctx: Contexto, negocioId: string | null) {
   if (!negocioId || !ctx.negociosPermitidos.includes(negocioId)) return false;

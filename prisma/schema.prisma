@@ -1072,6 +1072,8 @@ enum CategoriaMovimientoCaja {
   OTRO_INGRESO
   /// Propina voluntaria que dejó una mesa. No es venta ni utilidad: es de los trabajadores.
   PROPINA
+  /// Restaurantes: carnes, verduras y demás mercado que se cocina (no se vende por unidad).
+  MERCADO_COCINA
 }
 
 /// Plata que entra o sale y no es una venta (nómina, arriendo, retiros…). No se borra: se anula.

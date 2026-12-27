@@ -157,9 +157,9 @@ describe("demo", () => {
     expect(demo.productos).toBeGreaterThan(100);
     expect(demo.ventas).toBeGreaterThan(10);
     expect((await verificarCredenciales("demo", "demo2026")).ok).toBe(true);
-    // Cajas de días pasados cerradas; la de hoy abierta.
+    // Cajas de días pasados cerradas; la de hoy abierta en cada uno de los 5 locales.
     const cajas = await prisma.caja.findMany({ where: { empresaId: r.id }, orderBy: { fecha: "asc" } });
-    expect(cajas.filter((c) => !c.cerradaEn)).toHaveLength(4);
+    expect(cajas.filter((c) => !c.cerradaEn)).toHaveLength(5);
     expect(new Set(cajas.map((c) => c.fecha.toISOString())).size).toBeGreaterThan(2);
     // El stock de cada producto se explica por sus movimientos.
     const productos = await prisma.producto.findMany({ where: { empresaId: r.id }, select: { id: true, stock: true } });
@@ -170,14 +170,15 @@ describe("demo", () => {
     });
     const suma = new Map(movs.map((m) => [m.productoId, Number(m._sum.cantidad)]));
     for (const p of productos) expect(Number(p.stock)).toBeCloseTo(suma.get(p.id) ?? 0, 3);
-    // Cuatro tipos de negocio, cada uno con su usuario que solo ve su local.
+    // Cinco tipos de negocio, cada uno con su usuario que solo ve su local.
     const negocios = await prisma.negocio.findMany({ where: { empresaId: r.id, activo: true } });
-    expect(negocios.map((n) => n.nombre).sort()).toEqual(["Almacén de ropa", "Cafetería", "Ferretería", "Repuestos de moto"]);
+    expect(negocios.map((n) => n.nombre).sort()).toEqual(["Almacén de ropa", "Cafetería", "Ferretería", "Repuestos de moto", "Restaurante"]);
     for (const [usuario, local] of [
       ["demo.motos", "Repuestos de moto"],
       ["demo.ferreteria", "Ferretería"],
       ["demo.cafe", "Cafetería"],
       ["demo.ropa", "Almacén de ropa"],
+      ["demo.restaurante", "Restaurante"],
     ]) {
       expect((await verificarCredenciales(usuario, "demo2026")).ok).toBe(true);
       const u = await prisma.usuario.findUniqueOrThrow({ where: { usuario }, include: { negocios: { include: { negocio: true } } } });
@@ -191,6 +192,14 @@ describe("demo", () => {
     expect(await prisma.producto.count({ where: { negocioId: cafe.id, controlaStock: false, botonRapido: true } })).toBeGreaterThan(5);
     expect(ropa.usaTallas).toBe(true);
     expect(await prisma.producto.count({ where: { negocioId: ropa.id, talla: { not: null } } })).toBeGreaterThan(50);
+    // El restaurante: mesas por piso, mesas ocupadas ahora y la mesera que solo ve las mesas.
+    const restaurante = negocios.find((n) => n.nombre === "Restaurante")!;
+    expect(restaurante.usaMesas).toBe(true);
+    expect(await prisma.mesa.count({ where: { negocioId: restaurante.id } })).toBe(52);
+    expect(await prisma.cuentaMesa.count({ where: { negocioId: restaurante.id, estado: "ABIERTA" } })).toBe(8);
+    const mesera = await prisma.usuario.findUniqueOrThrow({ where: { usuario: "demo.mesera" }, include: { negocios: true } });
+    expect(mesera.rol).toBe("MESERO");
+    expect(mesera.negocios.map((x) => x.negocioId)).toEqual([restaurante.id]);
     for (const n of negocios) expect(await prisma.venta.count({ where: { negocioId: n.id } })).toBeGreaterThan(0);
     // Reiniciar otra vez deja lo mismo, y Camila sigue intacta.
     const r2 = await reiniciarDemo(ce, { dias: 4, semilla: 7 });

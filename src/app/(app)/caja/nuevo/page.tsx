@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { SinPermiso } from "@/components/layout/sin-permiso";
-import type { CategoriaMovimientoCaja } from "@/generated/prisma/enums";
-import { CATEGORIAS_CAJA } from "@/lib/datos/movimientos-caja";
+import { usaMesas } from "@/lib/datos/mesas";
+import { categoriasParaFormulario } from "@/lib/datos/movimientos-caja";
 import { diaEnBogota } from "@/lib/formato";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeGestionar } from "@/lib/permisos";
@@ -16,9 +16,7 @@ export default async function NuevoMovimiento({ searchParams }: PageProps<"/caja
   exigirModulo(ctx, "CAJA");
   if (!puedeGestionar(ctx) || !ctx.negocioActivoId) return <SinPermiso />;
   const tipo = (await searchParams).tipo === "ingreso" ? "INGRESO" : "EGRESO";
-  const categorias = (Object.keys(CATEGORIAS_CAJA) as CategoriaMovimientoCaja[])
-    .filter((c) => CATEGORIAS_CAJA[c].tipo === tipo)
-    .map((c) => ({ valor: c, nombre: CATEGORIAS_CAJA[c].nombre }));
+  const categorias = categoriasParaFormulario(tipo, await usaMesas(ctx, ctx.negocioActivoId));
   return (
     <div>
       <EncabezadoPagina

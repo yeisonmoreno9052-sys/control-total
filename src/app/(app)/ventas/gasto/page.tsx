@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Receipt } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
-import { CATEGORIAS_CAJA, CATEGORIAS_GASTO } from "@/lib/datos/movimientos-caja";
+import { usaMesas } from "@/lib/datos/mesas";
+import { categoriasParaFormulario } from "@/lib/datos/movimientos-caja";
 import { exigirModulo } from "@/lib/modulos";
 import { puedeAnotarGastos } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
@@ -23,7 +24,7 @@ export default async function AnotarGasto() {
       />
     );
   }
-  const categorias = CATEGORIAS_GASTO.map((c) => ({ valor: c, nombre: CATEGORIAS_CAJA[c].nombre }));
+  const categorias = categoriasParaFormulario("GASTO", await usaMesas(ctx, ctx.negocioActivoId));
   return (
     <div className="mx-auto max-w-lg">
       <EncabezadoPagina

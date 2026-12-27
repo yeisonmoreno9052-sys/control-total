@@ -12,6 +12,7 @@ import {
   resumenVentas,
   utilidadPorCondicion,
   ventasPorCajero,
+  ventasPorMesero,
   ventasPorDia,
   ventasPorMedio,
 } from "@/lib/datos/reportes";
@@ -99,11 +100,12 @@ export async function armarReporte(
   const comun = { vista, negocio, periodo: describirPeriodo(periodo) };
 
   if (vista === "ventas") {
-    const [r, dias, cajeros, medios] = await Promise.all([
+    const [r, dias, cajeros, medios, meseros] = await Promise.all([
       resumenVentas(ctx, negocioIds, desde, hasta),
       ventasPorDia(ctx, negocioIds, desde, hasta),
       ventasPorCajero(ctx, negocioIds, desde, hasta),
       ventasPorMedio(ctx, negocioIds, desde, hasta),
+      ventasPorMesero(ctx, negocioIds, desde, hasta),
     ]);
     return {
       ...comun,
@@ -157,6 +159,19 @@ export async function armarReporte(
           filas: medios.map((m) => [NOMBRE_MEDIO[m.medio] ?? m.medio, m.total, m.devoluciones, m.total - m.devoluciones]),
           vacia: "No hubo ventas en estas fechas.",
         },
+        ...(meseros.length
+          ? [
+              {
+                titulo: "Por mesera (mesas atendidas)",
+                columnas: [
+                  { titulo: "Mesera", tipo: "texto" as const },
+                  { titulo: "Cuentas cobradas", tipo: "numero" as const },
+                  { titulo: "Total", tipo: "pesos" as const },
+                ],
+                filas: meseros.map((m) => [m.usuario, m.mesas, m.total]),
+              },
+            ]
+          : []),
       ],
     };
   }

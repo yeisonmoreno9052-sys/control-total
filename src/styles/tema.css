@@ -351,3 +351,85 @@ html.dark[data-paleta="rosa"] {
   --sombra-suave: 0 1px 2px rgb(0 0 0 / 0.3);
   --sombra-destacado: 0 18px 40px -16px rgb(125 29 63 / 0.6);
 }
+
+/*
+  Paleta "Verde salvia": tranquila, para restaurantes. Fondo crema y tarjetas color marfil (no
+  blanco puro) para que no canse la vista en turnos largos; verde apagado y letras gris oscuro.
+*/
+html[data-paleta="salvia"] {
+  --marca-indigo: #4a7358;
+  --marca-indigo-claro: #e6eee5;
+  --marca-indigo-oscuro: #2f4d3a;
+  --marca-violeta: #7d9a6e;
+  --marca-noche: #1d2b24;
+  --marca-gris: #66706a;
+  --marca-gris-claro: #eceee6;
+  --marca-gris-borde: #dde2d6;
+
+  --background: #f2f3ec;
+  --foreground: #253029;
+  --card: #fbfbf6;
+  --card-foreground: #253029;
+  --popover: #fbfbf6;
+  --popover-foreground: #253029;
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #253029;
+  --destructive: #b8413f;
+
+  --menu-foreground: #c4d1c4;
+  --menu-activo: rgb(156 190 150 / 0.2);
+  --menu-resalte: #a9c79c;
+  --chip-desde: #5b8768;
+  --chip-hasta: #8fb07f;
+  --chip-sombra: rgb(74 115 88 / 0.4);
+
+  --categoria-1: #5b8768;
+  --categoria-2: #b07a45;
+  --categoria-3: #6d7fa3;
+  --categoria-4: #a8693f;
+  --categoria-5: #7d6a96;
+  --categoria-6: #4f8a8b;
+  --categoria-7: #9a7d3e;
+  --categoria-8: #a65d5d;
+
+  --barra-claro: #b9cfae;
+  --barra: #4a7358;
+  --barra-ultima-claro: #d8c79a;
+  --barra-ultima: #9a7d3e;
+
+  --destacado-desde: #2f4d3a;
+  --destacado-hasta: #5b8768;
+  --franja:
+    radial-gradient(1200px 300px at 20% -40%, #7d9a6e 0%, transparent 60%), linear-gradient(120deg, #1d2b24, #2a3e32 55%, #3f5f4a);
+  --sombra-suave: 0 1px 2px rgb(37 48 41 / 0.05), 0 12px 32px -14px rgb(37 48 41 / 0.16);
+  --sombra-destacado: 0 18px 40px -12px rgb(74 115 88 / 0.45);
+}
+
+html.dark[data-paleta="salvia"] {
+  --marca-indigo: #9cc29f;
+  --marca-indigo-claro: #24322a;
+  --marca-indigo-oscuro: #d3e6d1;
+  --marca-noche: #0f1612;
+  --marca-gris: #a3ada5;
+  --marca-gris-claro: #1d2621;
+  --marca-gris-borde: #2e3a33;
+
+  --background: #131a16;
+  --foreground: #e6ebe4;
+  --card: #1a221d;
+  --card-foreground: #e6ebe4;
+  --popover: #1a221d;
+  --popover-foreground: #e6ebe4;
+  --primary-foreground: #0f1612;
+  --secondary-foreground: #e6ebe4;
+  --destructive: #ff7b7b;
+
+  --menu-foreground: #b6c4b8;
+  --menu-activo: rgb(156 194 159 / 0.18);
+
+  --destacado-desde: #2f4d3a;
+  --destacado-hasta: #4a7358;
+  --franja: linear-gradient(120deg, #0f1612, #1a2720 55%, #2a3e32);
+  --sombra-suave: 0 1px 2px rgb(0 0 0 / 0.3);
+  --sombra-destacado: 0 18px 40px -16px rgb(47 77 58 / 0.6);
+}

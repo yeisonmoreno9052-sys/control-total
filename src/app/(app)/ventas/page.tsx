@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandCoins, History, Lock, PiggyBank, Receipt, ShoppingBag, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
+import { HandCoins, History, UtensilsCrossed, Lock, PiggyBank, Receipt, ShoppingBag, Smartphone, Users, Store, TriangleAlert, Wallet } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { ListoSinInternet } from "@/components/sin-conexion/listo";
 import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
+import { mesaParaCaja, usaMesas } from "@/lib/datos/mesas";
 import { contarPedidosNuevos, pedidoParaCaja } from "@/lib/datos/pedidos";
 import { botonesRapidos } from "@/lib/datos/productos";
 import { productoVarios } from "@/lib/datos/varios";
@@ -30,10 +31,20 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
     obtenerPreferenciasVenta(ctx, negocioId),
   ]);
   const fiar = preferencias.permiteCredito;
-  const pedidosNuevos = preferencias.catalogoActivo ? await contarPedidosNuevos(ctx, negocioId) : 0;
+  const [pedidosNuevos, conMesas] = await Promise.all([
+    preferencias.catalogoActivo ? contarPedidosNuevos(ctx, negocioId) : 0,
+    usaMesas(ctx, negocioId),
+  ]);
 
   const enlaces = (
     <div className="flex flex-wrap gap-1">
+      {conMesas && (
+        <Button asChild variant="secondary" size="sm">
+          <Link href="/ventas/mesas">
+            <UtensilsCrossed /> Mesas
+          </Link>
+        </Button>
+      )}
       {preferencias.catalogoActivo && (
         <Button asChild variant={pedidosNuevos ? "secondary" : "ghost"} size="sm">
           <Link href="/ventas/pedidos">
@@ -137,10 +148,12 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
 
   const sp = await searchParams;
   const idPedido = typeof sp.pedido === "string" ? sp.pedido.slice(0, 40) : null;
-  const [botones, varios, pedido] = await Promise.all([
+  const idMesa = conMesas && typeof sp.mesa === "string" ? sp.mesa.slice(0, 40) : null;
+  const [botones, varios, pedido, mesa] = await Promise.all([
     botonesRapidos(ctx, negocioId),
     productoVarios(ctx, negocioId),
     idPedido ? pedidoParaCaja(ctx, negocioId, idPedido) : null,
+    idMesa ? mesaParaCaja(ctx, negocioId, idMesa) : null,
   ]);
 
   return (
@@ -160,6 +173,7 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
         permiteCredito={fiar}
         varios={varios}
         pedidoACargar={pedido}
+        mesaACargar={mesa}
         mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito, addi: preferencias.aceptaAddi }}
         palabraTalla={preferencias.palabraTalla}
       />

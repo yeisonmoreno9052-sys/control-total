@@ -14,7 +14,18 @@ import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { exigirNegocioPermitido, registrarAuditoria, type Resultado } from "./inventario";
 
-export const CATEGORIAS_CAJA: Record<CategoriaMovimientoCaja, { tipo: TipoMovimientoCaja; nombre: string; gasto: boolean }> = {
+type InfoCategoria = {
+  tipo: TipoMovimientoCaja;
+  nombre: string;
+  gasto: boolean;
+  /** Solo se ofrece en locales que atienden por mesas (restaurantes). */
+  soloMesas?: boolean;
+  /** La pone el sistema (no se escoge a mano). */
+  automatica?: boolean;
+};
+
+export const CATEGORIAS_CAJA: Record<CategoriaMovimientoCaja, InfoCategoria> = {
+  MERCADO_COCINA: { tipo: "EGRESO", nombre: "Mercado de cocina", gasto: true, soloMesas: true },
   NOMINA: { tipo: "EGRESO", nombre: "Nómina", gasto: true },
   ARRIENDO: { tipo: "EGRESO", nombre: "Arriendo", gasto: true },
   SERVICIOS: { tipo: "EGRESO", nombre: "Servicios públicos", gasto: true },
@@ -26,8 +37,19 @@ export const CATEGORIAS_CAJA: Record<CategoriaMovimientoCaja, { tipo: TipoMovimi
   APORTE: { tipo: "INGRESO", nombre: "Aporte del dueño o socio", gasto: false },
   OTRO_INGRESO: { tipo: "INGRESO", nombre: "Otro ingreso", gasto: false },
   // La deja la mesa al pagar (restaurantes). No es venta ni utilidad: es de los trabajadores.
-  PROPINA: { tipo: "INGRESO", nombre: "Propina", gasto: false },
+  PROPINA: { tipo: "INGRESO", nombre: "Propina", gasto: false, automatica: true },
 };
+
+/** Las categorías que se pueden escoger a mano en un formulario (las de restaurante, solo si el local usa mesas). */
+export function categoriasParaFormulario(tipo: TipoMovimientoCaja | "GASTO", conMesas: boolean) {
+  return (Object.keys(CATEGORIAS_CAJA) as CategoriaMovimientoCaja[])
+    .filter((c) => {
+      const info = CATEGORIAS_CAJA[c];
+      if (info.automatica || (info.soloMesas && !conMesas)) return false;
+      return tipo === "GASTO" ? info.gasto : info.tipo === tipo;
+    })
+    .map((c) => ({ valor: c, nombre: CATEGORIAS_CAJA[c].nombre }));
+}
 
 /** Categorías que cuentan como gasto del negocio en la utilidad. */
 export const CATEGORIAS_GASTO = (Object.keys(CATEGORIAS_CAJA) as CategoriaMovimientoCaja[]).filter(
@@ -61,6 +83,7 @@ export async function registrarMovimientoCaja(
   exigirNegocioPermitido(ctx, negocioId);
   const categoria = CATEGORIAS_CAJA[entrada.categoria];
   if (!categoria) return { ok: false, error: "Elige una categoría.", campos: { categoria: "Elige una." } };
+  if (categoria.automatica) return { ok: false, error: "Las propinas se anotan solas al cobrar una mesa.", campos: { categoria: "Elige otra." } };
   // El cajero con permiso solo anota gastos en efectivo que salen hoy de la caja.
   if (!puedeGestionar(ctx)) {
     if (!categoria.gasto || categoria.tipo !== "EGRESO") return { ok: false, error: "Elige una categoría de gasto." };
