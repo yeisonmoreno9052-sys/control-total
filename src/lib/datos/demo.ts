@@ -465,7 +465,7 @@ export async function armar(
 
   // 4. Restaurantes: mesas ocupadas ahora, con pedidos en la cocina y en la barra.
   for (const { id: negocioId, demo } of negocios) {
-    if (demo.mesas) await mesasOcupadasHoy(cajero, negocioId, catalogos.get(negocioId)!, azar);
+    if (demo.mesas) await mesasOcupadasHoy(cajero, negocioId, catalogos.get(negocioId)!, demo.mesas.destinos, azar);
   }
 }
 
@@ -480,16 +480,23 @@ async function armarMesas(admin: Contexto, negocioId: string, mesas: NonNullable
 }
 
 /** Unas mesas ocupadas ahora mismo, para mostrar el tablero, la cocina y la barra con pedidos. */
-async function mesasOcupadasHoy(mesero: Contexto, negocioId: string, productos: ProductoArmado[], azar: ReturnType<typeof generador>) {
+async function mesasOcupadasHoy(
+  mesero: Contexto,
+  negocioId: string,
+  productos: ProductoArmado[],
+  destinos: Record<string, "COCINA" | "BARRA">,
+  azar: ReturnType<typeof generador>,
+) {
   const mesas = await prisma.mesa.findMany({ where: { negocioId, activo: true }, select: { id: true, numero: true }, orderBy: { numero: "asc" } });
   const elegidas = [3, 7, 12, 26, 28, 31, 40, 45].map((n) => mesas.find((m) => m.numero === n)).filter((m) => !!m);
-  const notas = ["Sin cebolla", "Término medio", "Bien asado", "Sin hielo", null, null, null];
+  // Notas que tienen sentido según quién lo prepara.
+  const notas = { COCINA: ["Sin cebolla", "Término medio", "Bien asado", null, null], BARRA: ["Sin hielo", "Poco dulce", null, null] };
   for (const [i, mesa] of elegidas.entries()) {
-    const lineas = Array.from({ length: azar.entero(2, 4) }, () => ({
-      productoId: azar.elegir(productos).id,
-      cantidad: String(azar.entero(1, 2)),
-      nota: azar.elegir(notas),
-    }));
+    const lineas = Array.from({ length: azar.entero(2, 4) }, () => {
+      const p = azar.elegir(productos);
+      const destino = destinos[p.demo.categoria];
+      return { productoId: p.id, cantidad: String(azar.entero(1, 2)), nota: destino ? azar.elegir(notas[destino]) : null };
+    });
     const r = exigirOk(await enviarPedido(mesero, mesa.id, lineas), "abrir una mesa");
     // Las primeras ya comieron (la cocina despachó) y una pidió la cuenta.
     if (i < 4) {
