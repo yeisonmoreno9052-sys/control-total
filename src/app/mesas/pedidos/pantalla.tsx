@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { marcarDespachado, verPantalla } from "../acciones";
 
 const CADA = 4_000;
+/** Mientras nadie toque el aviso, el sonido se repite cada tantos milisegundos. */
+const REPETIR = 6_000;
 const AMARILLO = 10;
 const ROJO = 20;
 
@@ -42,6 +44,8 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
   const [error, setError] = useState<string | null>(null);
   const [, iniciar] = useTransition();
   const [saliendo, setSaliendo] = useState<Set<string>>(new Set());
+  // Pedidos nuevos que nadie ha visto: la pantalla destella hasta que alguien la toca.
+  const [aviso, setAviso] = useState<Comanda[]>([]);
   const vistas = useRef(new Set(inicial.map((c) => c.clave)));
   const sonidoRef = useRef(sonido);
   useEffect(() => {
@@ -55,7 +59,10 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
         (lista) => {
           setError(null);
           const nuevas = lista.filter((c) => !vistas.current.has(c.clave));
-          if (nuevas.length && sonidoRef.current) sonar();
+          if (nuevas.length) {
+            if (sonidoRef.current) sonar();
+            setAviso((a) => [...a, ...nuevas]);
+          }
           for (const c of lista) vistas.current.add(c.clave);
           setComandas(lista);
         },
@@ -64,6 +71,14 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
     }, CADA);
     return () => clearInterval(t);
   }, [destino]);
+
+  // Con música fuerte un solo timbre no se oye: se repite hasta que alguien toque el aviso.
+  const hayAviso = aviso.length > 0;
+  useEffect(() => {
+    if (!hayAviso) return;
+    const t = setInterval(() => sonidoRef.current && sonar(), REPETIR);
+    return () => clearInterval(t);
+  }, [hayAviso]);
 
   const despachar = (c: Comanda) => {
     setSaliendo((s) => new Set(s).add(c.clave));
@@ -100,6 +115,22 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
         </Button>
       </div>
       {error && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">{error}</p>}
+
+      {hayAviso && (
+        <button
+          type="button"
+          onClick={() => setAviso([])}
+          className="ct-destello fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-6 text-center text-amber-950"
+          aria-label="Pedido nuevo: toca para verlo"
+        >
+          <Icono className="size-20" aria-hidden />
+          <span className="text-5xl font-extrabold sm:text-7xl">PEDIDO NUEVO</span>
+          <span className="text-3xl font-bold sm:text-5xl">
+            {[...new Set(aviso.map((c) => `Mesa ${c.mesa}`))].join(" · ")}
+          </span>
+          <span className="mt-4 rounded-full bg-amber-950 px-8 py-4 text-xl font-bold text-amber-100">Toca para ver el pedido</span>
+        </button>
+      )}
 
       {visibles.length ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
