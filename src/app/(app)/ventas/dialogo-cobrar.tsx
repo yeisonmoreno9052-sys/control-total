@@ -28,7 +28,7 @@ import { unidadesDe } from "@/lib/inventario/presentaciones";
 import { descontarStock, siguienteProvisional, type VentaPendiente } from "@/lib/sin-conexion/almacen";
 import { htmlRecibo, imprimirHtml } from "@/lib/sin-conexion/recibo";
 import { formatearConsecutivo } from "@/lib/ventas/recibo";
-import { calcularPago, ErrorTotales, type Descuento, type FormaPago } from "@/lib/ventas/totales";
+import { calcularPago, calcularPagoConPropina, ErrorTotales, type Descuento, type FormaPago } from "@/lib/ventas/totales";
 import { cn } from "@/lib/utils";
 import { cobrar, enlaceReciboWhatsApp, saldoClienteCaja } from "./acciones";
 import { precioLinea, totalesDe, type Linea } from "./caja";
@@ -52,6 +52,9 @@ export function DialogoCobrar(props: {
   formaInicial?: FormaPago["forma"];
   /** Pedido del catálogo que se cobra con esta venta. */
   pedidoId?: string | null;
+  /** Restaurantes: cuenta de la mesa que se cobra y propina sugerida (%). */
+  cuentaMesaId?: string | null;
+  propinaPorcentaje?: number;
   /** Abre la ventana para escoger o crear el cliente al que se le fía. */
   onElegirCliente?: () => void;
   onVendida: () => void;
@@ -122,6 +125,8 @@ function FormularioPago({
   mediosExtra,
   formaInicial,
   pedidoId,
+  cuentaMesaId = null,
+  propinaPorcentaje = 0,
   onElegirCliente,
   onVendida,
   onPreciosCambiaron,
@@ -135,6 +140,8 @@ function FormularioPago({
   mediosExtra?: MediosExtra;
   formaInicial?: FormaPago["forma"];
   pedidoId?: string | null;
+  cuentaMesaId?: string | null;
+  propinaPorcentaje?: number;
   onElegirCliente?: () => void;
   onVendida: (v: Vendida) => void;
   onPreciosCambiaron: () => void;
@@ -157,6 +164,12 @@ function FormularioPago({
     return true;
   });
   const fiado = forma === "credito";
+  // Propina voluntaria (restaurantes): se pregunta al cliente; arranca apagada.
+  const sugerida = Math.round((total * propinaPorcentaje) / 100 / 100) * 100;
+  const [propinaValor, setPropinaValor] = useState<number | null>(null);
+  const propina = cuentaMesaId && !fiado ? (propinaValor ?? 0) : 0;
+  const aPagar = total + propina;
+  const [partes, setPartes] = useState(1);
   const [debeAntes, setDebeAntes] = useState<{ clienteId: string; debe: number } | null>(null);
   useEffect(() => {
     if (!fiado || !cliente) return;
@@ -179,6 +192,7 @@ function FormularioPago({
     descuentoGeneral,
     cliente?.id,
     total,
+    propina,
   ]);
   const codigo = useRef<{ firma: string; idLocal: string } | null>(null);
   const idLocalActual = () => {
@@ -189,17 +203,17 @@ function FormularioPago({
   // Sin escribir nada en "paga con", se entiende que paga exacto: así una venta común es Enter y listo.
   const pago: FormaPago =
     forma === "efectivo"
-      ? { forma, recibido: recibido ?? total }
+      ? { forma, recibido: recibido ?? aPagar }
       : forma === "transferencia" || forma === "tarjeta" || forma === "sistecredito" || forma === "addi"
         ? { forma, referencia }
         : forma === "credito"
           ? { forma }
-          : { forma, transferencia: transferencia ?? 0, recibido: recibido ?? total - (transferencia ?? 0), referencia };
+          : { forma, transferencia: transferencia ?? 0, recibido: recibido ?? aPagar - (transferencia ?? 0), referencia };
 
   let calculado: ReturnType<typeof calcularPago> | null = null;
   let problema: string | null = null;
   try {
-    calculado = calcularPago(total, pago);
+    calculado = calcularPagoConPropina(total, propina, pago);
   } catch (e) {
     if (!(e instanceof ErrorTotales)) throw e;
     problema = e.message;
@@ -215,9 +229,13 @@ function FormularioPago({
     setError(null);
     const idLocal = idLocalActual();
     if (!enLinea) {
-      if (pedidoId) {
+      if (pedidoId || cuentaMesaId) {
         setEnviando(false);
-        return setError("Sin internet no se puede cobrar un pedido del catálogo. Espera a que vuelva el internet.");
+        return setError(
+          cuentaMesaId
+            ? "Sin internet no se puede cobrar la mesa. Quítala de la mesa (la X de arriba) para cobrar como venta normal, o espera el internet."
+            : "Sin internet no se puede cobrar un pedido del catálogo. Espera a que vuelva el internet.",
+        );
       }
       if (fiado || esDeTercero(forma)) {
         setEnviando(false);
@@ -244,6 +262,8 @@ function FormularioPago({
         clienteId: cliente?.id ?? null,
         totalEsperado: total,
         pedidoId: pedidoId ?? null,
+        cuentaMesaId,
+        propina: propina || null,
         pago,
       }), 20_000);
       if (r.ok) {
@@ -255,7 +275,8 @@ function FormularioPago({
     } catch (e) {
       if (esErrorDeRed(e)) {
         marcarSinConexion();
-        if (fiado || esDeTercero(forma)) {
+        if (cuentaMesaId) setError("Se fue el internet. Espera a que vuelva para cobrar la mesa.");
+        else if (fiado || esDeTercero(forma)) {
           setError(`Se fue el internet. Sin internet no se puede ${fiado ? "fiar" : "cobrar así"}: cobra en efectivo o transferencia.`);
         }
         else await guardarSinInternet(idLocal);
@@ -334,7 +355,7 @@ function FormularioPago({
     }
   }
 
-  const efectivoAPagar = forma === "mixto" ? Math.max(0, total - (transferencia ?? 0)) : total;
+  const efectivoAPagar = forma === "mixto" ? Math.max(0, aPagar - (transferencia ?? 0)) : aPagar;
 
   return (
     <form
@@ -345,8 +366,70 @@ function FormularioPago({
       <div className="space-y-4">
         <div>
           <p className="text-sm text-muted-foreground">Total</p>
-          <p className="text-4xl font-bold tracking-tight tabular-nums">{formatearPesos(total)}</p>
+          <p className="text-4xl font-bold tracking-tight tabular-nums">{formatearPesos(aPagar)}</p>
+          {propina > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Cuenta {formatearPesos(total)} + propina {formatearPesos(propina)}
+            </p>
+          )}
         </div>
+
+        {cuentaMesaId && !fiado && (
+          <div className="space-y-3 rounded-xl border bg-muted/40 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex-1 text-sm font-semibold">Propina voluntaria</span>
+              <Button
+                type="button"
+                variant={propina === 0 ? "default" : "outline"}
+                size="sm"
+                className="h-9"
+                onClick={() => setPropinaValor(null)}
+              >
+                Sin propina
+              </Button>
+              {sugerida > 0 && (
+                <Button
+                  type="button"
+                  variant={propinaValor === sugerida ? "default" : "outline"}
+                  size="sm"
+                  className="h-9"
+                  onClick={() => setPropinaValor(sugerida)}
+                >
+                  {propinaPorcentaje} %: {formatearPesos(sugerida)}
+                </Button>
+              )}
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Otro valor</span>
+              <CampoPesos
+                valor={propinaValor && propinaValor !== sugerida ? propinaValor : null}
+                onValor={(v) => setPropinaValor(v || null)}
+                className="h-10 flex-1"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
+              <span className="font-semibold">Dividir en partes iguales</span>
+              <Button type="button" variant="outline" size="icon" className="size-9" onClick={() => setPartes((n) => Math.max(1, n - 1))} aria-label="Menos personas">
+                −
+              </Button>
+              <span className="w-6 text-center text-base font-bold">{partes}</span>
+              <Button type="button" variant="outline" size="icon" className="size-9" onClick={() => setPartes((n) => Math.min(30, n + 1))} aria-label="Más personas">
+                +
+              </Button>
+              {partes > 1 && (
+                <span className="font-semibold text-primary" data-testid="cada-uno">
+                  Cada uno: {formatearPesos(Math.ceil(aPagar / partes / 50) * 50)}
+                </span>
+              )}
+            </div>
+            {partes > 1 && (
+              <p className="text-xs text-muted-foreground">
+                Si unos pagan en efectivo y otros por transferencia, usa Mixto. Si cada uno paga lo suyo, cierra esta ventana y quita de
+                la caja lo que no se cobra ahora: queda en la mesa.
+              </p>
+            )}
+          </div>
+        )}
 
         <div
           className={cn("grid gap-2", formas.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}

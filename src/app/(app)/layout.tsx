@@ -14,7 +14,7 @@ import { listarNegocios } from "@/lib/datos/negocios";
 import { obtenerContexto } from "@/lib/sesion";
 import { salir } from "./acciones";
 
-const NOMBRE_ROL = { ADMINISTRADOR: "Administrador", SOCIO: "Socio", CAJERO: "Cajero", SUPERADMIN: "Superadmin" };
+const NOMBRE_ROL = { ADMINISTRADOR: "Administrador", SOCIO: "Socio", CAJERO: "Cajero", MESERO: "Mesero", SUPERADMIN: "Superadmin" };
 
 // La sesión se lee en cada petición, así que todo el marco carga dentro de un
 // <Suspense>: mientras llega, se ve un esqueleto en lugar de una pantalla en blanco.

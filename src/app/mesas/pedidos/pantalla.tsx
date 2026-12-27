@@ -1,0 +1,161 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Check, ChefHat, Maximize, Volume2, VolumeX, Wine } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Comanda, Destino } from "@/lib/datos/mesas";
+import { Decimal, formatearCantidad } from "@/lib/inventario/cantidades";
+import { cn } from "@/lib/utils";
+import { marcarDespachado, verPantalla } from "../acciones";
+
+const CADA = 4_000;
+const AMARILLO = 10;
+const ROJO = 20;
+
+/** Un "din-don" corto con el navegador, sin archivos de sonido. */
+function sonar() {
+  try {
+    const ctx = new AudioContext();
+    [880, 660].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      o.connect(g);
+      g.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.25;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.start(t);
+      o.stop(t + 0.4);
+    });
+    setTimeout(() => ctx.close(), 1000);
+  } catch {
+    // El navegador no deja sonar todavía: se ve igual en pantalla.
+  }
+}
+
+export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Comanda[] }) {
+  const [comandas, setComandas] = useState(inicial);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const [sonido, setSonido] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [, iniciar] = useTransition();
+  const [saliendo, setSaliendo] = useState<Set<string>>(new Set());
+  const vistas = useRef(new Set(inicial.map((c) => c.clave)));
+  const sonidoRef = useRef(sonido);
+  useEffect(() => {
+    sonidoRef.current = sonido;
+  }, [sonido]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setAhora(Date.now());
+      verPantalla(destino).then(
+        (lista) => {
+          setError(null);
+          const nuevas = lista.filter((c) => !vistas.current.has(c.clave));
+          if (nuevas.length && sonidoRef.current) sonar();
+          for (const c of lista) vistas.current.add(c.clave);
+          setComandas(lista);
+        },
+        () => setError("Sin conexión: los pedidos nuevos llegan cuando vuelva el internet."),
+      );
+    }, CADA);
+    return () => clearInterval(t);
+  }, [destino]);
+
+  const despachar = (c: Comanda) => {
+    setSaliendo((s) => new Set(s).add(c.clave));
+    iniciar(async () => {
+      const r = await marcarDespachado(c.lineas.map((l) => l.id)).catch(() => ({ ok: false as const, error: "Sin conexión." }));
+      if (!r.ok) {
+        setError(r.error);
+        setSaliendo((s) => {
+          const n = new Set(s);
+          n.delete(c.clave);
+          return n;
+        });
+        return;
+      }
+      setComandas((cs) => cs.filter((x) => x.clave !== c.clave));
+    });
+  };
+
+  const Icono = destino === "COCINA" ? ChefHat : Wine;
+  const visibles = comandas.filter((c) => !saliendo.has(c.clave));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Icono className="size-6 text-primary" aria-hidden />
+        <h1 className="flex-1 text-xl font-extrabold">
+          {destino === "COCINA" ? "Cocina" : "Barra"} · {visibles.length} {visibles.length === 1 ? "pedido" : "pedidos"}
+        </h1>
+        <Button variant="outline" size="icon" onClick={() => setSonido((s) => !s)} aria-label={sonido ? "Silenciar" : "Activar sonido"}>
+          {sonido ? <Volume2 /> : <VolumeX />}
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} aria-label="Pantalla completa">
+          <Maximize />
+        </Button>
+      </div>
+      {error && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">{error}</p>}
+
+      {visibles.length ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {visibles.map((c) => {
+            const min = Math.max(0, Math.floor((ahora - new Date(c.enviadaEn).getTime()) / 60_000));
+            const color = min >= ROJO ? "rojo" : min >= AMARILLO ? "amarillo" : "verde";
+            return (
+              <article
+                key={c.clave}
+                className={cn(
+                  "flex flex-col gap-2 rounded-2xl border-2 bg-card p-4 shadow-sm",
+                  color === "verde" && "border-emerald-300",
+                  color === "amarillo" && "border-amber-400 bg-amber-50 dark:bg-amber-950/40",
+                  color === "rojo" && "border-red-400 bg-red-50 dark:bg-red-950/40",
+                )}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-2xl font-extrabold">Mesa {c.mesa}</h2>
+                  <span
+                    className={cn(
+                      "rounded-lg px-2 py-0.5 text-base font-extrabold",
+                      color === "verde" && "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100",
+                      color === "amarillo" && "bg-amber-200 text-amber-900",
+                      color === "rojo" && "bg-red-200 text-red-900",
+                    )}
+                  >
+                    {min < 1 ? "Nuevo" : `${min} min`}
+                  </span>
+                </div>
+                <p className="-mt-1 text-sm text-muted-foreground">
+                  {[c.zona, c.mesero].filter(Boolean).join(" · ")}
+                </p>
+                <ul className="flex-1 space-y-1.5 border-t border-dashed pt-2">
+                  {c.lineas.map((l) => (
+                    <li key={l.id}>
+                      <p className="text-lg leading-tight font-bold">
+                        {formatearCantidad(new Decimal(l.cantidad))} {l.nombre}
+                      </p>
+                      {l.nota && <p className="text-base font-semibold text-pink-700 dark:text-pink-300">{l.nota}</p>}
+                    </li>
+                  ))}
+                </ul>
+                <Button className="h-14 bg-emerald-600 text-lg font-extrabold hover:bg-emerald-600/90" onClick={() => despachar(c)}>
+                  <Check className="size-6" /> Despachado
+                </Button>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed py-16 text-center">
+          <Icono className="size-10 text-muted-foreground" aria-hidden />
+          <p className="text-lg font-semibold">No hay pedidos pendientes</p>
+          <p className="text-sm text-muted-foreground">Cuando una mesera envíe algo, aparece aquí y suena.</p>
+        </div>
+      )}
+    </div>
+  );
+}

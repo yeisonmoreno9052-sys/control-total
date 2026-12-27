@@ -111,6 +111,13 @@ export type ResumenCaja = {
   /** Cajita aparte: lo que salió del cajón para guardarlo y lo que se sacó de ella para meterlo al cajón. */
   cajitaGuardado: number;
   cajitaSacado: number;
+  /** Restaurantes: propinas en efectivo (ya están en ingresosEfectivo; son de los trabajadores). */
+  propinasEfectivo: number;
+  /**
+   * Efectivo que cobró cada persona (ventas sin anular + propinas). Sirve cuando se abre una
+   * segunda caja en el celular (2.º piso): cada quien entrega lo suyo.
+   */
+  porPersona: { usuarioId: string; nombre: string; ventas: number; efectivo: number; propinas: number }[];
   esperado: number;
 };
 
@@ -122,7 +129,7 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
   });
   if (!caja) return null;
 
-  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac, cajita] = await Promise.all([
+  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac, cajita, ventasPersona, propinas] = await Promise.all([
     db.pagoVenta.groupBy({
       by: ["medio"],
       where: { empresaId: ctx.empresaId, venta: { cajaId } },
@@ -155,7 +162,28 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     }),
     pacDeCaja(db, ctx, cajaId),
     cajitaDeCaja(db, ctx, cajaId),
+    db.venta.findMany({
+      where: { empresaId: ctx.empresaId, cajaId, estado: { not: "ANULADA" } },
+      select: { usuarioId: true, pagos: { where: { medio: "EFECTIVO" }, select: { valor: true } } },
+    }),
+    db.movimientoCaja.groupBy({
+      by: ["usuarioId"],
+      where: { empresaId: ctx.empresaId, cajaId, medio: "EFECTIVO", anulado: false, categoria: "PROPINA" },
+      _sum: { valor: true },
+    }),
   ]);
+  const personas = new Map<string, { ventas: number; efectivo: number; propinas: number }>();
+  const persona = (id: string) => personas.get(id) ?? personas.set(id, { ventas: 0, efectivo: 0, propinas: 0 }).get(id)!;
+  for (const v of ventasPersona) {
+    const p = persona(v.usuarioId);
+    p.ventas++;
+    p.efectivo += v.pagos.reduce((s, x) => s + x.valor, 0);
+  }
+  for (const m of propinas) persona(m.usuarioId).propinas += m._sum.valor ?? 0;
+  const usuarios = personas.size
+    ? await db.usuario.findMany({ where: { empresaId: ctx.empresaId, id: { in: [...personas.keys()] } }, select: { id: true, nombre: true } })
+    : [];
+  const nombreDe = new Map(usuarios.map((u) => [u.id, u.nombre]));
   const porMedio = (medio: string) => pagos.find((p) => p.medio === medio)?._sum.valor ?? 0;
   const ventasEfectivo = porMedio("EFECTIVO");
   const anulacionesEfectivo = anulados._sum.valor ?? 0;
@@ -188,6 +216,10 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     pacComisiones: pac.comisiones,
     cajitaGuardado: cajita.guardado,
     cajitaSacado: cajita.sacado,
+    propinasEfectivo: propinas.reduce((s, m) => s + (m._sum.valor ?? 0), 0),
+    porPersona: [...personas]
+      .map(([usuarioId, p]) => ({ usuarioId, nombre: nombreDe.get(usuarioId) ?? "", ...p }))
+      .sort((a, b) => b.efectivo + b.propinas - (a.efectivo + a.propinas)),
     esperado:
       caja.base +
       ventasEfectivo +

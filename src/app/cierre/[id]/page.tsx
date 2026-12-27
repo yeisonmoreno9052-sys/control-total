@@ -63,7 +63,8 @@ async function Cierre({ params, searchParams }: PageProps<"/cierre/[id]">) {
         {!!r.anulacionesEfectivo && <Fila nombre="Anulaciones" valor={-r.anulacionesEfectivo} />}
         {!!r.devolucionesEfectivo && <Fila nombre="Devoluciones" valor={-r.devolucionesEfectivo} />}
         {!!r.pagosProveedores && <Fila nombre="Pagos a proveedores" valor={-r.pagosProveedores} />}
-        {!!r.ingresosEfectivo && <Fila nombre="Otros ingresos" valor={r.ingresosEfectivo} />}
+        {!!r.propinasEfectivo && <Fila nombre="Propinas (de los trabajadores)" valor={r.propinasEfectivo} />}
+        {r.ingresosEfectivo > r.propinasEfectivo && <Fila nombre="Otros ingresos" valor={r.ingresosEfectivo - r.propinasEfectivo} />}
         {!!r.egresosEfectivo && <Fila nombre="Egresos" valor={-r.egresosEfectivo} />}
         {!!r.pacEntra && <Fila nombre="PAC: entró (recargas)" valor={r.pacEntra} />}
         {!!r.pacSale && <Fila nombre="PAC: salió (retiros)" valor={-r.pacSale} />}
@@ -80,6 +81,16 @@ async function Cierre({ params, searchParams }: PageProps<"/cierre/[id]">) {
               <span>{!c.diferencia ? "Cuadra" : c.diferencia < 0 ? "Faltó" : "Sobró"}</span>
               <span>{formatearPesos(Math.abs(c.diferencia ?? 0))}</span>
             </div>
+          </>
+        )}
+
+        {r.porPersona.length > 1 && (
+          <>
+            <Separador />
+            <p className="font-bold">Efectivo por persona</p>
+            {r.porPersona.map((p) => (
+              <Fila key={p.usuarioId} nombre={`${p.nombre} (${p.ventas})`} valor={p.efectivo + p.propinas} />
+            ))}
           </>
         )}
 

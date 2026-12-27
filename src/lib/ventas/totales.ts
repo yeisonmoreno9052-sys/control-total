@@ -190,3 +190,39 @@ export function calcularPago(total: number, forma: FormaPago): PagoCalculado {
     cambio: recibido - efectivo,
   };
 }
+
+// ─── Propina (restaurantes) ─────────────────────────────────────────────────
+
+export type PagoConPropina = PagoCalculado & {
+  /** Cuánto de la propina entró por cada medio. No es venta: va a la caja como "Propina". */
+  propinas: { medio: MedioDePago; valor: number }[];
+};
+
+/**
+ * Cobra la venta más la propina voluntaria. El cliente paga todo junto (el cambio se calcula
+ * sobre el total con propina), pero la propina se separa: primero del efectivo y lo que falte de
+ * los otros medios. Así los pagos de la venta suman exactamente el total de la venta.
+ */
+export function calcularPagoConPropina(total: number, propina: number, forma: FormaPago): PagoConPropina {
+  const valor = Math.round(propina);
+  if (!(valor > 0)) return { ...calcularPago(total, forma), propinas: [] };
+  if (forma.forma === "credito") throw new ErrorTotales("La propina no se puede fiar. Quítala o cobra de otra forma.");
+  const conPropina = calcularPago(total + valor, forma);
+  let falta = valor;
+  const propinas: { medio: MedioDePago; valor: number }[] = [];
+  const orden = [...conPropina.pagos].sort((a, b) => Number(b.medio === "EFECTIVO") - Number(a.medio === "EFECTIVO"));
+  const quitado = new Map<MedioDePago, number>();
+  for (const p of orden) {
+    if (!falta) break;
+    const sale = Math.min(p.valor, falta);
+    if (sale > 0) {
+      quitado.set(p.medio, sale);
+      propinas.push({ medio: p.medio, valor: sale });
+      falta -= sale;
+    }
+  }
+  const pagos = conPropina.pagos
+    .map((p) => ({ ...p, valor: p.valor - (quitado.get(p.medio) ?? 0) }))
+    .filter((p) => p.valor > 0);
+  return { pagos, propinas, recibido: conPropina.recibido, cambio: conPropina.cambio };
+}

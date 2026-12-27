@@ -2,12 +2,15 @@
 // o fechas libres. Los días son "aaaa-mm-dd" en hora de Bogotá; desde y hasta van incluidos.
 import { diaEnBogota } from "@/lib/formato";
 
-export type Preset = "hoy" | "ayer" | "semana" | "mes" | "mes-pasado" | "libre";
+export type Preset = "hoy" | "ayer" | "semana" | "quincena" | "quincena-pasada" | "mes" | "mes-pasado" | "libre";
 
 export const PRESETS: { valor: Exclude<Preset, "libre">; nombre: string }[] = [
   { valor: "hoy", nombre: "Hoy" },
   { valor: "ayer", nombre: "Ayer" },
   { valor: "semana", nombre: "Esta semana" },
+  // Del 1 al 15 y del 16 al fin de mes: para nómina y para socios que se turnan por quincenas.
+  { valor: "quincena", nombre: "Esta quincena" },
+  { valor: "quincena-pasada", nombre: "Quincena pasada" },
   { valor: "mes", nombre: "Este mes" },
   { valor: "mes-pasado", nombre: "Mes pasado" },
 ];
@@ -38,6 +41,9 @@ export function inicioSemana(dia: string) {
 
 export const inicioMes = (dia: string) => `${dia.slice(0, 7)}-01`;
 
+/** Día 1 o día 16 del mes, según la quincena del día. */
+export const inicioQuincena = (dia: string) => (Number(dia.slice(8)) <= 15 ? inicioMes(dia) : `${dia.slice(0, 8)}16`);
+
 function finMes(dia: string) {
   const d = aUtc(inicioMes(dia));
   d.setUTCMonth(d.getUTCMonth() + 1);
@@ -62,6 +68,12 @@ export function calcularPeriodo(preset: Preset, hoy = diaEnBogota(), desde?: str
     }
     case "semana":
       return { preset, desde: inicioSemana(hoy), hasta: hoy };
+    case "quincena":
+      return { preset, desde: inicioQuincena(hoy), hasta: hoy };
+    case "quincena-pasada": {
+      const algunDia = sumarDias(inicioQuincena(hoy), -1);
+      return { preset, desde: inicioQuincena(algunDia), hasta: algunDia };
+    }
     case "mes":
       return { preset, desde: inicioMes(hoy), hasta: hoy };
     case "mes-pasado": {

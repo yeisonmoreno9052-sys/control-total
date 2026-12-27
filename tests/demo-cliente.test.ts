@@ -76,6 +76,26 @@ describe("demo para un cliente", () => {
     expect(await prisma.producto.count({ where: { empresaId: ropa.id, talla: { not: null } } })).toBeGreaterThan(50);
   }, 120_000);
 
+  it("arma el restaurante con mesas por piso, cocina y barra, mesas ocupadas y mercado de cocina; al convertir quedan las mesas", async () => {
+    const r = await crearDemoCliente(ce, datos({ negocio: "Mirador El Alto", persona: "Andrés", tipo: "RES", usuario: "andres" }), { dias: 2 });
+    if (!r.ok) throw new Error(r.error);
+    const negocio = await prisma.negocio.findFirstOrThrow({ where: { empresaId: r.id } });
+    expect(negocio).toMatchObject({ usaMesas: true, propinaPorcentaje: 10 });
+    expect(await prisma.mesa.count({ where: { empresaId: r.id } })).toBe(52);
+    expect(await prisma.mesa.count({ where: { empresaId: r.id, zona: "Piso 2" } })).toBe(28);
+    expect(await prisma.categoria.count({ where: { empresaId: r.id, destino: "COCINA" } })).toBe(3);
+    expect(await prisma.cuentaMesa.count({ where: { empresaId: r.id, estado: "ABIERTA" } })).toBe(8);
+    expect(await prisma.cuentaMesa.count({ where: { empresaId: r.id, pidioCuenta: true } })).toBe(1);
+    expect(await prisma.movimientoCaja.count({ where: { empresaId: r.id, categoria: "MERCADO_COCINA" } })).toBeGreaterThan(0);
+    // Los platos tienen precio aunque no tengan costo (su costo es el mercado).
+    expect(await prisma.producto.count({ where: { empresaId: r.id, precioVenta: 0 } })).toBe(0);
+
+    const c = await convertirDemoEnCliente(ce, r.id);
+    if (!c.ok) throw new Error(c.error);
+    expect(await prisma.cuentaMesa.count({ where: { empresaId: r.id } })).toBe(0);
+    expect(await prisma.mesa.count({ where: { empresaId: r.id } })).toBe(52);
+  }, 120_000);
+
   it("no cuenta como cliente en el panel", async () => {
     const antes = resumirClientes(await listarClientes(ce));
     const r = await crearDemoCliente(ce, datos(), { dias: 1 });

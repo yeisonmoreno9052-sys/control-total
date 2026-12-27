@@ -1,3 +1,4 @@
+import type { ResumenCaja } from "@/lib/datos/caja";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PiggyBank, Printer, Wallet } from "lucide-react";
@@ -110,7 +111,10 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
               {!!resumen.anulacionesEfectivo && <Fila nombre="Anulaciones en efectivo" valor={-resumen.anulacionesEfectivo} />}
               {!!resumen.devolucionesEfectivo && <Fila nombre="Devoluciones en efectivo" valor={-resumen.devolucionesEfectivo} />}
               {!!resumen.pagosProveedores && <Fila nombre="Pagos a proveedores en efectivo" valor={-resumen.pagosProveedores} />}
-              {!!resumen.ingresosEfectivo && <Fila nombre="Otros ingresos en efectivo" valor={resumen.ingresosEfectivo} />}
+              {!!resumen.propinasEfectivo && <Fila nombre="Propinas en efectivo" valor={resumen.propinasEfectivo} />}
+              {resumen.ingresosEfectivo > resumen.propinasEfectivo && (
+                <Fila nombre="Otros ingresos en efectivo" valor={resumen.ingresosEfectivo - resumen.propinasEfectivo} />
+              )}
               {!!resumen.egresosEfectivo && (
                 <Fila nombre="Egresos en efectivo (nómina, arriendo…)" valor={-resumen.egresosEfectivo} />
               )}
@@ -144,6 +148,12 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
                   tienda y {formatearPesos(resumen.pacEntra - resumen.pacSale)} es del PAC.
                 </p>
               )}
+              {!!resumen.propinasEfectivo && (
+                <p className="text-muted-foreground">
+                  De ese efectivo, {formatearPesos(resumen.propinasEfectivo)} son propinas: son de los trabajadores, no del negocio.
+                </p>
+              )}
+              {resumen.porPersona.length > 1 && <EfectivoPorPersona personas={resumen.porPersona} />}
               {deTurnos.turnos.length > 0 && <TurnosDelDia turnos={deTurnos.turnos} />}
             </dl>
           )}
@@ -261,6 +271,26 @@ function TurnosDelDia({ turnos }: { turnos: TurnoVista[] }) {
         </div>
       ))}
       <p className="text-xs text-muted-foreground">Al cerrar, la diferencia que quede es del último turno.</p>
+    </div>
+  );
+}
+
+/** Cuando cobran dos personas (la caja de abajo y el celular del 2.º piso): cuánto efectivo entrega cada una. */
+function EfectivoPorPersona({ personas }: { personas: ResumenCaja["porPersona"] }) {
+  return (
+    <div className="space-y-1.5 rounded-xl border bg-muted/40 p-3">
+      <p className="font-semibold">Efectivo que cobró cada persona</p>
+      {personas.map((p) => (
+        <div key={p.usuarioId} className="flex justify-between gap-2">
+          <span>
+            {p.nombre} <span className="text-muted-foreground">· {p.ventas} {p.ventas === 1 ? "venta" : "ventas"}</span>
+          </span>
+          <span className="tabular-nums">
+            {formatearPesos(p.efectivo + p.propinas)}
+            {!!p.propinas && <span className="text-muted-foreground"> (propinas {formatearPesos(p.propinas)})</span>}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

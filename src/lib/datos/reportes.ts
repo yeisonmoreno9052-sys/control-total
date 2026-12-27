@@ -210,6 +210,25 @@ export async function ventasPorCajero(ctx: Contexto, negocioIds: string[], desde
   }));
 }
 
+/** Restaurantes: lo vendido en mesas, por la mesera que atendió (vacío si el local no usa mesas). */
+export async function ventasPorMesero(ctx: Contexto, negocioIds: string[], desde: string, hasta: string) {
+  exigirNegocios(ctx, negocioIds);
+  const resp = await responsables(ctx, negocioIds);
+  const c = columnasLinea(resp);
+  const filas = await prisma.$queryRaw<{ meseroId: string; ventas: unknown; total: unknown }[]>`
+    SELECT v."meseroId", COUNT(DISTINCT v."id") AS ventas, COALESCE(SUM(${c.cobrado}), 0) AS total
+    FROM "DetalleVenta" d JOIN "Venta" v ON v."id" = d."ventaId"
+    WHERE d."empresaId" = ${ctx.empresaId} AND v."meseroId" IS NOT NULL AND ${filtroVentas(ctx, negocioIds, desde, hasta)}
+    GROUP BY v."meseroId" ORDER BY 3 DESC`;
+  if (!filas.length) return [];
+  const usuarios = await datosDe(ctx).usuario.findMany({
+    where: { id: { in: filas.map((f) => f.meseroId) } },
+    select: { id: true, nombre: true },
+  });
+  const nombre = new Map(usuarios.map((u) => [u.id, u.nombre]));
+  return filas.map((f) => ({ usuario: nombre.get(f.meseroId) ?? "—", mesas: num(f.ventas), total: Math.round(num(f.total)) }));
+}
+
 export async function ventasPorMedio(ctx: Contexto, negocioIds: string[], desde: string, hasta: string) {
   exigirNegocios(ctx, negocioIds);
   const { inicio, fin } = rangoUtc(desde, hasta);

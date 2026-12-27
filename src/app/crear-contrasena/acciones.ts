@@ -11,5 +11,5 @@ export async function crearContrasenaAccion(_: EstadoContrasena, f: FormData): P
   const r = await crearMiContrasena(ctx, { nueva: String(f.get("nueva") ?? ""), repetir: String(f.get("repetir") ?? "") });
   if (!r.ok) return { error: r.error, campos: r.campos };
   // El cajero trabaja en la caja; los demás, en el inicio.
-  redirect(ctx.rol === "CAJERO" ? "/ventas" : "/panel");
+  redirect(ctx.rol === "MESERO" ? "/mesas" : ctx.rol === "CAJERO" ? "/ventas" : "/panel");
 }

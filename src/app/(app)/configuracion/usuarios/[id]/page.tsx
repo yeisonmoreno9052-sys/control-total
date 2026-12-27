@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { SinPermiso } from "@/components/layout/sin-permiso";
 import { listarNegocios } from "@/lib/datos/negocios";
-import { obtenerUsuario, OPCIONES_ROL } from "@/lib/datos/usuarios";
+import { obtenerUsuario, opcionesRol } from "@/lib/datos/usuarios";
 import { obtenerContexto } from "@/lib/sesion";
 import { FormularioUsuario } from "../formulario";
 import { Acceso } from "./acceso";
@@ -16,6 +16,7 @@ export default async function EditarUsuario({ params }: PageProps<"/configuracio
   const { id } = await params;
   const [usuario, negocios] = await Promise.all([obtenerUsuario(ctx, id), listarNegocios(ctx)]);
   if (!usuario) notFound();
+  const roles = await opcionesRol(ctx, usuario.rol);
   const esUstedMismo = usuario.id === ctx.usuarioId;
 
   return (
@@ -33,7 +34,7 @@ export default async function EditarUsuario({ params }: PageProps<"/configuracio
           puedeRegistrarGastos: usuario.puedeRegistrarGastos,
           puedePonerCostos: usuario.puedePonerCostos,
         }}
-        roles={OPCIONES_ROL}
+        roles={roles}
         negocios={negocios.map((n) => ({ id: n.id, nombre: n.nombre }))}
         esUstedMismo={esUstedMismo}
       />

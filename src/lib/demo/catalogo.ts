@@ -1,6 +1,6 @@
 // Productos, proveedores y gastos de ejemplo para la empresa de demostración.
-// Son inventados pero realistas para cuatro tipos de comercio de Colombia (repuestos de
-// moto, ferretería, cafetería y almacén de ropa), con precios aproximados en pesos.
+// Son inventados pero realistas para cinco tipos de comercio de Colombia (repuestos de
+// moto, ferretería, cafetería, almacén de ropa y restaurante), con precios aproximados en pesos.
 // Cada local tiene su propio usuario de demostración que solo ve ese local, para
 // mostrarle a cada prospecto un negocio como el suyo.
 
@@ -19,6 +19,8 @@ export type ProductoDemo = {
   sinStock?: boolean;
   /** Aparece como cuadro para tocar en la caja (cafetería). */
   boton?: boolean;
+  /** Precio de venta fijo (platos de restaurante: su costo es el mercado de cocina, no el plato). */
+  precio?: number;
   /** Prenda con tallas y colores: se crea una variante por combinación. */
   tallas?: string[];
   colores?: string[];
@@ -49,6 +51,14 @@ export type NegocioDemo = {
   botonesRapidos?: boolean;
   usaTallas?: boolean;
   aceptaTarjeta?: boolean;
+  /** Restaurantes: mesas por zona, propina sugerida y quién prepara cada categoría. */
+  mesas?: {
+    zonas: { zona: string; desde: number; hasta: number }[];
+    propina: number;
+    destinos: Record<string, "COCINA" | "BARRA">;
+    /** Mercado de cocina de un día (carnes, verduras…), en miles de pesos: mínimo y máximo. */
+    mercadoDia: [number, number];
+  };
 };
 
 /**
@@ -403,6 +413,88 @@ const CAFETERIA: NegocioDemo = {
   ],
 };
 
+// Restaurante-mirador: los platos no llevan costo (se paga el mercado de cocina como gasto);
+// las bebidas embotelladas sí, porque se compran por unidad y se cuentan.
+const plato = (nombre: string, categoria: string, precio: number, rotacion: number, boton = true): ProductoDemo => ({
+  nombre,
+  categoria,
+  costo: 0,
+  precio,
+  sinStock: true,
+  boton,
+  rotacion,
+});
+
+const RESTAURANTE: NegocioDemo = {
+  nombre: "Restaurante",
+  direccion: "Vía a Santa Elena km 8, Medellín",
+  tipo: "Restaurante",
+  prefijo: "RES",
+  margen: 120,
+  usuario: { usuario: "demo.restaurante", nombre: "Andrés (dueño del restaurante)" },
+  ventasDia: 40,
+  baseCaja: 150_000,
+  nomina: 3_200_000,
+  arriendo: 2_500_000,
+  ivaPorDefecto: 0,
+  botonesRapidos: true,
+  categorias: ["Asados", "Comida rápida", "Entradas", "Bebidas", "Jugos y granizados", "Licores y cócteles"],
+  mesas: {
+    zonas: [
+      { zona: "Piso 1", desde: 1, hasta: 24 },
+      { zona: "Piso 2", desde: 25, hasta: 52 },
+    ],
+    propina: 10,
+    destinos: {
+      Asados: "COCINA",
+      "Comida rápida": "COCINA",
+      Entradas: "COCINA",
+      "Jugos y granizados": "BARRA",
+      "Licores y cócteles": "BARRA",
+    },
+    mercadoDia: [380, 620],
+  },
+  proveedores: [
+    { nombre: "Carnes El Llano", nit: "900456123-5", contacto: "Óscar Gómez", telefono: "3105557788" },
+    { nombre: "Fruver La Cosecha", nit: "901654987-2", contacto: "Marta Rúa", telefono: "3125553344" },
+    { nombre: "Distribuidora de Bebidas del Valle", nit: "901987321-7", contacto: "Camilo Vélez", telefono: "3135556789" },
+    { nombre: "Licorera de Antioquia (distribuidor)", nit: "890980123-1", contacto: "Sandra Mejía", telefono: "3145552211" },
+  ],
+  productos: [
+    plato("Churrasco 350 g", "Asados", 42_000, 4),
+    plato("Punta de anca", "Asados", 45_000, 3),
+    plato("Costillas BBQ", "Asados", 38_000, 3),
+    plato("Pechuga a la plancha", "Asados", 30_000, 4),
+    plato("Picada para dos", "Asados", 58_000, 3),
+    plato("Chuzo de res", "Asados", 18_000, 5),
+    plato("Chuzo de pollo", "Asados", 16_000, 5),
+    plato("Hamburguesa de la casa", "Comida rápida", 24_000, 6),
+    plato("Hamburguesa doble carne", "Comida rápida", 30_000, 3),
+    plato("Perro caliente", "Comida rápida", 15_000, 5),
+    plato("Salchipapa", "Comida rápida", 16_000, 4),
+    plato("Papas a la francesa", "Comida rápida", 8_000, 6),
+    plato("Empanadas (3)", "Entradas", 7_500, 6),
+    plato("Chorizo con arepa", "Entradas", 9_000, 5),
+    plato("Patacón con hogao", "Entradas", 12_000, 3),
+    plato("Arepa de chócolo con quesito", "Entradas", 10_000, 3, false),
+    { nombre: "Gaseosa 400 ml", categoria: "Bebidas", costo: 1_900, precio: 5_000, boton: true, rotacion: 10 },
+    { nombre: "Gaseosa manzana 400 ml", categoria: "Bebidas", costo: 1_900, precio: 5_000, boton: true, rotacion: 6 },
+    { nombre: "Agua sin gas", categoria: "Bebidas", costo: 1_100, precio: 4_000, boton: true, rotacion: 5 },
+    { nombre: "Cerveza Águila", categoria: "Bebidas", costo: 2_600, precio: 6_000, boton: true, rotacion: 12 },
+    { nombre: "Cerveza Club Colombia", categoria: "Bebidas", costo: 3_000, precio: 7_000, boton: true, rotacion: 8 },
+    plato("Limonada de coco", "Jugos y granizados", 12_000, 5),
+    plato("Jugo natural en agua", "Jugos y granizados", 7_000, 6),
+    plato("Jugo natural en leche", "Jugos y granizados", 8_500, 4),
+    plato("Granizado de café", "Jugos y granizados", 11_000, 3),
+    plato("Michelada", "Licores y cócteles", 9_000, 5),
+    plato("Mojito", "Licores y cócteles", 20_000, 2),
+    plato("Piña colada", "Licores y cócteles", 22_000, 2),
+    { nombre: "Aguardiente Antioqueño 375 ml", categoria: "Licores y cócteles", costo: 24_000, precio: 55_000, boton: true, rotacion: 2 },
+    { nombre: "Aguardiente Antioqueño 750 ml", categoria: "Licores y cócteles", costo: 42_000, precio: 95_000, boton: true, rotacion: 1.5 },
+    { nombre: "Ron Medellín 375 ml", categoria: "Licores y cócteles", costo: 26_000, precio: 60_000, boton: false, rotacion: 1 },
+  ],
+};
+
 const ROPA: NegocioDemo = {
   nombre: "Almacén de ropa",
   direccion: "Calle 50 # 49-20, Medellín",
@@ -444,7 +536,7 @@ const ROPA: NegocioDemo = {
   ],
 };
 
-export const NEGOCIOS_DEMO = [MOTOS, FERRETERIA, CAFETERIA, ROPA];
+export const NEGOCIOS_DEMO = [MOTOS, FERRETERIA, CAFETERIA, ROPA, RESTAURANTE];
 
 export const EMPRESA_DEMO = {
   nombre: "Demo Control Total",
@@ -457,7 +549,7 @@ export const EMPRESA_DEMO = {
 export type UsuarioDemo = {
   usuario: string;
   nombre: string;
-  rol: "ADMINISTRADOR" | "SOCIO" | "CAJERO";
+  rol: "ADMINISTRADOR" | "SOCIO" | "CAJERO" | "MESERO";
   /** Solo para los usuarios por tipo de negocio: el único local que ven. */
   negocio?: string;
 };
@@ -466,6 +558,8 @@ export const USUARIOS_DEMO: UsuarioDemo[] = [
   { usuario: "demo", nombre: "Laura (administradora)", rol: "ADMINISTRADOR" },
   { usuario: "demo.cajero", nombre: "Mateo (cajero)", rol: "CAJERO" },
   // Uno por tipo de negocio: ve solo su local, como si fuera el dueño.
-  ...[MOTOS, FERRETERIA, CAFETERIA, ROPA].map((n): UsuarioDemo => ({ ...n.usuario, rol: "SOCIO", negocio: n.nombre })),
+  ...[MOTOS, FERRETERIA, CAFETERIA, ROPA, RESTAURANTE].map((n): UsuarioDemo => ({ ...n.usuario, rol: "SOCIO", negocio: n.nombre })),
+  // La mesera del restaurante: solo ve las mesas, la cocina y la barra.
+  { usuario: "demo.mesera", nombre: "Sofía (mesera)", rol: "MESERO", negocio: RESTAURANTE.nombre },
 ];
 export const CONTRASENA_DEMO = "demo2026";

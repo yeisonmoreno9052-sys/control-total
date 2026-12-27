@@ -15,6 +15,8 @@ enum Rol {
   ADMINISTRADOR
   SOCIO
   CAJERO
+  /// Mesero(a) de restaurante: solo ve las mesas, toma pedidos y la pantalla de cocina. No cobra ni ve plata.
+  MESERO
   SUPERADMIN
 }
 
@@ -103,6 +105,9 @@ model Empresa {
   vistasCatalogo     VistaCatalogo[]
   operacionesPac     OperacionPac[]
   movimientosCajita  MovimientoCajita[]
+  mesas              Mesa[]
+  cuentasMesa        CuentaMesa[]
+  lineasCuenta       LineaCuenta[]
 }
 
 /// Cada local dentro de la empresa (ej. "Repuestos de moto", "Ferretería").
@@ -155,11 +160,11 @@ model Negocio {
   /// "Arma tu caja de regalo" en el catálogo: 3 a 5 productos con descuento y dedicatoria.
   cajaRegalo              Boolean  @default(false)
   /// Cómo se ve el catálogo: "clasico" o "editorial" (portada de revista, compra por línea y por aroma).
-  catalogoEstilo    String  @default("clasico")
+  catalogoEstilo          String   @default("clasico")
   /// Frase corta en la franja de arriba del catálogo editorial ("Entregas en Medellín"). Vacía = sin franja.
-  catalogoAviso     String  @default("")
+  catalogoAviso           String   @default("")
   /// Usuario de Instagram sin @, para el pie del catálogo.
-  catalogoInstagram String  @default("")
+  catalogoInstagram       String   @default("")
   /// Cuentas donde la clienta del catálogo paga: [{ banco: "Nequi", numero: "300..." }]. Vacío = no se muestran.
   catalogoCuentas         Json?
   /// A nombre de quién están las cuentas (para que la clienta confíe al transferir).
@@ -174,6 +179,10 @@ model Negocio {
   catalogoNotaPedido      String?
   /// PAC (corresponsal): recargas y retiros que hace el local y le dejan una comisión. Aparte de las ventas.
   usaPac                  Boolean  @default(false)
+  /// Restaurante: atiende por mesas (las meseras toman pedidos y van a la cocina y a la barra).
+  usaMesas                Boolean  @default(false)
+  /// Propina voluntaria sugerida al cobrar una mesa, en %. 0 = no se ofrece.
+  propinaPorcentaje       Int      @default(0)
   activo                  Boolean  @default(true)
   creadoEn                DateTime @default(now())
   actualizadoEn           DateTime @updatedAt
@@ -211,6 +220,9 @@ model Negocio {
   lecturasFactura    LecturaFactura[]
   operacionesPac     OperacionPac[]
   movimientosCajita  MovimientoCajita[]
+  mesas              Mesa[]
+  cuentasMesa        CuentaMesa[]
+  lineasCuenta       LineaCuenta[]
 
   @@index([empresaId])
 }
@@ -346,6 +358,8 @@ model Categoria {
   nombre         String
   /// Margen sugerido de la categoría, en % sobre el costo. Vacío = usa el del negocio.
   margenSugerido Decimal? @db.Decimal(6, 2)
+  /// Restaurantes: a dónde va el pedido de esta categoría ("COCINA" o "BARRA"). Vacío = a ninguna pantalla.
+  destino        String?
   activo         Boolean  @default(true)
   creadoEn       DateTime @default(now())
   actualizadoEn  DateTime @updatedAt
@@ -373,7 +387,7 @@ model Producto {
   /// Beneficios y modo de uso para el catálogo en línea. Igual en toda la prenda.
   detalleCatalogo String?
   /// Catálogo: cuando se acaba sigue saliendo como "Bajo pedido" (solo si se cuenta el stock).
-  bajoPedido      Boolean  @default(false)
+  bajoPedido      Boolean           @default(false)
   /// Costo promedio ponderado, en pesos enteros.
   costo           Int               @default(0)
   /// Precio de venta al público (IVA incluido), en pesos enteros.
@@ -621,6 +635,10 @@ model Venta {
   sincronizadaEn     DateTime?
   /// Por qué quedó en otra caja, o qué productos quedaron en negativo, para que lo revise el administrador.
   notaSincronizacion String?
+  /// Restaurantes: cuenta de mesa que se cobró con esta venta, número de la mesa y quién atendió.
+  cuentaMesaId       String?
+  mesaNumero         Int?
+  meseroId           String?
   // Reservado para facturación electrónica (DIAN). Vacío por ahora.
   feEstado           String?
   feIdentificador    String?
@@ -1052,6 +1070,10 @@ enum CategoriaMovimientoCaja {
   OTRO_EGRESO
   APORTE
   OTRO_INGRESO
+  /// Propina voluntaria que dejó una mesa. No es venta ni utilidad: es de los trabajadores.
+  PROPINA
+  /// Restaurantes: carnes, verduras y demás mercado que se cocina (no se vende por unidad).
+  MERCADO_COCINA
 }
 
 /// Plata que entra o sale y no es una venta (nómina, arriendo, retiros…). No se borra: se anula.
@@ -1375,4 +1397,93 @@ model ClaveAvisos {
   publica  String
   privada  String
   creadoEn DateTime @default(now())
+}
+
+enum EstadoCuentaMesa {
+  ABIERTA
+  COBRADA
+  CANCELADA
+}
+
+enum EstadoLineaCuenta {
+  /// Va en la pantalla de la cocina o de la barra.
+  ENVIADA
+  DESPACHADA
+  /// Se quitó de la cuenta (si ya estaba enviada, con motivo y en auditoría).
+  QUITADA
+}
+
+/// Mesa de un restaurante. Se agrupan por zona ("1.er piso", "Terraza").
+model Mesa {
+  id            String   @id @default(cuid())
+  empresaId     String
+  negocioId     String
+  numero        Int
+  zona          String   @default("")
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  empresa Empresa      @relation(fields: [empresaId], references: [id])
+  negocio Negocio      @relation(fields: [negocioId], references: [id])
+  cuentas CuentaMesa[]
+
+  @@unique([negocioId, numero])
+  @@index([empresaId])
+}
+
+/// Lo que se ha pedido en una mesa desde que se sentaron hasta que pagan. Al cobrarla se vuelve una venta normal.
+model CuentaMesa {
+  id          String           @id @default(cuid())
+  empresaId   String
+  negocioId   String
+  mesaId      String
+  estado      EstadoCuentaMesa @default(ABIERTA)
+  /// Mesera que abrió la mesa (la que atiende).
+  meseroId    String
+  /// La mesa pidió la cuenta: la caja la ve marcada.
+  pidioCuenta Boolean          @default(false)
+  abiertaEn   DateTime         @default(now())
+  cerradaEn   DateTime?
+
+  empresa Empresa       @relation(fields: [empresaId], references: [id])
+  negocio Negocio       @relation(fields: [negocioId], references: [id])
+  mesa    Mesa          @relation(fields: [mesaId], references: [id])
+  lineas  LineaCuenta[]
+
+  @@index([empresaId])
+  @@index([negocioId, estado])
+  @@index([mesaId, estado])
+}
+
+/// Un producto pedido en una mesa. Guarda a qué pantalla va (cocina o barra) y en qué va.
+model LineaCuenta {
+  id            String            @id @default(cuid())
+  empresaId     String
+  negocioId     String
+  cuentaId      String
+  productoId    String
+  nombre        String
+  cantidad      Decimal           @db.Decimal(12, 3)
+  /// Precio de venta cuando se pidió (para mostrar). Al cobrar manda el precio de la caja.
+  precio        Int
+  nota          String?
+  /// "COCINA", "BARRA" o vacío (no va a ninguna pantalla, ej. una gaseosa que se saca de la nevera).
+  destino       String?
+  estado        EstadoLineaCuenta @default(ENVIADA)
+  usuarioId     String
+  enviadaEn     DateTime?
+  despachadaEn  DateTime?
+  /// Venta con la que se cobró esta línea (una mesa se puede pagar en varias ventas).
+  ventaId       String?
+  motivoQuitada String?
+  creadoEn      DateTime          @default(now())
+
+  empresa Empresa    @relation(fields: [empresaId], references: [id])
+  negocio Negocio    @relation(fields: [negocioId], references: [id])
+  cuenta  CuentaMesa @relation(fields: [cuentaId], references: [id])
+
+  @@index([empresaId])
+  @@index([cuentaId])
+  @@index([negocioId, destino, estado])
 }

@@ -66,6 +66,8 @@ const esquemaVenta = z.object({
   totalEsperado: z.number().int().min(0),
   idLocal: z.string().max(60).nullable().optional(),
   pedidoId: z.string().max(40).nullable().optional(),
+  cuentaMesaId: z.string().max(40).nullable().optional(),
+  propina: z.number().int().min(0).max(100_000_000).nullable().optional(),
   pago: z.discriminatedUnion("forma", [
     z.object({ forma: z.literal("efectivo"), recibido: z.number().int().min(0) }),
     z.object({ forma: z.literal("transferencia"), referencia: z.string().max(100).nullable().optional() }),

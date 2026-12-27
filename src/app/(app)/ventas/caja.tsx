@@ -54,6 +54,12 @@ export type PedidoACargar = {
   descuento?: number;
 };
 
+/** Restaurantes: la cuenta de la mesa que se está cobrando (toda o una parte). */
+export type MesaCaja = { cuentaId: string; mesa: number; zona: string; mesero: string; propinaPorcentaje: number };
+
+/** Lo que manda la página al abrir /ventas?mesa=…: la cuenta de la mesa para cargar en la caja. */
+export type MesaACargarCaja = MesaCaja & { lineas: { productoId: string; cantidad: string }[] };
+
 /** nombreEspera: si la venta salió de "en espera", con qué nombre estaba, para volver a dejarla igual. */
 type Guardado = {
   lineas: Linea[];
@@ -61,6 +67,7 @@ type Guardado = {
   cliente: ClienteVista | null;
   nombreEspera?: string | null;
   pedido?: PedidoCaja | null;
+  mesa?: MesaCaja | null;
 };
 
 const unidadCorta = (u: string) => UNIDADES[u as UnidadMedida]?.corto ?? "";
@@ -145,12 +152,13 @@ function leerGuardado(clave: string): Guardado {
         cliente: g.cliente ?? null,
         nombreEspera: g.nombreEspera ?? null,
         pedido: g.pedido ?? null,
+        mesa: g.mesa ?? null,
       };
     }
   } catch {
     // Carrito dañado o navegador sin almacenamiento: se empieza vacío.
   }
-  return { lineas: [], descuentoGeneral: null, cliente: null, nombreEspera: null, pedido: null };
+  return { lineas: [], descuentoGeneral: null, cliente: null, nombreEspera: null, pedido: null, mesa: null };
 }
 
 /** La caja solo se dibuja en el navegador (ver caja-cliente.tsx), así puede leer el carrito guardado desde el inicio. */
@@ -161,6 +169,7 @@ export function Caja({
   mediosExtra,
   varios = null,
   pedidoACargar = null,
+  mesaACargar = null,
   palabraTalla = "Talla",
 }: {
   negocioId: string;
@@ -168,6 +177,8 @@ export function Caja({
   palabraTalla?: string;
   /** Pedido del catálogo que se abrió desde Ventas → Pedidos para cobrarlo. */
   pedidoACargar?: PedidoACargar | null;
+  /** Restaurantes: la cuenta de una mesa que se abrió para cobrarla. */
+  mesaACargar?: MesaACargarCaja | null;
   botones?: BotonRapido[];
   /** Producto escondido "Varios" del negocio, para vender lo que no está en inventario. */
   varios?: ProductoCaja | null;
@@ -184,6 +195,7 @@ export function Caja({
   const [cliente, setCliente] = useState<ClienteVista | null>(inicial.cliente);
   const [nombreEspera, setNombreEspera] = useState<string | null>(inicial.nombreEspera ?? null);
   const [pedido, setPedido] = useState<PedidoCaja | null>(inicial.pedido ?? null);
+  const [mesa, setMesa] = useState<MesaCaja | null>(inicial.mesa ?? null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const claveEspera = `espera:${negocioId}`;
   const [enEspera, setEnEspera] = useState<VentaEnEspera[]>(() => leerEnEspera(claveEspera));
@@ -245,14 +257,14 @@ export function Caja({
   useEffect(() => {
     try {
       if (lineas.length || cliente) {
-        localStorage.setItem(clave, JSON.stringify({ lineas, descuentoGeneral, cliente, nombreEspera, pedido } satisfies Guardado));
+        localStorage.setItem(clave, JSON.stringify({ lineas, descuentoGeneral, cliente, nombreEspera, pedido, mesa } satisfies Guardado));
       } else {
         localStorage.removeItem(clave);
       }
     } catch {
       // Sin almacenamiento: el carrito vive solo en la pantalla.
     }
-  }, [clave, lineas, descuentoGeneral, cliente, nombreEspera, pedido]);
+  }, [clave, lineas, descuentoGeneral, cliente, nombreEspera, pedido, mesa]);
 
   useEffect(() => {
     guardarEnEspera(claveEspera, enEspera);
@@ -265,6 +277,7 @@ export function Caja({
   const nombreSugerido = (lista: VentaEnEspera[]) => {
     if (nombreEspera) return nombreEspera;
     if (pedido) return `Pedido #${pedido.numero}`;
+    if (mesa) return `Mesa ${mesa.mesa}`;
     if (cliente) return cliente.nombre;
     let n = 1;
     while (lista.some((v) => v.nombre === `Venta ${n}`)) n++;
@@ -279,6 +292,7 @@ export function Caja({
     descuentoGeneral,
     cliente,
     pedido,
+    mesa,
   });
 
   const enfocar = useCallback(() => {
@@ -296,6 +310,7 @@ export function Caja({
     setCliente(null);
     setNombreEspera(null);
     setPedido(null);
+    setMesa(null);
     setAviso(null);
   }, []);
 
@@ -345,6 +360,7 @@ export function Caja({
         setDescuentoGeneral(pedidoACargar.descuento ? { tipo: "porcentaje", valor: pedidoACargar.descuento } : null);
         setCliente(null);
         setNombreEspera(null);
+        setMesa(null);
         setPedido({
           id: pedidoACargar.id,
           numero: pedidoACargar.numero,
@@ -360,6 +376,63 @@ export function Caja({
     // Solo al abrir la caja con un pedido.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidoACargar]);
+
+  // ─── Cuenta de una mesa abierta desde Ventas → Mesas ────────────────────
+  const mesaRef = useRef(mesa);
+  useEffect(() => {
+    mesaRef.current = mesa;
+  }, [mesa]);
+  const mesaCargada = useRef(false);
+  useEffect(() => {
+    if (!mesaACargar || mesaCargada.current) return;
+    mesaCargada.current = true;
+    window.history.replaceState(null, "", "/ventas");
+    refrescarCarrito(mesaACargar.lineas.map((l) => l.productoId)).then(
+      (frescos) => {
+        const porId = new Map(frescos.map((p) => [p.id, p]));
+        const nuevas: Linea[] = mesaACargar.lineas.flatMap((l) => {
+          const producto = porId.get(l.productoId);
+          return producto ? [{ producto, cantidad: l.cantidad, descuento: null }] : [];
+        });
+        // Lo que estaba en la caja (otra venta u otra mesa) no se pierde: pasa a "en espera".
+        const actuales = lineasRef.current;
+        if (actuales.length && mesaRef.current?.cuentaId !== mesaACargar.cuentaId) {
+          setEnEspera((lista) => [
+            ...lista,
+            {
+              id: crypto.randomUUID(),
+              nombre: nombreSugerido(lista),
+              creada: new Date().toISOString(),
+              lineas: actuales,
+              descuentoGeneral,
+              cliente,
+              pedido: pedidoRef.current,
+              mesa: mesaRef.current,
+            },
+          ]);
+        }
+        const datosMesa: MesaCaja = {
+          cuentaId: mesaACargar.cuentaId,
+          mesa: mesaACargar.mesa,
+          zona: mesaACargar.zona,
+          mesero: mesaACargar.mesero,
+          propinaPorcentaje: mesaACargar.propinaPorcentaje,
+        };
+        setLineas(nuevas);
+        setDescuentoGeneral(null);
+        setCliente(null);
+        setNombreEspera(null);
+        setPedido(null);
+        setMesa(datosMesa);
+        setAviso(
+          nuevas.length < mesaACargar.lineas.length ? "Algún producto de la mesa ya no está en el inventario: revisa antes de cobrar." : null,
+        );
+      },
+      () => setAviso("No pudimos abrir la mesa. Revisa el internet y vuelve a intentarlo desde Mesas."),
+    );
+    // Solo al abrir la caja con una mesa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mesaACargar]);
 
   const fijarCantidad = useCallback(
     (producto: ProductoCaja, cantidad: Decimal, sumar: boolean, presentacion: Presentacion | null = null) => {
@@ -663,6 +736,23 @@ export function Caja({
             modoBotones && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-0 lg:gap-4",
           )}
         >
+          {mesa && (
+            <div className="flex items-start justify-between gap-2 rounded-xl bg-menu px-4 py-3 text-white">
+              <div className="min-w-0">
+                <p className="text-xs font-bold tracking-wider text-menu-resalte uppercase">Cobrando la mesa {mesa.mesa}</p>
+                <p className="truncate font-semibold">{[mesa.zona, mesa.mesero && `Atendió ${mesa.mesero}`].filter(Boolean).join(" · ")}</p>
+                <p className="text-xs text-white/70">Si pagan por separado, quita lo que no se cobra ahora: queda en la mesa.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMesa(null)}
+                aria-label="Ya no es la cuenta de una mesa"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
           {pedido && (
             <div className="flex items-start justify-between gap-2 rounded-xl bg-menu px-4 py-3 text-white">
               <div className="min-w-0">
@@ -904,6 +994,7 @@ export function Caja({
           setCliente(v.cliente);
           setNombreEspera(v.nombre);
           setPedido(v.pedido ?? null);
+          setMesa(v.mesa ?? null);
           setAviso(null);
           // Los precios y el stock pudieron cambiar mientras esperaba.
           if (enLinea) actualizarPrecios(v.lineas);
@@ -923,6 +1014,8 @@ export function Caja({
         permiteCredito={permiteCredito}
         mediosExtra={mediosExtra}
         pedidoId={pedido?.id ?? null}
+        cuentaMesaId={mesa?.cuentaId ?? null}
+        propinaPorcentaje={mesa?.propinaPorcentaje ?? 0}
         formaInicial={dialogo?.tipo === "cobrar" && dialogo.fiado ? "credito" : undefined}
         onElegirCliente={() => setDialogo({ tipo: "cliente", paraFiar: true })}
         onVendida={limpiar}

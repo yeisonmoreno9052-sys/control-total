@@ -19,6 +19,11 @@ describe("periodos de reportes", () => {
     expect(calcularPeriodo("mes", HOY)).toMatchObject({ desde: "2026-10-01", hasta: HOY });
     expect(calcularPeriodo("mes-pasado", HOY)).toMatchObject({ desde: "2026-09-01", hasta: "2026-09-30" });
     expect(calcularPeriodo("mes-pasado", "2026-03-15")).toMatchObject({ desde: "2026-02-01", hasta: "2026-02-28" });
+    // Quincenas: del 1 al 15 y del 16 al fin de mes (socios que se turnan, nómina).
+    expect(calcularPeriodo("quincena", "2026-12-27")).toMatchObject({ desde: "2026-12-16", hasta: "2026-12-27" });
+    expect(calcularPeriodo("quincena", "2026-12-15")).toMatchObject({ desde: "2026-12-01", hasta: "2026-12-15" });
+    expect(calcularPeriodo("quincena-pasada", "2026-12-27")).toMatchObject({ desde: "2026-12-01", hasta: "2026-12-15" });
+    expect(calcularPeriodo("quincena-pasada", "2026-03-10")).toMatchObject({ desde: "2026-02-16", hasta: "2026-02-28" });
   });
 
   it("periodo anterior para comparar", () => {

@@ -41,12 +41,7 @@ export const obtenerSuperadmin = cache(async (): Promise<ContextoEmy> => {
   return emy;
 });
 
-/**
- * Contexto del usuario que hace la petición. Se usa al inicio de cada página
- * y acción del servidor. Si no hay sesión válida, manda a /ingresar; si tiene
- * una contraseña temporal, a crearla.
- */
-export const obtenerContexto = cache(async (): Promise<ContextoConNegocio> => {
+const contextoConNegocio = cache(async (): Promise<ContextoConNegocio> => {
   const ctx = await obtenerContextoParaCambio();
   if (ctx.debeCambiarContrasena) redirect("/crear-contrasena");
 
@@ -58,3 +53,21 @@ export const obtenerContexto = cache(async (): Promise<ContextoConNegocio> => {
 
   return { ...ctx, negocioActivoId };
 });
+
+/**
+ * Contexto del usuario que hace la petición. Se usa al inicio de cada página
+ * y acción del servidor. Si no hay sesión válida, manda a /ingresar; si tiene
+ * una contraseña temporal, a crearla.
+ */
+export const obtenerContexto = cache(async (): Promise<ContextoConNegocio> => {
+  const ctx = await contextoConNegocio();
+  // La mesera solo entra a las mesas y a la pantalla de pedidos: nada de caja, inventario ni cifras.
+  if (ctx.rol === "MESERO") redirect("/mesas");
+  return ctx;
+});
+
+/**
+ * Para las pantallas de restaurante (/mesas y /pedidos-cocina): las usan la mesera, la cocina y
+ * también el cajero y la administración. Cada acción revisa además que el local atienda por mesas.
+ */
+export const obtenerContextoMesas = cache(async (): Promise<ContextoConNegocio> => contextoConNegocio());
