@@ -73,7 +73,7 @@
 /* Pantalla de cocina y barra: destello para avisar un pedido nuevo cuando hay ruido (música). */
 @keyframes ct-destello {
   0%, 100% { background-color: rgb(251 191 36 / 0.95); }
-  50% { background-color: rgb(245 158 11 / 0.55); }
+  50% { background-color: rgb(245 158 11 / 0.9); }
 }
 .ct-destello {
   animation: ct-destello 0.9s ease-in-out infinite;
