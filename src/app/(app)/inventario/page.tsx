@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { palabrasDe } from "@/lib/catalogo/palabras";
 import Link from "next/link";
-import { BadgePercent, Camera, FileSpreadsheet, FolderInput, FolderTree, Gift, Images, Package, Plus, Recycle, Ruler, SearchX, Share2, Shirt, Sparkles, TriangleAlert } from "lucide-react";
+import { BadgePercent, Camera, ClipboardCheck, FileSpreadsheet, FolderInput, FolderTree, Gift, Images, Package, Plus, Recycle, Ruler, SearchX, Share2, Shirt, Sparkles, TriangleAlert } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Miniatura } from "@/components/inventario/miniatura";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { slugCatalogo } from "@/lib/datos/catalogo";
+import { usaMesas } from "@/lib/datos/mesas";
 import { listarCategorias } from "@/lib/datos/categorias";
 import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { buscarProductos, type ProductoVista } from "@/lib/datos/productos";
@@ -55,7 +56,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
   // Cargar con fotos usa la misma lectura con IA (y el mismo límite) que las facturas con foto.
   const conFotos = gestiona && tieneModulo(ctx, "FACTURA_FOTO") && hayLector();
 
-  const [resultado, categorias, preferencias, catalogo] = await Promise.all([
+  const [resultado, categorias, preferencias, catalogo, conMesas] = await Promise.all([
     buscarProductos(ctx, negocioId, {
       q: parametros.q,
       categoriaId: parametros.categoria,
@@ -65,6 +66,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
     listarCategorias(ctx, negocioId),
     obtenerPreferenciasVenta(ctx, negocioId),
     crea ? slugCatalogo(ctx, negocioId) : null,
+    gestiona ? usaMesas(ctx, negocioId) : false,
   ]);
   const hayFiltros = !!(parametros.q || parametros.categoria || parametros.bajo);
 
@@ -95,6 +97,14 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
               <>
                 {gestiona && (
                   <>
+                    {/* Restaurantes: los socios se turnan la quincena y se entregan el inventario contado. */}
+                    {conMesas && (
+                      <Button asChild variant="outline" className="border-primary/40 text-primary">
+                        <Link href="/inventario/entrega">
+                          <ClipboardCheck /> Entrega de quincena
+                        </Link>
+                      </Button>
+                    )}
                     <Button asChild variant="outline">
                       <Link href="/inventario/promociones">
                         <BadgePercent /> Promociones

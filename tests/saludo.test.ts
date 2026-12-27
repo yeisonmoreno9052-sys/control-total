@@ -9,6 +9,8 @@ describe("emoji del saludo", () => {
     expect(emojiDeNegocio({ nombre: "Ferretería", tipo: "" })).toBe("🔧");
     expect(emojiDeNegocio({ nombre: "Repuestos de moto", tipo: null })).toBe("🏍️");
     expect(emojiDeNegocio({ nombre: "Local 1", tipo: "FERRETERIA" })).toBe("🔧");
+    expect(emojiDeNegocio({ nombre: "La Eterna Primavera", tipo: "Restaurante" })).toBe("🍽️");
+    expect(emojiDeNegocio({ nombre: "Restaurante", tipo: null })).toBe("🍽️");
   });
 
   it("si no lo reconoce, sale el de siempre", () => {

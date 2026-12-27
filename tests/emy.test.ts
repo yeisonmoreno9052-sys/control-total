@@ -197,6 +197,10 @@ describe("demo", () => {
     expect(restaurante.usaMesas).toBe(true);
     expect(await prisma.mesa.count({ where: { negocioId: restaurante.id } })).toBe(52);
     expect(await prisma.cuentaMesa.count({ where: { negocioId: restaurante.id, estado: "ABIERTA" } })).toBe(8);
+    // La entrega de la quincena pasada, hecha por Laura y esperando que el dueño la reciba.
+    expect(await prisma.entregaQuincena.findMany({ where: { negocioId: restaurante.id }, select: { numero: true, estado: true } })).toEqual([
+      { numero: 1, estado: "ENTREGADA" },
+    ]);
     const mesera = await prisma.usuario.findUniqueOrThrow({ where: { usuario: "demo.mesera" }, include: { negocios: true } });
     expect(mesera.rol).toBe("MESERO");
     expect(mesera.negocios.map((x) => x.negocioId)).toEqual([restaurante.id]);

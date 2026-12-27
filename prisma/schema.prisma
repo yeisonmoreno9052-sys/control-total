@@ -108,6 +108,8 @@ model Empresa {
   mesas              Mesa[]
   cuentasMesa        CuentaMesa[]
   lineasCuenta       LineaCuenta[]
+  entregasQuincena   EntregaQuincena[]
+  detallesEntrega    DetalleEntrega[]
 }
 
 /// Cada local dentro de la empresa (ej. "Repuestos de moto", "Ferretería").
@@ -223,6 +225,8 @@ model Negocio {
   mesas              Mesa[]
   cuentasMesa        CuentaMesa[]
   lineasCuenta       LineaCuenta[]
+  entregasQuincena   EntregaQuincena[]
+  detallesEntrega    DetalleEntrega[]
 
   @@index([empresaId])
 }
@@ -1486,4 +1490,67 @@ model LineaCuenta {
   @@index([empresaId])
   @@index([cuentaId])
   @@index([negocioId, destino, estado])
+}
+
+enum EstadoEntrega {
+  /// El socio que sale contó y entregó; falta que el otro la reciba.
+  ENTREGADA
+  /// El socio que entra la revisó y la aceptó con su usuario.
+  RECIBIDA
+}
+
+/// Entrega de quincena entre socios (restaurantes): el que sale cuenta lo que queda en el
+/// sitio, el sistema ajusta el stock a lo contado y arma la hoja con ventas, gastos, caja y
+/// pendientes. El que entra la recibe con su usuario. No se edita ni se borra.
+model EntregaQuincena {
+  id              String        @id @default(cuid())
+  empresaId       String
+  negocioId       String
+  /// Consecutivo por negocio (Entrega #3).
+  numero          Int
+  /// Días de la quincena que se entrega (hora de Bogotá).
+  desde           DateTime      @db.Date
+  hasta           DateTime      @db.Date
+  estado          EstadoEntrega @default(ENTREGADA)
+  entregaId       String
+  entregaNombre   String
+  entregadaEn     DateTime      @default(now())
+  nota            String?
+  recibeId        String?
+  recibeNombre    String?
+  recibidaEn      DateTime?
+  notaRecibe      String?
+  /// Hoja congelada al entregar: ventas, gastos, caja, inventario y pendientes.
+  resumen         Json
+
+  empresa  Empresa          @relation(fields: [empresaId], references: [id])
+  negocio  Negocio          @relation(fields: [negocioId], references: [id])
+  detalles DetalleEntrega[]
+
+  @@unique([negocioId, numero])
+  @@index([empresaId])
+  @@index([negocioId, entregadaEn])
+}
+
+/// Un producto contado en la entrega: lo que decía el sistema y lo que había de verdad.
+model DetalleEntrega {
+  id         String  @id @default(cuid())
+  empresaId  String
+  negocioId  String
+  entregaId  String
+  productoId String
+  codigo     String
+  nombre     String
+  unidad     String
+  esperado   Decimal @db.Decimal(12, 3)
+  contado    Decimal @db.Decimal(12, 3)
+  /// Costo unitario al momento del conteo (para valorizar faltantes y sobrantes).
+  costo      Int
+
+  empresa Empresa         @relation(fields: [empresaId], references: [id])
+  negocio Negocio         @relation(fields: [negocioId], references: [id])
+  entrega EntregaQuincena @relation(fields: [entregaId], references: [id])
+
+  @@index([empresaId])
+  @@index([entregaId])
 }
