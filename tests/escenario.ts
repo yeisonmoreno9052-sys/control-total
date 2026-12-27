@@ -5,7 +5,7 @@ import type { Rol } from "@/generated/prisma/enums";
 
 export async function limpiarBase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "LineaCuenta", "CuentaMesa", "Mesa", "AccionEmy", "SuscripcionAviso", "MovimientoCajita", "ClaveAvisos", "OperacionPac", "LecturaFactura", "MovimientoCaja", "AdjuntoFactura", "AbonoFactura", "AbonoCredito", "TurnoCaja", "DetalleFacturaCompra", "FacturaCompra", "Proveedor", "DetalleDevolucion", "Devolucion", "PagoVenta", "DetalleVenta", "Venta", "Caja", "Cliente", "Auditoria", "MovimientoInventario", "FotoProducto", "Producto", "Categoria", "UsuarioNegocio", "Usuario", "Negocio", "Empresa" RESTART IDENTITY CASCADE',
+    'TRUNCATE "DetalleEntrega", "EntregaQuincena", "LineaCuenta", "CuentaMesa", "Mesa", "AccionEmy", "SuscripcionAviso", "MovimientoCajita", "ClaveAvisos", "OperacionPac", "LecturaFactura", "MovimientoCaja", "AdjuntoFactura", "AbonoFactura", "AbonoCredito", "TurnoCaja", "DetalleFacturaCompra", "FacturaCompra", "Proveedor", "DetalleDevolucion", "Devolucion", "PagoVenta", "DetalleVenta", "Venta", "Caja", "Cliente", "Auditoria", "MovimientoInventario", "FotoProducto", "Producto", "Categoria", "UsuarioNegocio", "Usuario", "Negocio", "Empresa" RESTART IDENTITY CASCADE',
   );
 }
 

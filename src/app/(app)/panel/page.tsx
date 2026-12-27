@@ -8,6 +8,8 @@ import {
   CalendarDays,
   ChartColumn,
   ChevronRight,
+  ClipboardCheck,
+  UtensilsCrossed,
   Package,
   Receipt,
   Store,
@@ -22,6 +24,8 @@ import { SelectorNegocioReporte } from "@/components/reportes/selector-negocio-r
 import { Button } from "@/components/ui/button";
 import { AccesoDenegado } from "@/lib/datos/alcance";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
+import { ultimaEntrega } from "@/lib/datos/entregas";
+import { mesasAbiertasCaja, usaMesas } from "@/lib/datos/mesas";
 import { obtenerNegocio } from "@/lib/datos/negocios";
 import { contarProductos } from "@/lib/datos/productos";
 import {
@@ -93,6 +97,11 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
       obtenerEmpresa(ctx),
     ]);
   const unSoloNegocio = ids.length === 1 && ids[0] === ctx.negocioActivoId;
+  // Restaurantes: lo que está pasando ahora (mesas sin cobrar) y cómo va la entrega entre socios.
+  const restaurante = unSoloNegocio && (await usaMesas(ctx, ctx.negocioActivoId));
+  const [mesasAbiertas, entrega] = restaurante
+    ? await Promise.all([mesasAbiertasCaja(ctx, ctx.negocioActivoId), ultimaEntrega(ctx, ctx.negocioActivoId)])
+    : [[], null];
 
   return (
     <div className="space-y-4">
@@ -161,6 +170,62 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
               <p className="mt-1 text-sm font-semibold text-destacado-hasta dark:text-primary">
                 Gastos: {formatearPesos(utilidadMes.gastos.gastos)}
               </p>
+            </Link>
+          </div>
+        )}
+
+        {restaurante && (
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+            <Link href="/ventas/mesas" className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-suave transition-transform hover:-translate-y-0.5 md:p-5">
+              <Insignia color="ambar" grande>
+                <UtensilsCrossed className="size-5" />
+              </Insignia>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-muted-foreground">Ahora mismo</span>
+                <span className="block text-lg font-bold">
+                  {mesasAbiertas.length === 0
+                    ? "No hay mesas abiertas"
+                    : `${mesasAbiertas.length} ${mesasAbiertas.length === 1 ? "mesa abierta" : "mesas abiertas"}`}
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  {mesasAbiertas.length === 0 ? (
+                    "Todo está cobrado."
+                  ) : (
+                    <>
+                      <span className="font-bold whitespace-nowrap text-foreground tabular-nums">
+                        {formatearPesos(mesasAbiertas.reduce((a, m) => a + m.total, 0))}
+                      </span>{" "}
+                      por cobrar
+                      {mesasAbiertas.some((m) => m.pidioCuenta) &&
+                        ` · ${mesasAbiertas.filter((m) => m.pidioCuenta).length} ${mesasAbiertas.filter((m) => m.pidioCuenta).length === 1 ? "pidió" : "pidieron"} la cuenta`}
+                    </>
+                  )}
+                </span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
+            </Link>
+            <Link href={entrega?.estado === "ENTREGADA" ? `/inventario/entrega/${entrega.id}` : "/inventario/entrega"} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-suave transition-transform hover:-translate-y-0.5 md:p-5">
+              <Insignia color={entrega?.estado === "ENTREGADA" ? "rosa" : "verde"} grande>
+                <ClipboardCheck className="size-5" />
+              </Insignia>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-muted-foreground">Entrega de quincena</span>
+                <span className="block text-lg font-bold">
+                  {!entrega
+                    ? "Todavía no hay entregas"
+                    : entrega.estado === "ENTREGADA"
+                      ? `La #${entrega.numero} falta recibirla`
+                      : `La #${entrega.numero} ya se recibió`}
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  {!entrega
+                    ? "Al cambiar de socio, cuenta lo que queda."
+                    : entrega.estado === "ENTREGADA"
+                      ? `La entregó ${entrega.entregaNombre} el ${formatearFecha(entrega.entregadaEn)}.`
+                      : `${entrega.entregaNombre} entregó a ${entrega.recibeNombre ?? "—"} el ${formatearFecha(entrega.entregadaEn)}.`}
+                </span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
             </Link>
           </div>
         )}

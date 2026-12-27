@@ -754,6 +754,8 @@ export async function empezarDeCero(
 export async function borrarDatosDePrueba(tx: Tx, empresaId: string) {
   const w = { empresaId };
   // Cuentas de mesas (restaurantes): las mesas se quedan, lo pedido se va.
+  await tx.detalleEntrega.deleteMany({ where: w });
+  await tx.entregaQuincena.deleteMany({ where: w });
   await tx.lineaCuenta.deleteMany({ where: w });
   await tx.cuentaMesa.deleteMany({ where: w });
   await tx.detalleDevolucion.deleteMany({ where: w });

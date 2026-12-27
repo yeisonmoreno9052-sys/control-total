@@ -2,7 +2,8 @@
 // Se adivina por el tipo o el nombre del local; si no se reconoce, sale una chispa.
 
 const EMOJIS: [RegExp, string][] = [
-  [/caf[eé]|cafeter|tinto|panader|pasteler|reposter|restaurante|comida|cocina|club/, "☕"],
+  [/restaurante|asadero|parrilla|comida|cocina|mirador|piqueteader/, "🍽️"],
+  [/caf[eé]|cafeter|tinto|panader|pasteler|reposter|club/, "☕"],
   [/ferreter|herramient|construcc|tornill/, "🔧"],
   [/moto|repuesto|taller|mec[aá]nic/, "🏍️"],
   [/droguer|farmac/, "💊"],

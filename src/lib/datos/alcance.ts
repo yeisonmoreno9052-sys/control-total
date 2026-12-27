@@ -53,7 +53,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "negocios", "usuarios", "usuarioNegocios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja", "accionesEmy",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega",
     ],
   },
   Negocio: {
@@ -63,7 +63,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "empresa", "usuarios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega",
     ],
   },
   Usuario: {
@@ -290,6 +290,19 @@ const MODELOS: Record<string, ReglaModelo> = {
     alCrear: deEmpresa,
     relaciones: ["empresa", "negocio", "cuenta"],
     porNegocio: true,
+  },
+  EntregaQuincena: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio", "detalles"],
+    porNegocio: true,
+  },
+  DetalleEntrega: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio", "entrega"],
+    porNegocio: true,
+    soloLectura: true,
   },
   VistaCatalogo: {
     filtro: deNegocios,

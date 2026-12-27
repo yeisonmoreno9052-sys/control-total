@@ -19,12 +19,13 @@ import {
 } from "@/lib/demo/catalogo";
 import { claveVariante } from "@/lib/inventario/prendas";
 import { esquemaProducto } from "@/lib/inventario/esquemas";
-import { sumarDias } from "@/lib/reportes/periodos";
+import { inicioQuincena, sumarDias } from "@/lib/reportes/periodos";
 import { calcularTotales, type FormaPago } from "@/lib/ventas/totales";
 import { cifrarContrasena } from "./autenticacion";
 import { abrirCaja, cerrarCaja, resumenDeCaja } from "./caja";
 import { guardarCategoria } from "./categorias";
 import { prisma } from "./cliente";
+import { entregarQuincena, productosParaContar } from "./entregas";
 import { guardarProveedor, registrarFactura } from "./compras";
 import type { Contexto } from "./contexto";
 import type { ContextoEmy } from "./emy";
@@ -269,6 +270,8 @@ async function borrarDatos(empresaId: string) {
       if (!demo) throw new ErrorDemo("Esa empresa no es la demo.");
       const w = { empresaId };
       // Cuentas de mesas (restaurantes): las mesas se quedan, lo pedido se va.
+      await tx.detalleEntrega.deleteMany({ where: w });
+      await tx.entregaQuincena.deleteMany({ where: w });
       await tx.lineaCuenta.deleteMany({ where: w });
       await tx.cuentaMesa.deleteMany({ where: w });
       await tx.detalleDevolucion.deleteMany({ where: w });
@@ -466,7 +469,28 @@ export async function armar(
   // 4. Restaurantes: mesas ocupadas ahora, con pedidos en la cocina y en la barra.
   for (const { id: negocioId, demo } of negocios) {
     if (demo.mesas) await mesasOcupadasHoy(cajero, negocioId, catalogos.get(negocioId)!, demo.mesas.destinos, azar);
+    if (demo.mesas) await entregaDeEjemplo(admin, negocioId, hoy);
   }
+}
+
+/**
+ * Restaurante: la entrega de la quincena pasada, hecha por Laura y sin recibir, para que el
+ * dueño (demo.restaurante) vea la hoja y pruebe "Recibir". Faltan un par de cosas en el conteo.
+ */
+async function entregaDeEjemplo(admin: Contexto, negocioId: string, hoy: string) {
+  const finPasada = sumarDias(inicioQuincena(hoy), -1);
+  const desde = inicioQuincena(finPasada);
+  const productos = (await productosParaContar(admin, negocioId)).filter((p) => Number(p.stock) >= 3).slice(0, 12);
+  const conteo = productos.map((p, i) => ({
+    productoId: p.id,
+    contado: String(Number(p.stock) - (i === 1 ? 2 : i === 4 ? 1 : 0)),
+  }));
+  const r = exigirOk(
+    await entregarQuincena(admin, negocioId, { desde, conteo, nota: "Se partió una botella el sábado. La cajita queda igual." }, finPasada),
+    "entregar la quincena",
+  );
+  // Entregada la noche del último día de la quincena (10 p. m. en Bogotá).
+  await prisma.entregaQuincena.update({ where: { id: r.id }, data: { entregadaEn: new Date(`${sumarDias(finPasada, 1)}T03:00:00.000Z`) } });
 }
 
 /** Restaurante: mesas por piso, propina sugerida y a qué pantalla va cada categoría. */

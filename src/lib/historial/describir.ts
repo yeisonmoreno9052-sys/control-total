@@ -7,7 +7,7 @@ export type GrupoHistorial = "ventas" | "inventario" | "compras" | "caja" | "usu
 
 export const GRUPOS_HISTORIAL: Record<GrupoHistorial, { nombre: string; acciones: string[] }> = {
   ventas: { nombre: "Ventas", acciones: ["ANULACION_VENTA", "DEVOLUCION_VENTA", "VENTA_SIN_CONEXION", "ABONO_CREDITO", "ANULACION_ABONO_CREDITO"] },
-  inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION", "CAMBIO_KIT"] },
+  inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION", "CAMBIO_KIT", "ENTREGA_QUINCENA", "RECIBE_QUINCENA"] },
   compras: { nombre: "Compras", acciones: ["REGISTRO_COMPRA", "ANULACION_COMPRA", "ANULACION_ABONO"] },
   caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC", "ANULACION_CAJITA"] },
   usuarios: {
@@ -122,6 +122,16 @@ export function describirAuditoria(
         frase: "reabrió la caja después de cerrarla",
         detalle: typeof d.contadoAntes === "number" ? `Al cerrar se habían contado ${pesos(d.contadoAntes)}.` : undefined,
       };
+    case "ENTREGA_QUINCENA":
+      return {
+        frase: `entregó la quincena #${texto(d.numero)} con ${texto(d.contados)} productos contados`,
+        detalle:
+          typeof d.faltante === "number" && d.faltante > 0
+            ? `Faltaron ${pesos(d.faltante)} en el conteo.`
+            : "No faltó nada en el conteo.",
+      };
+    case "RECIBE_QUINCENA":
+      return { frase: `recibió la entrega de quincena #${texto(d.numero)}`, detalle: texto(d.nota) || undefined };
     case "CREACION_PRODUCTO":
       return { frase: `creó el producto ${producto}`, detalle: `Precio de venta: ${pesos(d.precioVenta)}` };
     case "AJUSTE_STOCK":
