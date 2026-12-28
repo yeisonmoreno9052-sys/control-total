@@ -26,12 +26,14 @@ export type Palabras = {
   /** Para concordar: "esta prenda" / "este producto", "agotada" / "agotado". */
   esta: "esta" | "este";
   o: "a" | "o";
+  /** Restaurante: el catálogo es la carta ("Nuestra carta", "Busca un plato o bebida"). */
+  carta: boolean;
 };
 
-export function palabrasDe(palabra: string | null | undefined): Palabras {
+export function palabrasDe(palabra: string | null | undefined, restaurante = false): Palabras {
   const p: PalabraTalla = esPalabraTalla(palabra) ? palabra : "Talla";
   const femenina = p === "Talla" || p === "Presentación";
-  const ropa = p === "Talla";
+  const ropa = p === "Talla" && !restaurante;
   const plural = p === "Presentación" ? "presentaciones" : `${p.toLowerCase()}s`;
   return {
     talla: p,
@@ -43,6 +45,7 @@ export function palabrasDe(palabra: string | null | undefined): Palabras {
     laCosa: ropa ? "la" : "el",
     esta: ropa ? "esta" : "este",
     o: ropa ? "a" : "o",
+    carta: restaurante,
   };
 }
 

@@ -20,10 +20,11 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
   const tienda = await tiendaDe((await params).slug);
   if (!tienda) return { title: "Catálogo no disponible" };
   const base = await urlPublica();
-  const titulo = `${tienda.nombre} · Catálogo`;
+  const titulo = `${tienda.nombre} · ${tienda.palabras.carta ? "Carta" : "Catálogo"}`;
   const p = tienda.palabras;
-  const descripcion =
-    p.cosa === "prenda"
+  const descripcion = p.carta
+    ? `Mira la carta de ${tienda.nombre} con sus precios. Pide por WhatsApp.`
+    : p.cosa === "prenda"
       ? `Mira todas las prendas de ${tienda.nombre} con tallas, colores y precios. Pide por WhatsApp.`
       : `Mira todos los productos de ${tienda.nombre} con sus ${p.tallas} y precios. Pide por WhatsApp.`;
   return {
@@ -194,7 +195,9 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
           <input
             name="q"
             defaultValue={q}
-            placeholder={tienda.palabras.cosa === "prenda" ? "Busca jean, vestido, blusa…" : "Busca por nombre o aroma…"}
+            placeholder={
+              tienda.palabras.carta ? "Busca un plato o bebida…" : tienda.palabras.cosa === "prenda" ? "Busca jean, vestido, blusa…" : "Busca por nombre o aroma…"
+            }
             aria-label="Buscar en el catálogo"
             className="h-full flex-1 bg-transparent text-base outline-none placeholder:text-[var(--ct-gris)] placeholder:text-sm"
           />
@@ -289,11 +292,16 @@ async function Catalogo({ params, searchParams }: PageProps<"/c/[slug]">) {
 
       <div className={`flex items-baseline justify-between gap-3 px-4 pb-3 ${editorial && entrada ? "pt-14 md:pt-20" : "pt-6"}`}>
         <h1 className={`${serif} ${editorial && entrada ? "text-[34px] md:text-[46px]" : "text-[28px]"} leading-tight font-medium`}>
-          {titulo ?? (
-            <>
-              Lo más <i className="text-[var(--ct-acento)]">nuevo</i>
-            </>
-          )}
+          {titulo ??
+            (tienda.palabras.carta ? (
+              <>
+                Nuestra <i className="text-[var(--ct-acento)]">carta</i>
+              </>
+            ) : (
+              <>
+                Lo más <i className="text-[var(--ct-acento)]">nuevo</i>
+              </>
+            ))}
         </h1>
         <span className="shrink-0 text-xs text-[var(--ct-gris)]">
           {total} {total === 1 ? tienda.palabras.cosa : tienda.palabras.cosas}
