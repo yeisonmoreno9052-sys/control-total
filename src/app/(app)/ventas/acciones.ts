@@ -9,7 +9,7 @@ import { obtenerDatosNegocio } from "@/lib/datos/negocios";
 import { buscarParaVenta, productosParaVenta } from "@/lib/datos/productos";
 import { anularVenta, obtenerVenta, registrarDevolucion, registrarVenta } from "@/lib/datos/ventas";
 import { subirVentaSinConexion } from "@/lib/datos/ventas-sin-conexion";
-import { avisarVenta } from "@/lib/datos/avisos-venta";
+import { avisarCierre, avisarVenta } from "@/lib/datos/avisos-venta";
 import { entregarTurno } from "@/lib/datos/turnos";
 import { CATEGORIAS_CAJA, CATEGORIAS_GASTO, registrarMovimientoCaja } from "@/lib/datos/movimientos-caja";
 import type { CategoriaMovimientoCaja } from "@/generated/prisma/enums";
@@ -196,6 +196,7 @@ export async function cerrarCajaAccion(_: EstadoAccion, formulario: FormData): P
     return { error: "Escribe cuánto efectivo contaste.", campos: { contado: "Revisa el valor." } };
   const r = await cerrarCaja(ctx, String(formulario.get("cajaId") ?? ""), contado, String(formulario.get("nota") ?? ""));
   if (!r.ok) return { error: r.error, campos: r.campos };
+  avisarCierre(ctx, r.id);
   // Sin revalidar aquí: la página se volvería a dibujar sin caja abierta y se perdería
   // el mensaje de "Caja cerrada". Al tocar "Listo" se carga la pantalla de ventas al día.
   return { ok: true, mensaje: r.diferencia === null ? undefined : String(r.diferencia) };
