@@ -1,6 +1,7 @@
 // Demo para un cliente: su propia empresa con el nombre de su negocio, ejemplos de su
 // tipo y su usuario; se apaga sola a los 15 días y se convierte en cliente sin perder
 // su empresa ni su usuario.
+import { MIRADOR } from "@/lib/demo/carta-mirador";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cifrarContrasena, verificarCredenciales } from "@/lib/datos/autenticacion";
 import { prisma } from "@/lib/datos/cliente";
@@ -94,6 +95,17 @@ describe("demo para un cliente", () => {
     if (!c.ok) throw new Error(c.error);
     expect(await prisma.cuentaMesa.count({ where: { empresaId: r.id } })).toBe(0);
     expect(await prisma.mesa.count({ where: { empresaId: r.id } })).toBe(52);
+  }, 120_000);
+
+  it("arma la demo con la carta real del Mirador: sus platos, precios, cocina y barra", async () => {
+    const r = await crearDemoCliente(ce, datos({ negocio: "Mirador de la Eterna Primavera", persona: "Socios", tipo: "MIR", usuario: "mirador" }), { dias: 1 });
+    if (!r.ok) throw new Error(r.error);
+    expect(await prisma.empresa.findUniqueOrThrow({ where: { id: r.id } })).toMatchObject({ paleta: "salvia" });
+    expect(await prisma.producto.count({ where: { empresaId: r.id, activo: true, esVarios: false } })).toBe(MIRADOR.productos.length);
+    expect(await prisma.producto.findFirstOrThrow({ where: { empresaId: r.id, nombre: "Picada grande (4 personas)" } })).toMatchObject({ precioVenta: 140_000 });
+    expect(await prisma.categoria.count({ where: { empresaId: r.id, destino: "BARRA" } })).toBe(5);
+    expect(await prisma.mesa.count({ where: { empresaId: r.id } })).toBe(52);
+    expect(await prisma.reserva.count({ where: { empresaId: r.id } })).toBeGreaterThan(0);
   }, 120_000);
 
   it("no cuenta como cliente en el panel", async () => {

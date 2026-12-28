@@ -8,6 +8,7 @@
 //   su local y su usuario listos para cargar lo real.
 import { randomInt } from "node:crypto";
 import { z } from "zod";
+import { MIRADOR } from "@/lib/demo/carta-mirador";
 import { NEGOCIOS_DEMO } from "@/lib/demo/catalogo";
 import { erroresPorCampo } from "@/lib/inventario/esquemas";
 import { AccesoDenegado } from "./alcance";
@@ -23,8 +24,11 @@ export const DIAS_PRUEBA = 15;
 /** Días de ventas de ejemplo con los que arranca. */
 const DIAS_HISTORIA = 30;
 
+/** Plantillas para la demo de un cliente: las de la demo general y cartas reales de prospectos. */
+const PLANTILLAS = [...NEGOCIOS_DEMO, MIRADOR];
+
 /** Tipos de negocio que se pueden escoger, con la clave que viaja en el formulario. */
-export const TIPOS_DEMO = NEGOCIOS_DEMO.map((n) => ({ clave: n.prefijo, nombre: n.tipo }));
+export const TIPOS_DEMO = PLANTILLAS.map((n) => ({ clave: n.prefijo, nombre: n.tipo }));
 
 function exigir(ce: ContextoEmy | null | undefined): asserts ce is ContextoEmy {
   if (!ce?.usuarioId) throw new AccesoDenegado("solo el superadmin de EMY TELECOM");
@@ -35,7 +39,7 @@ const texto = (max: number, mensaje: string) => z.string().trim().min(1, mensaje
 export const esquemaDemoCliente = z.object({
   negocio: texto(80, "Escribe el nombre del negocio."),
   persona: texto(60, "Escribe el nombre de la persona."),
-  tipo: z.enum(NEGOCIOS_DEMO.map((n) => n.prefijo) as [string, ...string[]], { message: "Escoge el tipo de negocio." }),
+  tipo: z.enum(PLANTILLAS.map((n) => n.prefijo) as [string, ...string[]], { message: "Escoge el tipo de negocio." }),
   usuario: z
     .string()
     .trim()
@@ -68,7 +72,7 @@ export async function crearDemoCliente(
   const datos = esquemaDemoCliente.safeParse(entrada);
   if (!datos.success) return { ok: false, error: "Revisa los campos marcados.", campos: erroresPorCampo(datos.error) };
   const d = datos.data;
-  const plantilla = NEGOCIOS_DEMO.find((n) => n.prefijo === d.tipo)!;
+  const plantilla = PLANTILLAS.find((n) => n.prefijo === d.tipo)!;
   const existe = await prisma.usuario.findUnique({ where: { usuario: d.usuario }, select: { id: true } });
   if (existe) {
     const mensaje = "Ese usuario ya existe. Prueba con otro, por ejemplo agregándole el nombre del negocio.";
@@ -87,6 +91,8 @@ export async function crearDemoCliente(
           mensualidad: 0,
           pruebaHasta: sumarDias(ahora, DIAS_PRUEBA),
           notasEmy: `Demo para ${d.persona} (${plantilla.tipo}).`,
+          // Restaurantes: el verde salvia, que cansa menos la vista en jornadas largas.
+          ...(plantilla.mesas ? { paleta: "salvia" } : {}),
         },
         select: { id: true, modulosActivos: true },
       });
