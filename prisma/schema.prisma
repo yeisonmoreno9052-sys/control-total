@@ -110,6 +110,7 @@ model Empresa {
   lineasCuenta       LineaCuenta[]
   entregasQuincena   EntregaQuincena[]
   detallesEntrega    DetalleEntrega[]
+  reservas           Reserva[]
 }
 
 /// Cada local dentro de la empresa (ej. "Repuestos de moto", "Ferretería").
@@ -227,6 +228,7 @@ model Negocio {
   lineasCuenta       LineaCuenta[]
   entregasQuincena   EntregaQuincena[]
   detallesEntrega    DetalleEntrega[]
+  reservas           Reserva[]
 
   @@index([empresaId])
 }
@@ -1503,25 +1505,25 @@ enum EstadoEntrega {
 /// sitio, el sistema ajusta el stock a lo contado y arma la hoja con ventas, gastos, caja y
 /// pendientes. El que entra la recibe con su usuario. No se edita ni se borra.
 model EntregaQuincena {
-  id              String        @id @default(cuid())
-  empresaId       String
-  negocioId       String
+  id            String        @id @default(cuid())
+  empresaId     String
+  negocioId     String
   /// Consecutivo por negocio (Entrega #3).
-  numero          Int
+  numero        Int
   /// Días de la quincena que se entrega (hora de Bogotá).
-  desde           DateTime      @db.Date
-  hasta           DateTime      @db.Date
-  estado          EstadoEntrega @default(ENTREGADA)
-  entregaId       String
-  entregaNombre   String
-  entregadaEn     DateTime      @default(now())
-  nota            String?
-  recibeId        String?
-  recibeNombre    String?
-  recibidaEn      DateTime?
-  notaRecibe      String?
+  desde         DateTime      @db.Date
+  hasta         DateTime      @db.Date
+  estado        EstadoEntrega @default(ENTREGADA)
+  entregaId     String
+  entregaNombre String
+  entregadaEn   DateTime      @default(now())
+  nota          String?
+  recibeId      String?
+  recibeNombre  String?
+  recibidaEn    DateTime?
+  notaRecibe    String?
   /// Hoja congelada al entregar: ventas, gastos, caja, inventario y pendientes.
-  resumen         Json
+  resumen       Json
 
   empresa  Empresa          @relation(fields: [empresaId], references: [id])
   negocio  Negocio          @relation(fields: [negocioId], references: [id])
@@ -1553,4 +1555,53 @@ model DetalleEntrega {
 
   @@index([empresaId])
   @@index([entregaId])
+}
+
+enum EstadoReserva {
+  /// Anotada, falta que el cliente confirme.
+  PENDIENTE
+  CONFIRMADA
+  /// El cliente llegó: la mesa queda con su nombre hasta que piden.
+  LLEGO
+  NO_VINO
+  CANCELADA
+}
+
+/// Reserva de mesa en un restaurante: quién, cuándo, cuántos, en qué piso y (si se sabe) qué mesas.
+/// El anticipo se paga por transferencia y se descuenta al cobrar la cuenta de la mesa.
+model Reserva {
+  id                    String        @id @default(cuid())
+  empresaId             String
+  negocioId             String
+  nombre                String
+  telefono              String?
+  /// Día y hora de la reserva.
+  fecha                 DateTime
+  personas              Int
+  /// Piso o zona pedida ("" = le da igual).
+  zona                  String        @default("")
+  /// Mesas apartadas (pueden ser varias juntas). Vacío = todavía sin mesa.
+  mesaIds               String[]      @default([])
+  /// Anticipo pagado por transferencia, en pesos.
+  anticipo              Int           @default(0)
+  referenciaAnticipo    String?
+  nota                  String?
+  estado                EstadoReserva @default(PENDIENTE)
+  creadoPorId           String
+  creadoEn              DateTime      @default(now())
+  actualizadoEn         DateTime      @updatedAt
+  llegoEn               DateTime?
+  /// Cuenta de la mesa que se abrió cuando llegaron (para descontar el anticipo al cobrar).
+  cuentaMesaId          String?
+  /// Cuándo se descontó el anticipo en la caja (una sola vez).
+  anticipoUsadoEn       DateTime?
+  confirmacionEnviadaEn DateTime?
+  recordatorioEnviadoEn DateTime?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@index([empresaId])
+  @@index([negocioId, fecha])
+  @@index([cuentaMesaId])
 }

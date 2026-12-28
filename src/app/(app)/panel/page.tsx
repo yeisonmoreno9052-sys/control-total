@@ -26,6 +26,7 @@ import { AccesoDenegado } from "@/lib/datos/alcance";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
 import { ultimaEntrega } from "@/lib/datos/entregas";
 import { mesasAbiertasCaja, usaMesas } from "@/lib/datos/mesas";
+import { reservasDeHoy } from "@/lib/datos/reservas";
 import { obtenerNegocio } from "@/lib/datos/negocios";
 import { contarProductos } from "@/lib/datos/productos";
 import {
@@ -36,7 +37,7 @@ import {
   utilidadDelPeriodo,
   ventasPorDia,
 } from "@/lib/datos/reportes";
-import { formatearFecha, formatearPesos } from "@/lib/formato";
+import { formatearFecha, formatearHora, formatearPesos } from "@/lib/formato";
 import { tieneModulo } from "@/lib/modulos";
 import { puedeGestionar } from "@/lib/permisos";
 import { negociosParaReporte } from "@/lib/reportes/armar";
@@ -99,9 +100,13 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
   const unSoloNegocio = ids.length === 1 && ids[0] === ctx.negocioActivoId;
   // Restaurantes: lo que está pasando ahora (mesas sin cobrar) y cómo va la entrega entre socios.
   const restaurante = unSoloNegocio && (await usaMesas(ctx, ctx.negocioActivoId));
-  const [mesasAbiertas, entrega] = restaurante
-    ? await Promise.all([mesasAbiertasCaja(ctx, ctx.negocioActivoId), ultimaEntrega(ctx, ctx.negocioActivoId)])
-    : [[], null];
+  const [mesasAbiertas, entrega, reservas] = restaurante
+    ? await Promise.all([
+        mesasAbiertasCaja(ctx, ctx.negocioActivoId),
+        ultimaEntrega(ctx, ctx.negocioActivoId),
+        reservasDeHoy(ctx, ctx.negocioActivoId),
+      ])
+    : [[], null, null];
 
   return (
     <div className="space-y-4">
@@ -175,7 +180,7 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
         )}
 
         {restaurante && (
-          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
             <Link href="/ventas/mesas" className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-suave transition-transform hover:-translate-y-0.5 md:p-5">
               <Insignia color="ambar" grande>
                 <UtensilsCrossed className="size-5" />
@@ -204,6 +209,29 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
               </span>
               <ChevronRight className="size-5 text-muted-foreground" />
             </Link>
+            {reservas && (
+              <Link href="/mesas/reservas" className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-suave transition-transform hover:-translate-y-0.5 md:p-5">
+                <Insignia color="violeta" grande>
+                  <CalendarDays className="size-5" />
+                </Insignia>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-muted-foreground">Reservas de hoy</span>
+                  <span className="block text-lg font-bold">
+                    {reservas.reservas === 0
+                      ? "No hay reservas hoy"
+                      : `${reservas.reservas} ${reservas.reservas === 1 ? "reserva" : "reservas"} · ${reservas.personas} personas`}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {reservas.reservas === 0
+                      ? "Anota las que lleguen por teléfono o WhatsApp."
+                      : reservas.porLlegar === 0
+                        ? "Ya llegaron todos."
+                        : `Faltan ${reservas.porLlegar} por llegar${reservas.proxima ? ` · la próxima a las ${formatearHora(new Date(reservas.proxima))}` : "."}`}
+                  </span>
+                </span>
+                <ChevronRight className="size-5 text-muted-foreground" />
+              </Link>
+            )}
             <Link href={entrega?.estado === "ENTREGADA" ? `/inventario/entrega/${entrega.id}` : "/inventario/entrega"} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-suave transition-transform hover:-translate-y-0.5 md:p-5">
               <Insignia color={entrega?.estado === "ENTREGADA" ? "rosa" : "verde"} grande>
                 <ClipboardCheck className="size-5" />

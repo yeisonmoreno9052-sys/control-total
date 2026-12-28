@@ -55,7 +55,15 @@ export type PedidoACargar = {
 };
 
 /** Restaurantes: la cuenta de la mesa que se está cobrando (toda o una parte). */
-export type MesaCaja = { cuentaId: string; mesa: number; zona: string; mesero: string; propinaPorcentaje: number };
+export type MesaCaja = {
+  cuentaId: string;
+  mesa: number;
+  zona: string;
+  mesero: string;
+  propinaPorcentaje: number;
+  /** Anticipo de la reserva, pagado por transferencia: se descuenta al cobrar. */
+  anticipo?: { valor: number; nombre: string; referencia: string | null } | null;
+};
 
 /** Lo que manda la página al abrir /ventas?mesa=…: la cuenta de la mesa para cargar en la caja. */
 export type MesaACargarCaja = MesaCaja & { lineas: { productoId: string; cantidad: string }[] };
@@ -417,6 +425,7 @@ export function Caja({
           zona: mesaACargar.zona,
           mesero: mesaACargar.mesero,
           propinaPorcentaje: mesaACargar.propinaPorcentaje,
+          anticipo: mesaACargar.anticipo ?? null,
         };
         setLineas(nuevas);
         setDescuentoGeneral(null);
@@ -549,7 +558,7 @@ export function Caja({
   return (
     <div
       className={cn(
-        "grid gap-4 lg:gap-6",
+        "grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6",
         // Con botones, en pantalla ancha la caja ocupa justo la pantalla: los cuadros se desplazan
         // por dentro y el pedido con el botón Cobrar siempre se ven.
         modoBotones
@@ -729,7 +738,7 @@ export function Caja({
         )}
       </section>
 
-      <aside className={modoBotones ? "lg:flex lg:min-h-0 lg:flex-col" : "lg:sticky lg:top-20 lg:self-start"}>
+      <aside className={cn("min-w-0", modoBotones ? "lg:flex lg:min-h-0 lg:flex-col" : "lg:sticky lg:top-20 lg:self-start")}>
         <div
           className={cn(
             "space-y-4 rounded-2xl border bg-card p-4 shadow-suave md:p-5",
@@ -741,6 +750,11 @@ export function Caja({
               <div className="min-w-0">
                 <p className="text-xs font-bold tracking-wider text-menu-resalte uppercase">Cobrando la mesa {mesa.mesa}</p>
                 <p className="truncate font-semibold">{[mesa.zona, mesa.mesero && `Atendió ${mesa.mesero}`].filter(Boolean).join(" · ")}</p>
+                {mesa.anticipo && (
+                  <p className="mt-1 text-sm font-semibold text-menu-resalte">
+                    Reserva de {mesa.anticipo.nombre}: ya pagó {formatearPesos(mesa.anticipo.valor)} de anticipo
+                  </p>
+                )}
                 <p className="text-xs text-white/70">Si pagan por separado, quita lo que no se cobra ahora: queda en la mesa.</p>
               </div>
               <button
@@ -1016,6 +1030,7 @@ export function Caja({
         pedidoId={pedido?.id ?? null}
         cuentaMesaId={mesa?.cuentaId ?? null}
         propinaPorcentaje={mesa?.propinaPorcentaje ?? 0}
+        anticipo={mesa?.anticipo?.valor ?? 0}
         formaInicial={dialogo?.tipo === "cobrar" && dialogo.fiado ? "credito" : undefined}
         onElegirCliente={() => setDialogo({ tipo: "cliente", paraFiar: true })}
         onVendida={limpiar}

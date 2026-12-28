@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellRing, Search, UtensilsCrossed } from "lucide-react";
+import { BellRing, CalendarClock, Search, UtensilsCrossed } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Input } from "@/components/ui/input";
 import type { MesaTablero } from "@/lib/datos/mesas";
-import { formatearPesos } from "@/lib/formato";
+import { formatearHora, formatearPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import { verTablero } from "./acciones";
 
@@ -128,6 +128,9 @@ export function Tablero({ inicial }: { inicial: MesaTablero[] }) {
         <span className="flex items-center gap-1.5">
           <i className="size-3 rounded bg-amber-400" /> Pidió la cuenta
         </span>
+        <span className="flex items-center gap-1.5">
+          <i className="size-3 rounded border-2 border-dashed border-amber-500 bg-amber-50" /> Reservada
+        </span>
       </div>
 
       {visibles.length ? (
@@ -143,26 +146,60 @@ export function Tablero({ inicial }: { inicial: MesaTablero[] }) {
   );
 }
 
+/** "7:30 p. m." → "7:30 p. m." sin espacios raros, corto para el cuadro. */
+function horaCorta(iso: string) {
+  return formatearHora(new Date(iso)).replace(/\s+/g, " ");
+}
+
+function primerNombre(nombre: string) {
+  const partes = nombre.trim().split(/\s+/);
+  return partes[0] === "Familia" && partes[1] ? partes[1] : partes[0];
+}
+
 function MesaCuadro({ mesa, ahora }: { mesa: MesaTablero; ahora: number }) {
   const c = mesa.cuenta;
+  const r = mesa.reserva;
   const listo = !!c && c.listos > 0;
+  // Reservada y todavía no llegan: punteada con la hora. Ya llegaron sin pedir: ocupada con su nombre.
+  const esperando = !c && !!r && !r.llego;
+  const sentados = !c && !!r && r.llego;
   return (
     <Link
       href={`/mesas/${mesa.id}`}
       className={cn(
         "relative flex aspect-square flex-col items-center justify-center rounded-2xl border-2 p-1 text-center transition-transform active:scale-95",
-        !c && "border-border bg-card text-foreground",
+        !c && !r && "border-border bg-card text-foreground",
+        esperando && "border-dashed border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+        sentados && "border-primary bg-primary text-primary-foreground",
         c && !listo && "border-primary bg-primary text-primary-foreground",
         listo && "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
         c?.pidioCuenta && "ring-4 ring-amber-400",
       )}
-      aria-label={`Mesa ${mesa.numero}${c ? `, ocupada, ${formatearPesos(c.total)}` : ", libre"}`}
+      aria-label={`Mesa ${mesa.numero}${c ? `, ocupada, ${formatearPesos(c.total)}` : esperando ? `, reservada a las ${horaCorta(r.fecha)} para ${r.nombre}` : sentados ? `, ${r.nombre}, sin pedir` : ", libre"}`}
     >
       <span className="text-2xl leading-none font-extrabold">{mesa.numero}</span>
       {c && (
         <span className="mt-1 text-[11px] leading-tight font-semibold opacity-90">
           {listo ? "Listo" : formatearPesos(c.total)}
           <span className="block font-medium opacity-80">{tiempoDesde(c.abiertaEn, ahora)}</span>
+        </span>
+      )}
+      {esperando && (
+        <span className="mt-1 max-w-full truncate px-0.5 text-[11px] leading-tight font-bold">
+          {horaCorta(r.fecha)}
+          <span className="block truncate font-medium opacity-80">{primerNombre(r.nombre)}</span>
+        </span>
+      )}
+      {sentados && (
+        <span className="mt-1 max-w-full truncate px-0.5 text-[11px] leading-tight font-semibold">
+          {primerNombre(r.nombre)}
+          <span className="block font-medium opacity-80">sin pedir</span>
+        </span>
+      )}
+      {c && r && !r.llego && (
+        <span className="absolute top-1 right-1 flex items-center gap-0.5 rounded-full bg-amber-400 px-1 text-[9px] font-bold text-amber-950" title={`Reservada ${horaCorta(r.fecha)}`}>
+          <CalendarClock className="size-2.5" aria-hidden />
+          {horaCorta(r.fecha).split(" ")[0]}
         </span>
       )}
       {listo && <span className="absolute top-1.5 right-1.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white" />}

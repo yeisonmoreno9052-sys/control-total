@@ -13,6 +13,7 @@ import { prisma } from "./cliente";
 import type { Contexto } from "./contexto";
 import { urlFoto } from "./fotos-producto";
 import { exigirNegocioPermitido, registrarAuditoria, type Resultado, type Tx } from "./inventario";
+import { anticipoDeCuenta, ligarReservaACuenta, reservasDelTablero, usarAnticipo, type AnticipoMesa, type ReservaEnMesa } from "./reservas";
 
 export const DESTINOS = ["COCINA", "BARRA"] as const;
 export type Destino = (typeof DESTINOS)[number];
@@ -204,17 +205,20 @@ export type MesaTablero = {
     /** Lo que sigue en la cocina o la barra. */
     pendientes: number;
   };
+  /** Reserva de hoy en esta mesa: por llegar (con la hora) o que ya llegó y no ha pedido. */
+  reserva: ReservaEnMesa | null;
 };
 
 export async function tableroMesas(ctx: Contexto, negocioId: string, ahora = new Date()): Promise<MesaTablero[]> {
   await exigirMesas(ctx, negocioId);
   const datos = datosDe(ctx);
-  const [mesas, cuentas] = await Promise.all([
+  const [mesas, cuentas, reservas] = await Promise.all([
     datos.mesa.findMany({ where: { negocioId, activo: true }, select: { id: true, numero: true, zona: true }, orderBy: { numero: "asc" } }),
     datos.cuentaMesa.findMany({
       where: { negocioId, estado: "ABIERTA" },
       select: { id: true, mesaId: true, meseroId: true, abiertaEn: true, pidioCuenta: true },
     }),
+    reservasDelTablero(ctx, negocioId, ahora),
   ]);
   const lineas = cuentas.length
     ? await datos.lineaCuenta.findMany({
@@ -241,7 +245,7 @@ export async function tableroMesas(ctx: Contexto, negocioId: string, ahora = new
       ];
     }),
   );
-  return mesas.map((m) => ({ ...m, cuenta: porMesa.get(m.id) ?? null }));
+  return mesas.map((m) => ({ ...m, cuenta: porMesa.get(m.id) ?? null, reserva: reservas.get(m.id) ?? null }));
 }
 
 // ─── La carta (para la mesera) ──────────────────────────────────────────────
@@ -432,10 +436,14 @@ export async function enviarPedido(
       where: { mesaId, empresaId: ctx.empresaId, estado: "ABIERTA" },
       select: { id: true },
     });
-    cuenta ??= await tx.cuentaMesa.create({
-      data: { empresaId: ctx.empresaId, negocioId, mesaId, meseroId: ctx.usuarioId },
-      select: { id: true },
-    });
+    if (!cuenta) {
+      cuenta = await tx.cuentaMesa.create({
+        data: { empresaId: ctx.empresaId, negocioId, mesaId, meseroId: ctx.usuarioId },
+        select: { id: true },
+      });
+      // Si los que se sientan tienen reserva (ya tocaron "Llegó"), la cuenta queda ligada a ella.
+      await ligarReservaACuenta(tx, ctx, negocioId, mesaId, cuenta.id, ahora);
+    }
     await tx.lineaCuenta.createMany({
       data: lineas.map((l) => ({
         empresaId: ctx.empresaId,
@@ -625,6 +633,8 @@ export type MesaACargar = {
   zona: string;
   mesero: string;
   propinaPorcentaje: number;
+  /** Anticipo de la reserva (por transferencia) que se descuenta al cobrar. */
+  anticipo: AnticipoMesa | null;
   lineas: { productoId: string; cantidad: string }[];
 };
 
@@ -637,7 +647,7 @@ export async function mesaParaCaja(ctx: Contexto, negocioId: string, cuentaId: s
     select: { id: true, mesaId: true, meseroId: true },
   });
   if (!cuenta) return null;
-  const [mesa, lineas, nombres] = await Promise.all([
+  const [mesa, lineas, nombres, anticipo] = await Promise.all([
     datos.mesa.findFirst({ where: { id: cuenta.mesaId }, select: { numero: true, zona: true } }),
     datos.lineaCuenta.findMany({
       where: { cuentaId, estado: { not: "QUITADA" }, ventaId: null },
@@ -645,6 +655,7 @@ export async function mesaParaCaja(ctx: Contexto, negocioId: string, cuentaId: s
       orderBy: [{ creadoEn: "asc" }, { id: "asc" }],
     }),
     nombreUsuarios(ctx, [cuenta.meseroId]),
+    anticipoDeCuenta(ctx, negocioId, cuentaId),
   ]);
   const suma = new Map<string, Decimal>();
   for (const l of lineas) suma.set(l.productoId, (suma.get(l.productoId) ?? new Decimal(0)).plus(l.cantidad.toString()));
@@ -654,6 +665,7 @@ export async function mesaParaCaja(ctx: Contexto, negocioId: string, cuentaId: s
     zona: mesa?.zona ?? "",
     mesero: nombres.get(cuenta.meseroId) ?? "",
     propinaPorcentaje: negocio.propinaPorcentaje,
+    anticipo,
     lineas: [...suma].map(([productoId, cantidad]) => ({ productoId, cantidad: cantidad.toString() })),
   };
 }
@@ -701,6 +713,8 @@ export async function cobrarLineasDeCuenta(
       restante.set(l.productoId, new Decimal(0));
     }
   }
+  // El anticipo de la reserva se descuenta en el primer cobro de la mesa, una sola vez.
+  await usarAnticipo(tx, ctx, cuentaId, ventaId);
   const quedan = await tx.lineaCuenta.count({ where: { cuentaId, estado: { not: "QUITADA" }, ventaId: null } });
   if (!quedan) {
     await tx.cuentaMesa.update({ where: { id: cuentaId }, data: { estado: "COBRADA", cerradaEn: new Date(), pidioCuenta: false } });
