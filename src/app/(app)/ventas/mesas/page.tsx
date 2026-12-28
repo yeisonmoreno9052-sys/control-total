@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BellRing, ClipboardList, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarDays, ClipboardList, UtensilsCrossed } from "lucide-react";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { Button } from "@/components/ui/button";
 import { mesasAbiertasCaja, usaMesas } from "@/lib/datos/mesas";
@@ -36,6 +36,11 @@ export default async function MesasPorCobrar() {
           </Link>
         </Button>
         <h1 className="flex-1 text-2xl font-bold">Mesas por cobrar</h1>
+        <Button asChild variant="outline">
+          <Link href="/mesas/reservas">
+            <CalendarDays /> Reservas
+          </Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href="/mesas">
             <ClipboardList /> Tomar pedidos

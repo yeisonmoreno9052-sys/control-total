@@ -9,7 +9,7 @@ export const GRUPOS_HISTORIAL: Record<GrupoHistorial, { nombre: string; acciones
   ventas: { nombre: "Ventas", acciones: ["ANULACION_VENTA", "DEVOLUCION_VENTA", "VENTA_SIN_CONEXION", "ABONO_CREDITO", "ANULACION_ABONO_CREDITO"] },
   inventario: { nombre: "Inventario y precios", acciones: ["CREACION_PRODUCTO", "AJUSTE_STOCK", "CAMBIO_PRECIO", "IMPORTACION", "CAMBIO_KIT", "ENTREGA_QUINCENA", "RECIBE_QUINCENA"] },
   compras: { nombre: "Compras", acciones: ["REGISTRO_COMPRA", "ANULACION_COMPRA", "ANULACION_ABONO"] },
-  caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC", "ANULACION_CAJITA"] },
+  caja: { nombre: "Caja", acciones: ["REABRIR_CAJA", "ANULACION_MOVIMIENTO_CAJA", "CAMBIO_TURNO", "ANULACION_OPERACION_PAC", "ANULACION_CAJITA", "RESERVA_ANTICIPO", "RESERVA_CANCELADA", "RESERVA_NO_VINO", "RESERVA_ANTICIPO_COBRADO"] },
   usuarios: {
     nombre: "Usuarios y contraseñas",
     acciones: [
@@ -130,6 +130,14 @@ export function describirAuditoria(
             ? `Faltaron ${pesos(d.faltante)} en el conteo.`
             : "No faltó nada en el conteo.",
       };
+    case "RESERVA_ANTICIPO":
+      return { frase: `cambió el anticipo de la reserva de ${texto(d.nombre)}`, detalle: `Antes ${pesos(d.antes)}, ahora ${pesos(d.ahora)}` };
+    case "RESERVA_CANCELADA":
+      return { frase: `canceló la reserva de ${texto(d.nombre)}`, detalle: `Tenía anticipo de ${pesos(d.anticipo)}` };
+    case "RESERVA_NO_VINO":
+      return { frase: `marcó que no vino ${texto(d.nombre)} (reserva)`, detalle: `Tenía anticipo de ${pesos(d.anticipo)}` };
+    case "RESERVA_ANTICIPO_COBRADO":
+      return { frase: `descontó en la caja el anticipo de la reserva de ${texto(d.nombre)}`, detalle: pesos(d.anticipo) };
     case "RECIBE_QUINCENA":
       return { frase: `recibió la entrega de quincena #${texto(d.numero)}`, detalle: texto(d.nota) || undefined };
     case "CREACION_PRODUCTO":

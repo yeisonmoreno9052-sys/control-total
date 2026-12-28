@@ -55,6 +55,8 @@ export function DialogoCobrar(props: {
   /** Restaurantes: cuenta de la mesa que se cobra y propina sugerida (%). */
   cuentaMesaId?: string | null;
   propinaPorcentaje?: number;
+  /** Anticipo de la reserva de la mesa (ya pagado por transferencia). */
+  anticipo?: number;
   /** Abre la ventana para escoger o crear el cliente al que se le fía. */
   onElegirCliente?: () => void;
   onVendida: () => void;
@@ -127,6 +129,7 @@ function FormularioPago({
   pedidoId,
   cuentaMesaId = null,
   propinaPorcentaje = 0,
+  anticipo = 0,
   onElegirCliente,
   onVendida,
   onPreciosCambiaron,
@@ -142,14 +145,19 @@ function FormularioPago({
   pedidoId?: string | null;
   cuentaMesaId?: string | null;
   propinaPorcentaje?: number;
+  anticipo?: number;
   onElegirCliente?: () => void;
   onVendida: (v: Vendida) => void;
   onPreciosCambiaron: () => void;
 }) {
-  const [forma, setForma] = useState<FormaPago["forma"]>(permiteCredito ? (formaInicial ?? "efectivo") : "efectivo");
+  // Con anticipo de reserva, el pago arranca con esa parte como transferencia (ya la pagaron).
+  const conAnticipo = cuentaMesaId && anticipo > 0 ? anticipo : 0;
+  const [forma, setForma] = useState<FormaPago["forma"]>(
+    conAnticipo ? (conAnticipo >= total ? "transferencia" : "mixto") : permiteCredito ? (formaInicial ?? "efectivo") : "efectivo",
+  );
   const conTeclado = useTecladoActivo();
   const [recibido, setRecibido] = useState<number | null>(null);
-  const [transferencia, setTransferencia] = useState<number | null>(null);
+  const [transferencia, setTransferencia] = useState<number | null>(conAnticipo && conAnticipo < total ? conAnticipo : null);
   const [referencia, setReferencia] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -373,6 +381,19 @@ function FormularioPago({
             </p>
           )}
         </div>
+
+        {conAnticipo > 0 && (
+          <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="anticipo-reserva">
+            <p className="font-semibold">Anticipo de la reserva: {formatearPesos(conAnticipo)}</p>
+            <p className="text-muted-foreground">
+              {conAnticipo >= aPagar
+                ? conAnticipo > aPagar
+                  ? `Ya lo pagaron por transferencia y alcanza para toda la cuenta. Hay que devolverle ${formatearPesos(conAnticipo - aPagar).replace(" ", "\u00a0")} al cliente.`
+                  : "Ya lo pagaron por transferencia y alcanza para toda la cuenta."
+                : `Ya lo pagaron por transferencia: va en el pago como transferencia. Falta cobrar ${formatearPesos(aPagar - conAnticipo).replace(" ", "\u00a0")}.`}
+            </p>
+          </div>
+        )}
 
         {cuentaMesaId && !fiado && (
           <div className="space-y-3 rounded-xl border bg-muted/40 p-3">

@@ -24,11 +24,14 @@ export function CuentaMesa({
   carta,
   libres,
   puedeCobrar,
+  aviso: avisoReserva = null,
 }: {
   inicial: CuentaVista;
   carta: PlatoCarta[];
   libres: { id: string; numero: number; zona: string }[];
   puedeCobrar: boolean;
+  /** Reserva de hoy en esta mesa (con el botón "Llegó"). */
+  aviso?: React.ReactNode;
 }) {
   const router = useRouter();
   const { mesa } = inicial;
@@ -145,6 +148,8 @@ export function CuentaMesa({
           </p>
         </div>
       </div>
+
+      {avisoReserva}
 
       {cuenta && (
         <div className="flex flex-wrap gap-2">

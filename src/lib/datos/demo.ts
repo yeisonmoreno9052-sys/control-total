@@ -32,6 +32,7 @@ import type { ContextoEmy } from "./emy";
 import { crearProducto, type Resultado } from "./inventario";
 import { cambiarDestinoCategoria, crearMesas, despachar, enviarPedido, guardarConfigMesas, marcarPidioCuenta } from "./mesas";
 import { registrarMovimientoCaja } from "./movimientos-caja";
+import { cambiarEstadoReserva, guardarReserva } from "./reservas";
 import { crearPrenda } from "./prendas";
 import { anularVenta, registrarVenta } from "./ventas";
 
@@ -270,6 +271,7 @@ async function borrarDatos(empresaId: string) {
       if (!demo) throw new ErrorDemo("Esa empresa no es la demo.");
       const w = { empresaId };
       // Cuentas de mesas (restaurantes): las mesas se quedan, lo pedido se va.
+      await tx.reserva.deleteMany({ where: w });
       await tx.detalleEntrega.deleteMany({ where: w });
       await tx.entregaQuincena.deleteMany({ where: w });
       await tx.lineaCuenta.deleteMany({ where: w });
@@ -470,8 +472,52 @@ export async function armar(
   for (const { id: negocioId, demo } of negocios) {
     if (demo.mesas) await mesasOcupadasHoy(cajero, negocioId, catalogos.get(negocioId)!, demo.mesas.destinos, azar);
     if (demo.mesas) await entregaDeEjemplo(admin, negocioId, hoy);
+    if (demo.mesas) await reservasDeEjemplo(cajero, negocioId, hoy);
   }
 }
+
+/**
+ * Restaurante: reservas de hoy (una que ya llegó, otras por llegar, una que no vino), de mañana
+ * (para probar el recordatorio) y de pasado mañana con anticipo. Las horas de hoy van según la
+ * hora en que se reinicia la demo, para que siempre haya reservas por llegar.
+ */
+async function reservasDeEjemplo(cajero: Contexto, negocioId: string, hoy: string) {
+  const mesas = await prisma.mesa.findMany({ where: { negocioId, activo: true }, select: { id: true, numero: true, zona: true } });
+  const ids = (...numeros: number[]) => numeros.map((n) => mesas.find((m) => m.numero === n)?.id).filter((id): id is string => !!id);
+  const ahora = new Date();
+  // Hora de Bogotá redondeada a la media hora, corrida "horas" (sin pasar de las 11:30 p. m.).
+  // Hora de Bogotá redondeada a la media hora. Las de hoy por llegar arrancan desde el mediodía
+  // (si la demo se reinicia en la mañana); la que llegó y la que no vino solo si ya es de tarde.
+  const ahoraBogota = Math.round((((ahora.getUTCHours() + 19) % 24) * 60 + ahora.getUTCMinutes()) / 30) * 30;
+  const base = Math.max(ahoraBogota, 12 * 60);
+  const hora = (horas: number) => {
+    const min = Math.min(23 * 60 + 30, Math.max(0, base + horas * 60));
+    return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  };
+  const yaEsTarde = ahoraBogota >= 14 * 60 + 30;
+  const manana = sumarDias(hoy, 1);
+  const pasado = sumarDias(hoy, 2);
+  const reservas: [Parameters<typeof guardarReserva>[2], EstadoDemo][] = [
+    [{ nombre: "Familia Restrepo", telefono: "3014445566", dia: hoy, hora: hora(-1), personas: 8, zona: "Piso 2", mesaIds: ids(33, 34), nota: "Cumpleaños de la abuela" }, "LLEGO"],
+    [{ nombre: "Laura Martínez", telefono: "3125550101", dia: hoy, hora: hora(-2.5), personas: 3, zona: "Piso 1", mesaIds: ids(14), nota: null }, "NO_VINO"],
+    [{ nombre: "Carolina Gómez", telefono: "3004567890", dia: hoy, hora: hora(1), personas: 2, zona: "Piso 2", mesaIds: ids(46), nota: "Vista al mirador" }, "CONFIRMADA"],
+    [
+      { nombre: "Empresa Andina", telefono: "3157778899", dia: hoy, hora: hora(2.5), personas: 12, zona: "Piso 1", mesaIds: ids(5, 6, 8), anticipo: 100_000, referenciaAnticipo: "Nequi 4821", nota: "Almuerzo de fin de año" },
+      "CONFIRMADA",
+    ],
+    [{ nombre: "Julián Pérez", telefono: "3209991122", dia: hoy, hora: hora(3.5), personas: 4, zona: "Piso 2", nota: null }, "PENDIENTE"],
+    [{ nombre: "Familia Ospina", telefono: "3016662233", dia: manana, hora: "13:00", personas: 6, zona: "Piso 2", mesaIds: ids(49, 50), nota: "Llevan torta" }, "CONFIRMADA"],
+    [{ nombre: "Andrés Mejía", telefono: "3184443322", dia: manana, hora: "19:30", personas: 2, zona: "Piso 2", mesaIds: ids(44), nota: "Aniversario" }, "PENDIENTE"],
+    [{ nombre: "Natalia Ríos", telefono: "3001112233", dia: pasado, hora: "12:30", personas: 10, zona: "Piso 2", mesaIds: ids(36, 37), anticipo: 150_000, referenciaAnticipo: "Bancolombia", nota: "Grado" }, "CONFIRMADA"],
+  ];
+  for (const [entrada, estado] of reservas) {
+    if ((estado === "LLEGO" || estado === "NO_VINO") && !yaEsTarde) continue;
+    const r = exigirOk(await guardarReserva(cajero, negocioId, entrada), "anotar una reserva");
+    if (estado !== "PENDIENTE") exigirOk(await cambiarEstadoReserva(cajero, negocioId, r.id, estado), "cambiar la reserva");
+  }
+}
+
+type EstadoDemo = "PENDIENTE" | "CONFIRMADA" | "LLEGO" | "NO_VINO";
 
 /**
  * Restaurante: la entrega de la quincena pasada, hecha por Laura y sin recibir, para que el

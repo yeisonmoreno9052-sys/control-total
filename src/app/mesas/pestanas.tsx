@@ -4,12 +4,17 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Mesas · Cocina · Barra. La tablet de la cocina se deja abierta en su pestaña. */
+/** Mesas · Reservas · Cocina · Barra. La tablet de la cocina se deja abierta en su pestaña. */
 export function Pestanas() {
   const ruta = usePathname();
   const destino = useSearchParams().get("destino");
   const opciones = [
-    { href: "/mesas", texto: "Mesas", activa: ruta === "/mesas" || (ruta.startsWith("/mesas/") && !ruta.startsWith("/mesas/pedidos")) },
+    {
+      href: "/mesas",
+      texto: "Mesas",
+      activa: ruta === "/mesas" || (ruta.startsWith("/mesas/") && !ruta.startsWith("/mesas/pedidos") && !ruta.startsWith("/mesas/reservas")),
+    },
+    { href: "/mesas/reservas", texto: "Reservas", activa: ruta.startsWith("/mesas/reservas") },
     { href: "/mesas/pedidos?destino=COCINA", texto: "Cocina", activa: ruta === "/mesas/pedidos" && destino !== "BARRA" },
     { href: "/mesas/pedidos?destino=BARRA", texto: "Barra", activa: ruta === "/mesas/pedidos" && destino === "BARRA" },
   ];

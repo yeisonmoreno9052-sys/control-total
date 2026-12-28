@@ -53,7 +53,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "negocios", "usuarios", "usuarioNegocios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja", "accionesEmy",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega", "reservas",
     ],
   },
   Negocio: {
@@ -63,7 +63,7 @@ const MODELOS: Record<string, ReglaModelo> = {
       "empresa", "usuarios", "categorias", "productos", "movimientos", "auditorias",
       "clientes", "cajas", "ventas", "detallesVenta", "pagosVenta", "devoluciones", "detallesDevolucion",
       "proveedores", "facturasCompra", "detallesCompra", "abonosFactura", "adjuntosFactura", "movimientosCaja",
-      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega",
+      "lecturasFactura", "fotosProducto", "abonosCredito", "turnosCaja", "promociones", "avisosTalla", "pedidos", "vistasCatalogo", "operacionesPac", "fotosCatalogo", "movimientosCajita", "mesas", "cuentasMesa", "lineasCuenta", "entregasQuincena", "detallesEntrega", "reservas",
     ],
   },
   Usuario: {
@@ -303,6 +303,12 @@ const MODELOS: Record<string, ReglaModelo> = {
     relaciones: ["empresa", "negocio", "entrega"],
     porNegocio: true,
     soloLectura: true,
+  },
+  Reserva: {
+    filtro: deNegocios,
+    alCrear: deEmpresa,
+    relaciones: ["empresa", "negocio"],
+    porNegocio: true,
   },
   VistaCatalogo: {
     filtro: deNegocios,
