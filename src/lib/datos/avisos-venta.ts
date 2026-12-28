@@ -150,6 +150,107 @@ export function avisarPac(ctx: Contexto, operacionId: string) {
   })().catch((error) => console.error("Aviso del PAC:", error));
 }
 
+export type DatosCierre = {
+  negocio: string;
+  quien: string | null;
+  ventas: number;
+  cantidadVentas: number;
+  efectivo: number;
+  transferencia: number;
+  egresos: number;
+  diferencia: number;
+};
+
+/** Texto del aviso de cierre. Corto: el celular muestra 3 o 4 líneas. */
+export function textoCierre(d: DatosCierre) {
+  const cuadre =
+    d.diferencia === 0
+      ? "Cuadró exacto"
+      : d.diferencia < 0
+        ? `Faltaron ${formatearPesos(-d.diferencia)}`
+        : `Sobraron ${formatearPesos(d.diferencia)}`;
+  return {
+    titulo: `Caja cerrada · ${d.negocio}`,
+    cuerpo: [
+      `Ventas ${formatearPesos(d.ventas)} (${d.cantidadVentas})`,
+      `Efectivo ${formatearPesos(d.efectivo)} · Transferencia ${formatearPesos(d.transferencia)}`,
+      `Egresos ${formatearPesos(d.egresos)}`,
+      [cuadre, d.quien ? `cerró ${d.quien}` : null].filter(Boolean).join(" · "),
+    ].join("\n"),
+  };
+}
+
+/**
+ * A quién le llega el resumen del cierre: a la dueña y a los socios del negocio con avisos.
+ * Si el negocio se maneja por quincenas entre socios (restaurante), solo al socio que tiene la
+ * quincena: el último que recibió la entrega. Mientras una entrega está sin recibir, a todos.
+ */
+export async function destinatariosCierre(empresaId: string, negocioId: string) {
+  const todos = await destinatarios(empresaId, negocioId, "");
+  const ultima = await prisma.entregaQuincena.findFirst({
+    where: { empresaId, negocioId },
+    orderBy: { numero: "desc" },
+    select: { estado: true, recibeId: true },
+  });
+  if (!ultima || ultima.estado !== "RECIBIDA" || !ultima.recibeId) return todos;
+  const deTurno = await prisma.suscripcionAviso.findMany({
+    where: { empresaId, usuarioId: ultima.recibeId },
+    select: { id: true },
+  });
+  const ids = new Set(deTurno.map((s) => s.id));
+  return todos.filter((s) => ids.has(s.id));
+}
+
+/**
+ * Al cerrar la caja: resumen del día al celular de la dueña y del socio del negocio
+ * (también a quien cerró, si tiene avisos: le queda la constancia). No espera ni falla.
+ */
+export function avisarCierre(ctx: Contexto, cajaId: string) {
+  void (async () => {
+    const caja = await prisma.caja.findFirst({
+      where: { id: cajaId, empresaId: ctx.empresaId, estado: "CERRADA" },
+      select: { id: true, negocioId: true, diferencia: true, cerradaPorId: true, negocio: { select: { nombre: true } } },
+    });
+    if (!caja) return;
+    const lista = await destinatariosCierre(ctx.empresaId, caja.negocioId);
+    if (!lista.length) return;
+    const [ventas, pagos, egresos, proveedores, quien] = await Promise.all([
+      prisma.venta.aggregate({
+        where: { empresaId: ctx.empresaId, cajaId, estado: { not: "ANULADA" } },
+        _sum: { total: true },
+        _count: true,
+      }),
+      prisma.pagoVenta.groupBy({
+        by: ["medio"],
+        where: { empresaId: ctx.empresaId, venta: { cajaId, estado: { not: "ANULADA" } } },
+        _sum: { valor: true },
+      }),
+      // Egresos del día por cualquier medio (nómina, servicios…) y pagos a proveedores.
+      prisma.movimientoCaja.aggregate({
+        where: { empresaId: ctx.empresaId, cajaId, tipo: "EGRESO", anulado: false, categoria: { not: "PROPINA" } },
+        _sum: { valor: true },
+      }),
+      prisma.abonoFactura.aggregate({ where: { empresaId: ctx.empresaId, cajaId, anulado: false }, _sum: { valor: true } }),
+      caja.cerradaPorId ? prisma.usuario.findUnique({ where: { id: caja.cerradaPorId }, select: { nombre: true } }) : null,
+    ]);
+    const medio = (m: string) => pagos.find((p) => p.medio === m)?._sum.valor ?? 0;
+    await enviar(lista, {
+      ...textoCierre({
+        negocio: caja.negocio.nombre,
+        quien: quien?.nombre ?? null,
+        ventas: ventas._sum.total ?? 0,
+        cantidadVentas: ventas._count,
+        efectivo: medio("EFECTIVO"),
+        transferencia: medio("TRANSFERENCIA"),
+        egresos: (egresos._sum.valor ?? 0) + (proveedores._sum.valor ?? 0),
+        diferencia: caja.diferencia ?? 0,
+      }),
+      url: `/cierre/${caja.id}`,
+      etiqueta: `cierre-${caja.id}`,
+    });
+  })().catch((error) => console.error("Aviso de cierre:", error));
+}
+
 /** Aviso de prueba a los celulares de quien lo pide. */
 export async function avisoDePrueba(ctx: Contexto) {
   const lista = await prisma.suscripcionAviso.findMany({
