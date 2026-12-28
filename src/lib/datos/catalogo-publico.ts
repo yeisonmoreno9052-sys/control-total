@@ -58,6 +58,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
       catalogoMarcaAgua: true,
       catalogoPaleta: true,
       palabraTalla: true,
+      usaMesas: true,
       cajaRegalo: true,
       catalogoEstilo: true,
       catalogoAviso: true,
@@ -90,7 +91,7 @@ export async function buscarTienda(slugCrudo: string): Promise<TiendaPublica | n
     marcaAgua: n.catalogoMarcaAgua && !!e.logoTipo,
     // El local puede tener sus propios colores (otra marca); si no, los de la empresa.
     paleta: esPaleta(n.catalogoPaleta) ? n.catalogoPaleta : esPaleta(e.paleta) ? e.paleta : PALETA_POR_DEFECTO,
-    palabras: palabrasDe(n.palabraTalla),
+    palabras: palabrasDe(n.palabraTalla, n.usaMesas),
     pago: {
       cuentas: leerCuentas(n.catalogoCuentas),
       titular: n.catalogoTitular,

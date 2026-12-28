@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SinPermiso } from "@/components/layout/sin-permiso";
 import { obtenerConfigCatalogo } from "@/lib/datos/catalogo";
+import { usaMesas } from "@/lib/datos/mesas";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
 import { qrSvg } from "@/lib/etiquetas/qr";
 import { puedeGestionar } from "@/lib/permisos";
@@ -26,7 +27,12 @@ export default function PaginaCartel() {
 async function Cartel() {
   const ctx = await obtenerContexto();
   if (!puedeGestionar(ctx) || !ctx.negocioActivoId) return <SinPermiso />;
-  const [config, empresa, base] = await Promise.all([obtenerConfigCatalogo(ctx, ctx.negocioActivoId), obtenerEmpresa(ctx), urlPublica()]);
+  const [config, empresa, base, carta] = await Promise.all([
+    obtenerConfigCatalogo(ctx, ctx.negocioActivoId),
+    obtenerEmpresa(ctx),
+    urlPublica(),
+    usaMesas(ctx, ctx.negocioActivoId),
+  ]);
   if (!config?.activo) {
     return <p className="mx-auto max-w-xl rounded-xl bg-card p-6 text-center">Primero prende el catálogo en Configuración → Catálogo en línea.</p>;
   }
@@ -41,8 +47,8 @@ async function Cartel() {
           <img src={empresa.logoUrl} alt="" className="size-28 rounded-full object-contain" />
         )}
         <div className="space-y-1">
-          <p className="text-4xl font-extrabold tracking-tight">Mira todo nuestro catálogo</p>
-          <p className="text-xl">Tallas, colores y precios. Pide por WhatsApp.</p>
+          <p className="text-4xl font-extrabold tracking-tight">{carta ? "Mira nuestra carta" : "Mira todo nuestro catálogo"}</p>
+          <p className="text-xl">{carta ? "Platos, bebidas y precios." : "Tallas, colores y precios. Pide por WhatsApp."}</p>
         </div>
         {qr && <div className="size-72 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />}
         <p className="text-lg font-semibold">📷 Abre la cámara de tu celular y apunta aquí</p>

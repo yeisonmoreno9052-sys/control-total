@@ -30,7 +30,7 @@ export function Encabezado({ tienda, children }: { tienda: TiendaPublica; childr
         ) : null}
         <span className="min-w-0">
           <span className={`${serif} block truncate text-[23px] leading-none font-semibold tracking-[0.16em] uppercase`}>{tienda.nombre}</span>
-          <span className="mt-1 block text-[8.5px] tracking-[0.3em] text-[var(--ct-acentoClaro)]/70 uppercase">Catálogo en línea</span>
+          <span className="mt-1 block text-[8.5px] tracking-[0.3em] text-[var(--ct-acentoClaro)]/70 uppercase">{tienda.palabras.carta ? "Nuestra carta" : "Catálogo en línea"}</span>
         </span>
       </Link>
       {children}
