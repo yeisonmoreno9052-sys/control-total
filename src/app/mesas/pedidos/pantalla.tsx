@@ -103,6 +103,21 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
     });
   };
 
+  // Un solo plato listo (de un pedido de varios): sale ese y en la tarjeta quedan los que faltan.
+  const despacharUno = (c: Comanda, lineaId: string) => {
+    if (c.lineas.length === 1) return despachar(c);
+    const quitar = (cs: Comanda[]) =>
+      cs.map((x) => (x.clave === c.clave ? { ...x, lineas: x.lineas.filter((l) => l.id !== lineaId) } : x));
+    setComandas(quitar);
+    iniciar(async () => {
+      const r = await marcarDespachado([lineaId]).catch(() => ({ ok: false as const, error: "Sin conexión." }));
+      if (!r.ok) {
+        setError(r.error);
+        setComandas((cs) => cs.map((x) => (x.clave === c.clave ? c : x)));
+      }
+    });
+  };
+
   const Icono = destino === "COCINA" ? ChefHat : Wine;
   const visibles = comandas.filter((c) => !saliendo.has(c.clave));
 
@@ -171,16 +186,28 @@ export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Coma
                 </p>
                 <ul className="flex-1 space-y-1.5 border-t border-dashed pt-2">
                   {c.lineas.map((l) => (
-                    <li key={l.id}>
-                      <p className="text-lg leading-tight font-bold">
-                        {formatearCantidad(new Decimal(l.cantidad))} {l.nombre}
-                      </p>
-                      {l.nota && <p className="text-base font-semibold text-pink-700 dark:text-pink-300">{l.nota}</p>}
+                    <li key={l.id} className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-lg leading-tight font-bold">
+                          {formatearCantidad(new Decimal(l.cantidad))} {l.nombre}
+                        </p>
+                        {l.nota && <p className="text-base font-semibold text-pink-700 dark:text-pink-300">{l.nota}</p>}
+                      </div>
+                      {c.lineas.length > 1 && (
+                        <Button
+                          variant="outline"
+                          className="h-10 shrink-0 border-emerald-400 px-3 font-bold text-emerald-700 dark:text-emerald-300"
+                          onClick={() => despacharUno(c, l.id)}
+                          aria-label={`Listo: ${l.nombre}`}
+                        >
+                          <Check className="size-5" /> Listo
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
                 <Button className="h-14 bg-emerald-600 text-lg font-extrabold hover:bg-emerald-600/90" onClick={() => despachar(c)}>
-                  <Check className="size-6" /> Despachado
+                  <Check className="size-6" /> {c.lineas.length > 1 ? "Todo despachado" : "Despachado"}
                 </Button>
               </article>
             );
