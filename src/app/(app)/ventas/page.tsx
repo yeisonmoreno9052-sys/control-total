@@ -174,6 +174,7 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
         varios={varios}
         pedidoACargar={pedido}
         mesaACargar={mesa}
+        cobrarAlAbrir={!!mesa && sp.cobrar === "1"}
         mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito, addi: preferencias.aceptaAddi }}
         palabraTalla={preferencias.palabraTalla}
       />

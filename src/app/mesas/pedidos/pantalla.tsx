@@ -39,6 +39,12 @@ function sonar() {
 
 export function Pantalla({ destino, inicial }: { destino: Destino; inicial: Comanda[] }) {
   const [comandas, setComandas] = useState(inicial);
+  // Next deja viva esta pantalla al ir a otra y volver: si llegan datos nuevos del servidor, se usan.
+  const [deServidor, setDeServidor] = useState(inicial);
+  if (deServidor !== inicial) {
+    setDeServidor(inicial);
+    setComandas(inicial);
+  }
   const [ahora, setAhora] = useState(() => Date.now());
   const [sonido, setSonido] = useState(true);
   const [error, setError] = useState<string | null>(null);

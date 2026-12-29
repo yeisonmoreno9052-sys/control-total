@@ -59,6 +59,8 @@ export function DialogoCobrar(props: {
   anticipo?: number;
   /** Abre la ventana para escoger o crear el cliente al que se le fía. */
   onElegirCliente?: () => void;
+  /** Texto del botón final ("Nueva venta" o, al cobrar desde la mesa, "Volver a las mesas"). */
+  textoNueva?: string;
   onVendida: () => void;
   onPreciosCambiaron: () => void;
   onCerrar: () => void;
@@ -78,7 +80,7 @@ export function DialogoCobrar(props: {
       className={conTeclado ? "md:max-w-3xl" : undefined}
     >
       {vendida ? (
-        <VentaLista vendida={vendida} onNueva={cerrar} />
+        <VentaLista vendida={vendida} onNueva={cerrar} textoNueva={props.textoNueva} />
       ) : (
         <FormularioPago
           {...props}
@@ -606,12 +608,12 @@ function FormularioPago({
   );
 }
 
-function VentaLista({ vendida, onNueva }: { vendida: Vendida; onNueva: () => void }) {
-  if (vendida.local) return <VentaGuardadaLocal venta={vendida.venta} onNueva={onNueva} />;
-  return <VentaRegistrada vendida={vendida} onNueva={onNueva} />;
+function VentaLista({ vendida, onNueva, textoNueva }: { vendida: Vendida; onNueva: () => void; textoNueva?: string }) {
+  if (vendida.local) return <VentaGuardadaLocal venta={vendida.venta} onNueva={onNueva} textoNueva={textoNueva} />;
+  return <VentaRegistrada vendida={vendida} onNueva={onNueva} textoNueva={textoNueva} />;
 }
 
-function VentaGuardadaLocal({ venta, onNueva }: { venta: VentaPendiente; onNueva: () => void }) {
+function VentaGuardadaLocal({ venta, onNueva, textoNueva = "Nueva venta" }: { venta: VentaPendiente; onNueva: () => void; textoNueva?: string }) {
   const { datosRecibo } = useConexion();
   return (
     <div className="space-y-5 text-center">
@@ -640,13 +642,21 @@ function VentaGuardadaLocal({ venta, onNueva }: { venta: VentaPendiente; onNueva
         <Printer /> Imprimir recibo
       </Button>
       <Button size="lg" className="h-14 w-full text-lg" onClick={onNueva} autoFocus>
-        Nueva venta <Tecla>Enter</Tecla>
+        {textoNueva} <Tecla>Enter</Tecla>
       </Button>
     </div>
   );
 }
 
-function VentaRegistrada({ vendida, onNueva }: { vendida: Extract<Vendida, { local: false }>; onNueva: () => void }) {
+function VentaRegistrada({
+  vendida,
+  onNueva,
+  textoNueva = "Nueva venta",
+}: {
+  vendida: Extract<Vendida, { local: false }>;
+  onNueva: () => void;
+  textoNueva?: string;
+}) {
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
 
   useEffect(() => {
@@ -679,7 +689,7 @@ function VentaRegistrada({ vendida, onNueva }: { vendida: Extract<Vendida, { loc
         </Button>
       </div>
       <Button size="lg" className="h-14 w-full text-lg" onClick={onNueva} autoFocus>
-        Nueva venta <Tecla>Enter</Tecla>
+        {textoNueva} <Tecla>Enter</Tecla>
       </Button>
     </div>
   );
