@@ -130,13 +130,13 @@ export function Conteo({
             hasta hoy
           </label>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            <Cifra titulo="Vendido" valor={hoja.ventas.total} detalle={`${hoja.ventas.cantidad} ventas`} />
-            <Cifra titulo="Gastos" valor={hoja.gastos.total} />
+            <Cifra titulo="Vendido" valor={hoja.ventas.total} detalle={`${hoja.ventas.cantidad} ventas`} href={`/ventas/historial?desde=${desde}&hasta=${hasta}`} />
+            <Cifra titulo="Gastos" valor={hoja.gastos.total} href={`/caja?desde=${desde}&hasta=${hasta}`} />
             {hoja.caja && <Cifra titulo="Plata en caja" valor={hoja.caja.efectivo} />}
             <Cifra titulo="Faltó en el conteo" valor={faltante} rojo={faltante > 0} detalle={`${conDiferencia.length} con diferencia`} />
             {sobrante > 0 && <Cifra titulo="Sobró en el conteo" valor={sobrante} />}
-            {hoja.facturas.cantidad > 0 && <Cifra titulo="Facturas por pagar" valor={hoja.facturas.saldo} detalle={`${hoja.facturas.cantidad} facturas`} />}
-            {hoja.mesas.abiertas > 0 && <Cifra titulo="Mesas sin cobrar" valor={hoja.mesas.porCobrar} detalle={`${hoja.mesas.abiertas} mesas abiertas`} />}
+            {hoja.facturas.cantidad > 0 && <Cifra titulo="Facturas por pagar" valor={hoja.facturas.saldo} detalle={`${hoja.facturas.cantidad} facturas`} href="/proveedores/por-pagar" />}
+            {hoja.mesas.abiertas > 0 && <Cifra titulo="Mesas sin cobrar" valor={hoja.mesas.porCobrar} detalle={`${hoja.mesas.abiertas} mesas abiertas`} href="/ventas/mesas" />}
           </div>
           {desde !== desdeSugerido && (
             <p className="mt-3 text-sm text-muted-foreground">Las ventas y los gastos se calculan de nuevo con la fecha que escogiste al entregar.</p>
@@ -336,12 +336,25 @@ function Diferencia({ diferencia, valor, pequena }: { diferencia: number; valor:
   );
 }
 
-function Cifra({ titulo, valor, detalle, rojo }: { titulo: string; valor: number; detalle?: string; rojo?: boolean }) {
-  return (
-    <div className="rounded-xl bg-muted/60 p-3">
+/** Con href, el cuadro se toca para ver el detalle; abre en otra pestaña para no perder el conteo. */
+function Cifra({ titulo, valor, detalle, rojo, href }: { titulo: string; valor: number; detalle?: string; rojo?: boolean; href?: string }) {
+  const contenido = (
+    <>
       <p className="text-sm text-muted-foreground">{titulo}</p>
       <p className={cn("text-lg font-extrabold tabular-nums", rojo && "text-destructive")}>{formatearPesos(valor)}</p>
       {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
-    </div>
+      {href && <p className="mt-1 text-xs font-semibold text-primary">Ver detalle ›</p>}
+    </>
+  );
+  if (!href) return <div className="rounded-xl bg-muted/60 p-3">{contenido}</div>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      className="block rounded-xl bg-muted/60 p-3 transition-colors hover:bg-muted hover:ring-2 hover:ring-primary/40"
+    >
+      {contenido}
+    </a>
   );
 }
