@@ -70,7 +70,11 @@ const esquemaVenta = z.object({
   propina: z.number().int().min(0).max(100_000_000).nullable().optional(),
   pago: z.discriminatedUnion("forma", [
     z.object({ forma: z.literal("efectivo"), recibido: z.number().int().min(0) }),
-    z.object({ forma: z.literal("transferencia"), referencia: z.string().max(100).nullable().optional() }),
+    z.object({
+      forma: z.literal("transferencia"),
+      referencia: z.string().max(100).nullable().optional(),
+      cuenta: z.string().max(90).nullable().optional(),
+    }),
     z.object({ forma: z.literal("credito") }),
     z.object({ forma: z.literal("tarjeta"), referencia: z.string().max(100).nullable().optional() }),
     z.object({ forma: z.literal("sistecredito"), referencia: z.string().max(100).nullable().optional() }),
@@ -80,6 +84,7 @@ const esquemaVenta = z.object({
       transferencia: z.number().int().min(0),
       recibido: z.number().int().min(0),
       referencia: z.string().max(100).nullable().optional(),
+      cuenta: z.string().max(90).nullable().optional(),
     }),
   ]),
 });

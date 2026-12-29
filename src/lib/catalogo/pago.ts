@@ -47,6 +47,9 @@ export type DatosClienta = {
   formaPago: string | null;
 };
 
+/** Cómo se guarda en cada transferencia a qué cuenta llegó: "Bancolombia 009001020". */
+export const etiquetaCuenta = (c: Cuenta) => `${c.banco} ${c.numero}`;
+
 /** Lee las cuentas guardadas en JSON sin confiar en su forma. */
 export function leerCuentas(json: unknown): Cuenta[] {
   if (!Array.isArray(json)) return [];

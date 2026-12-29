@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   Banknote,
+  Check,
   CheckCircle2,
   CloudOff,
   CreditCard,
@@ -94,7 +95,13 @@ export function DialogoCobrar(props: {
   );
 }
 
-export type MediosExtra = { tarjeta: boolean; sistecredito: boolean; addi?: boolean };
+export type MediosExtra = {
+  tarjeta: boolean;
+  sistecredito: boolean;
+  addi?: boolean;
+  /** Cuentas del negocio ("Bancolombia 009001020"): al cobrar con transferencia se toca a cuál llegó. */
+  cuentas?: string[];
+};
 
 const FORMAS = [
   { forma: "efectivo", nombre: "Efectivo", icono: Banknote },
@@ -161,6 +168,10 @@ function FormularioPago({
   const [recibido, setRecibido] = useState<number | null>(null);
   const [transferencia, setTransferencia] = useState<number | null>(conAnticipo && conAnticipo < total ? conAnticipo : null);
   const [referencia, setReferencia] = useState("");
+  const cuentas = mediosExtra?.cuentas ?? [];
+  // Con una sola cuenta ya queda escogida; con varias, la cajera toca a cuál llegó.
+  const [cuentaElegida, setCuentaElegida] = useState<string | null>(null);
+  const cuenta = cuentas.length === 1 ? cuentas[0] : cuentaElegida && cuentas.includes(cuentaElegida) ? cuentaElegida : null;
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { enLinea, usuario, marcarSinConexion, guardarVentaLocal } = useConexion();
@@ -214,11 +225,13 @@ function FormularioPago({
   const pago: FormaPago =
     forma === "efectivo"
       ? { forma, recibido: recibido ?? aPagar }
-      : forma === "transferencia" || forma === "tarjeta" || forma === "sistecredito" || forma === "addi"
-        ? { forma, referencia }
-        : forma === "credito"
-          ? { forma }
-          : { forma, transferencia: transferencia ?? 0, recibido: recibido ?? aPagar - (transferencia ?? 0), referencia };
+      : forma === "transferencia"
+        ? { forma, referencia, cuenta }
+        : forma === "tarjeta" || forma === "sistecredito" || forma === "addi"
+          ? { forma, referencia }
+          : forma === "credito"
+            ? { forma }
+            : { forma, transferencia: transferencia ?? 0, recibido: recibido ?? aPagar - (transferencia ?? 0), referencia, cuenta };
 
   let calculado: ReturnType<typeof calcularPago> | null = null;
   let problema: string | null = null;
@@ -558,6 +571,27 @@ function FormularioPago({
               ))}
             </div>
           </>
+        )}
+
+        {(forma === "transferencia" || forma === "mixto") && cuentas.length > 1 && (
+          <div className="space-y-1.5">
+            <span className="text-sm text-muted-foreground">¿A qué cuenta llegó?</span>
+            <div className="grid grid-cols-2 gap-2">
+              {cuentas.map((c) => (
+                <Button
+                  key={c}
+                  type="button"
+                  variant={cuenta === c ? "default" : "outline"}
+                  aria-pressed={cuenta === c}
+                  className="h-auto min-h-12 justify-start px-3 py-2 text-left whitespace-normal"
+                  onClick={() => setCuentaElegida(cuenta === c ? null : c)}
+                >
+                  {cuenta === c && <Check className="size-4 shrink-0" />}
+                  <span className="min-w-0 break-words">{c}</span>
+                </Button>
+              ))}
+            </div>
+          </div>
         )}
 
         {(forma === "transferencia" || forma === "mixto" || esDeTercero(forma)) && (

@@ -142,6 +142,14 @@ export default async function PaginaCaja({ searchParams }: PageProps<"/ventas/ca
                 {!!resumen.ventasAddi && <> · Addi {formatearPesos(resumen.ventasAddi)}</>}
                 {!!resumen.ventasCredito && <> · Fiado {formatearPesos(resumen.ventasCredito)}</>}
               </p>
+              {resumen.transferenciasPorCuenta.some((c) => c.cuenta !== "Sin cuenta") && (
+                <div className="rounded-lg bg-muted/60 p-3">
+                  <p className="mb-1 font-medium">Transferencias por cuenta</p>
+                  {resumen.transferenciasPorCuenta.map((c) => (
+                    <Fila key={c.cuenta} nombre={c.cuenta} valor={c.valor} />
+                  ))}
+                </div>
+              )}
               {resumen.pacOperaciones > 0 && (
                 <p className="text-muted-foreground">
                   Del efectivo esperado, {formatearPesos(resumen.esperado - (resumen.pacEntra - resumen.pacSale))} es de la

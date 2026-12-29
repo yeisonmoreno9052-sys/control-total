@@ -118,6 +118,8 @@ export type ResumenCaja = {
    * segunda caja en el celular (2.º piso): cada quien entrega lo suyo.
    */
   porPersona: { usuarioId: string; nombre: string; ventas: number; efectivo: number; propinas: number }[];
+  /** Transferencias de las ventas (sin anular), por la cuenta a la que llegaron. "Sin cuenta" si no la tocaron. */
+  transferenciasPorCuenta: { cuenta: string; valor: number }[];
   esperado: number;
 };
 
@@ -129,7 +131,7 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
   });
   if (!caja) return null;
 
-  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac, cajita, ventasPersona, propinas] = await Promise.all([
+  const [pagos, anulados, devoluciones, ventas, proveedores, movimientos, abonos, pac, cajita, ventasPersona, propinas, porCuenta] = await Promise.all([
     db.pagoVenta.groupBy({
       by: ["medio"],
       where: { empresaId: ctx.empresaId, venta: { cajaId } },
@@ -169,6 +171,11 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     db.movimientoCaja.groupBy({
       by: ["usuarioId"],
       where: { empresaId: ctx.empresaId, cajaId, medio: "EFECTIVO", anulado: false, categoria: "PROPINA" },
+      _sum: { valor: true },
+    }),
+    db.pagoVenta.groupBy({
+      by: ["cuenta"],
+      where: { empresaId: ctx.empresaId, medio: "TRANSFERENCIA", venta: { cajaId, estado: { not: "ANULADA" } } },
       _sum: { valor: true },
     }),
   ]);
@@ -217,6 +224,10 @@ export async function resumenDeCaja(db: Tx, ctx: Contexto, cajaId: string): Prom
     cajitaGuardado: cajita.guardado,
     cajitaSacado: cajita.sacado,
     propinasEfectivo: propinas.reduce((s, m) => s + (m._sum.valor ?? 0), 0),
+    transferenciasPorCuenta: porCuenta
+      .map((c) => ({ cuenta: c.cuenta ?? "Sin cuenta", valor: c._sum.valor ?? 0 }))
+      .filter((c) => c.valor > 0)
+      .sort((a, b) => Number(a.cuenta === "Sin cuenta") - Number(b.cuenta === "Sin cuenta") || b.valor - a.valor),
     porPersona: [...personas]
       .map(([usuarioId, p]) => ({ usuarioId, nombre: nombreDe.get(usuarioId) ?? "", ...p }))
       .sort((a, b) => b.efectivo + b.propinas - (a.efectivo + a.propinas)),

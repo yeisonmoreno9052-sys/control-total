@@ -1,15 +1,16 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { ImageUp } from "lucide-react";
+import { ImageUp, Plus } from "lucide-react";
 import { AvisoError, Campo } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PALABRAS_TALLA } from "@/lib/catalogo/palabras";
+import { MAX_CUENTAS, type Cuenta } from "@/lib/catalogo/pago";
 import type { DatosNegocio, PreferenciasVenta } from "@/lib/datos/negocios";
 import { IVAS } from "@/lib/inventario/unidades";
-import { guardarLogoAccion, guardarNegocioAccion, guardarPreferenciasVentaAccion, type EstadoConfig } from "./acciones";
+import { guardarCuentasAccion, guardarLogoAccion, guardarNegocioAccion, guardarPreferenciasVentaAccion, type EstadoConfig } from "./acciones";
 
 function Guardado({ ok }: { ok?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -254,6 +255,48 @@ export function FormularioLogo({ logoUrl }: { logoUrl: string | null }) {
             Quitar logo
           </Button>
         )}
+        <Guardado ok={estado.ok} />
+      </div>
+    </form>
+  );
+}
+
+/** Cuentas a las que le transfieren al negocio. Son las mismas del catálogo en línea. */
+export function FormularioCuentas({ cuentas }: { cuentas: Cuenta[] }) {
+  const [estado, accion, guardando] = useActionState<EstadoConfig, FormData>(guardarCuentasAccion, {});
+  const [filas, setFilas] = useState(() => Math.min(MAX_CUENTAS, Math.max(1, cuentas.length)));
+  return (
+    <form
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        const datos = new FormData(ev.currentTarget);
+        startTransition(() => accion(datos));
+      }}
+      className="space-y-3"
+    >
+      {Array.from({ length: filas }, (_, i) => (
+        <div key={i} className="grid grid-cols-2 gap-2">
+          <Input
+            name="cuentaBanco"
+            aria-label={`Banco o app ${i + 1}`}
+            defaultValue={cuentas[i]?.banco ?? ""}
+            maxLength={40}
+            placeholder={["Bancolombia", "Nequi", "Llave", "Daviplata"][i]}
+          />
+          <Input name="cuentaNumero" aria-label={`Número ${i + 1}`} defaultValue={cuentas[i]?.numero ?? ""} maxLength={40} placeholder="Número" />
+        </div>
+      ))}
+      {filas < MAX_CUENTAS && (
+        <Button type="button" variant="outline" size="sm" onClick={() => setFilas((n) => n + 1)}>
+          <Plus className="size-4" /> Agregar otra cuenta
+        </Button>
+      )}
+      <p className="text-sm text-muted-foreground">Deja vacía una fila para quitarla.</p>
+      <AvisoError mensaje={estado.error} />
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="lg" disabled={guardando}>
+          {guardando ? "Guardando…" : "Guardar cuentas"}
+        </Button>
         <Guardado ok={estado.ok} />
       </div>
     </form>

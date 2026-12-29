@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { SinPermiso } from "@/components/layout/sin-permiso";
 import { obtenerEmpresa } from "@/lib/datos/empresa";
-import { obtenerDatosNegocio, obtenerPreferenciasVenta } from "@/lib/datos/negocios";
+import { cuentasDelNegocio, obtenerDatosNegocio, obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
-import { FormularioLogo, FormularioNegocio, FormularioPreferenciasVenta } from "./formularios";
+import { FormularioCuentas, FormularioLogo, FormularioNegocio, FormularioPreferenciasVenta } from "./formularios";
 import { PestanasConfiguracion } from "./pestanas";
 
 export const metadata: Metadata = { title: "Configuración · Control Total" };
@@ -13,10 +13,11 @@ export const metadata: Metadata = { title: "Configuración · Control Total" };
 export default async function Configuracion() {
   const ctx = await obtenerContexto();
   if (!puedeGestionar(ctx)) return <SinPermiso />;
-  const [negocio, preferencias, empresa] = await Promise.all([
+  const [negocio, preferencias, empresa, cuentas] = await Promise.all([
     ctx.negocioActivoId ? obtenerDatosNegocio(ctx, ctx.negocioActivoId) : null,
     ctx.negocioActivoId ? obtenerPreferenciasVenta(ctx, ctx.negocioActivoId) : null,
     obtenerEmpresa(ctx),
+    ctx.negocioActivoId ? cuentasDelNegocio(ctx, ctx.negocioActivoId) : [],
   ]);
 
   return (
@@ -43,6 +44,18 @@ export default async function Configuracion() {
             <p className="text-sm text-muted-foreground">El IVA con el que nacen los productos y cómo se ve la caja.</p>
           </div>
           <FormularioPreferenciasVenta key={negocio.id} preferencias={preferencias} />
+        </section>
+      )}
+      {negocio && (
+        <section id="cuentas" className="space-y-4 rounded-2xl border p-5 md:p-6 bg-card shadow-suave">
+          <div>
+            <h2 className="text-lg font-semibold">Cuentas para transferencias</h2>
+            <p className="text-sm text-muted-foreground">
+              Al cobrar con transferencia, la cajera toca a cuál cuenta llegó. Después las ves por cuenta en Caja → Transferencias.
+              También salen en el catálogo en línea.
+            </p>
+          </div>
+          <FormularioCuentas key={`${negocio.id}-${JSON.stringify(cuentas)}`} cuentas={cuentas} />
         </section>
       )}
       {ctx.rol === "ADMINISTRADOR" && (

@@ -719,6 +719,8 @@ model PagoVenta {
   medio      MedioPago
   valor      Int
   referencia String?
+  /// Transferencias: a qué cuenta del negocio llegó ("Bancolombia 009001020").
+  cuenta     String?
 
   empresa Empresa @relation(fields: [empresaId], references: [id])
   negocio Negocio @relation(fields: [negocioId], references: [id])
@@ -726,6 +728,7 @@ model PagoVenta {
 
   @@index([ventaId])
   @@index([empresaId])
+  @@index([negocioId, medio])
 }
 
 /// Devolución parcial o total: documento aparte ligado a la venta.
@@ -1093,6 +1096,8 @@ model MovimientoCaja {
   fecha           DateTime                @db.Date
   valor           Int
   medio           MedioPago
+  /// Ingresos por transferencia (como la propina): a qué cuenta del negocio llegó.
+  cuenta          String?
   /// En nómina: a quién se le pagó.
   pagadoA         String?
   nota            String?

@@ -122,6 +122,8 @@ async function Cierre({ params, searchParams }: PageProps<"/cierre/[id]">) {
           valor={r.ventasEfectivo + r.ventasTransferencia + r.ventasCredito + r.ventasTarjeta + r.ventasSistecredito + r.ventasAddi}
         />
         <Fila nombre="En transferencia" valor={r.ventasTransferencia} />
+        {r.transferenciasPorCuenta?.some((c) => c.cuenta !== "Sin cuenta") &&
+          r.transferenciasPorCuenta.map((c) => <Fila key={c.cuenta} nombre={`· ${c.cuenta}`} valor={c.valor} />)}
         {!!r.ventasTarjeta && <Fila nombre="En datáfono" valor={r.ventasTarjeta} />}
         {!!r.ventasSistecredito && <Fila nombre="En Sistecrédito" valor={r.ventasSistecredito} />}
         {!!r.ventasAddi && <Fila nombre="En Addi" valor={r.ventasAddi} />}

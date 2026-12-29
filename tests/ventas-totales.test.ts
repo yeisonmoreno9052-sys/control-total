@@ -89,7 +89,7 @@ describe("totales de la venta", () => {
 describe("pagos", () => {
   it("efectivo calcula el cambio", () => {
     expect(calcularPago(17150, { forma: "efectivo", recibido: 20000 })).toEqual({
-      pagos: [{ medio: "EFECTIVO", valor: 17150, referencia: null }],
+      pagos: [{ medio: "EFECTIVO", valor: 17150, referencia: null, cuenta: null }],
       recibido: 20000,
       cambio: 2850,
     });
@@ -98,7 +98,7 @@ describe("pagos", () => {
 
   it("transferencia por el total", () => {
     const p = calcularPago(50000, { forma: "transferencia", referencia: " Nequi 123 " });
-    expect(p.pagos).toEqual([{ medio: "TRANSFERENCIA", valor: 50000, referencia: "Nequi 123" }]);
+    expect(p.pagos).toEqual([{ medio: "TRANSFERENCIA", valor: 50000, referencia: "Nequi 123", cuenta: null }]);
     expect(p.cambio).toBeNull();
   });
 

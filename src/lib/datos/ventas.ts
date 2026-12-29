@@ -18,6 +18,7 @@ import {
   type Descuento,
   type FormaPago,
 } from "@/lib/ventas/totales";
+import { etiquetaCuenta, leerCuentas } from "@/lib/catalogo/pago";
 import { datosDe } from "./alcance";
 import { cajaAbiertaDeHoy } from "./caja";
 import { limpiarDescripcion, nombreVarios, problemaVarios } from "@/lib/ventas/varios";
@@ -208,6 +209,15 @@ export async function registrarVenta(
     }
   }
 
+  // A qué cuenta llegó la transferencia: solo se guarda si es una de las cuentas del negocio
+  // (una venta sin internet puede llegar después de que cambiaron las cuentas: queda sin cuenta).
+  let formaPago = entrada.pago;
+  if ((formaPago.forma === "transferencia" || formaPago.forma === "mixto") && formaPago.cuenta) {
+    const negocio = await datosDe(ctx).negocio.findFirst({ where: { id: negocioId }, select: { catalogoCuentas: true } });
+    const validas = leerCuentas(negocio?.catalogoCuentas).map(etiquetaCuenta);
+    if (!validas.includes(formaPago.cuenta.trim())) formaPago = { ...formaPago, cuenta: null };
+  }
+
   try {
     return await prisma.$transaction(
       async (tx) => {
@@ -292,7 +302,7 @@ export async function registrarVenta(
           throw new ErrorVenta("Los precios cambiaron mientras armabas la venta. Revisa el total y vuelve a cobrar.");
         }
         if (propina > totales.total) throw new ErrorVenta("La propina no puede ser mayor que la cuenta.");
-        const pago = calcularPagoConPropina(totales.total, propina, entrada.pago);
+        const pago = calcularPagoConPropina(totales.total, propina, formaPago);
 
         const consecutivo = await siguienteConsecutivo(tx, negocioId, "consecutivoVenta");
         const venta = await tx.venta.create({
@@ -375,6 +385,7 @@ export async function registrarVenta(
                 fecha: fechaDeHoy(),
                 valor: p.valor,
                 medio: p.medio,
+                cuenta: p.medio === "TRANSFERENCIA" && "cuenta" in formaPago ? formaPago.cuenta?.trim() || null : null,
                 cajaId: p.medio === "EFECTIVO" ? caja.id : null,
                 usuarioId: ctx.usuarioId,
                 nota: notaPropina(consecutivo, mesa.mesa),
@@ -738,7 +749,7 @@ export async function obtenerVenta(ctx: Contexto, id: string) {
       },
       orderBy: { id: "asc" },
     }),
-    datos.pagoVenta.findMany({ where: { ventaId: id }, select: { medio: true, valor: true, referencia: true } }),
+    datos.pagoVenta.findMany({ where: { ventaId: id }, select: { medio: true, valor: true, referencia: true, cuenta: true } }),
     datos.devolucion.findMany({
       where: { ventaId: id },
       select: { id: true, consecutivo: true, creadoEn: true, motivo: true, medio: true, total: true, usuarioId: true },
