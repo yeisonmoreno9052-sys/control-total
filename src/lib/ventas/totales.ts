@@ -139,8 +139,9 @@ export function calcularTotales(lineas: LineaEntrada[], descuentoGeneral?: Descu
 
 export type FormaPago =
   | { forma: "efectivo"; recibido: number }
-  | { forma: "transferencia"; referencia?: string | null }
-  | { forma: "mixto"; transferencia: number; recibido: number; referencia?: string | null }
+  /** `cuenta`: a qué cuenta del negocio llegó la transferencia ("Bancolombia 009001020"). */
+  | { forma: "transferencia"; referencia?: string | null; cuenta?: string | null }
+  | { forma: "mixto"; transferencia: number; recibido: number; referencia?: string | null; cuenta?: string | null }
   /** Fiado: el total queda como deuda del cliente. */
   | { forma: "credito" }
   /** Datáfono (tarjeta), Sistecrédito o Addi: el total lo paga un tercero; no entra a la caja. */
@@ -151,7 +152,7 @@ export type FormaPago =
 export type MedioDePago = "EFECTIVO" | "TRANSFERENCIA" | "CREDITO" | "TARJETA" | "SISTECREDITO" | "ADDI";
 
 export type PagoCalculado = {
-  pagos: { medio: MedioDePago; valor: number; referencia: string | null }[];
+  pagos: { medio: MedioDePago; valor: number; referencia: string | null; cuenta: string | null }[];
   recibido: number | null;
   cambio: number | null;
 };
@@ -160,19 +161,23 @@ export type PagoCalculado = {
 export function calcularPago(total: number, forma: FormaPago): PagoCalculado {
   const referencia = (r?: string | null) => r?.trim() || null;
   if (forma.forma === "transferencia") {
-    return { pagos: [{ medio: "TRANSFERENCIA", valor: total, referencia: referencia(forma.referencia) }], recibido: null, cambio: null };
+    return {
+      pagos: [{ medio: "TRANSFERENCIA", valor: total, referencia: referencia(forma.referencia), cuenta: referencia(forma.cuenta) }],
+      recibido: null,
+      cambio: null,
+    };
   }
   if (forma.forma === "tarjeta" || forma.forma === "sistecredito" || forma.forma === "addi") {
     const medio = forma.forma === "tarjeta" ? "TARJETA" : forma.forma === "sistecredito" ? "SISTECREDITO" : "ADDI";
-    return { pagos: [{ medio, valor: total, referencia: referencia(forma.referencia) }], recibido: null, cambio: null };
+    return { pagos: [{ medio, valor: total, referencia: referencia(forma.referencia), cuenta: null }], recibido: null, cambio: null };
   }
   if (forma.forma === "credito") {
-    return { pagos: [{ medio: "CREDITO", valor: total, referencia: null }], recibido: null, cambio: null };
+    return { pagos: [{ medio: "CREDITO", valor: total, referencia: null, cuenta: null }], recibido: null, cambio: null };
   }
   if (forma.forma === "efectivo") {
     const recibido = Math.round(forma.recibido);
     if (!(recibido >= total)) throw new ErrorTotales("El efectivo recibido no alcanza para pagar el total.");
-    return { pagos: [{ medio: "EFECTIVO", valor: total, referencia: null }], recibido, cambio: recibido - total };
+    return { pagos: [{ medio: "EFECTIVO", valor: total, referencia: null, cuenta: null }], recibido, cambio: recibido - total };
   }
   const transferencia = Math.round(forma.transferencia);
   if (!(transferencia > 0 && transferencia < total)) {
@@ -183,8 +188,8 @@ export function calcularPago(total: number, forma: FormaPago): PagoCalculado {
   if (!(recibido >= efectivo)) throw new ErrorTotales("El efectivo recibido no alcanza para la parte en efectivo.");
   return {
     pagos: [
-      { medio: "EFECTIVO", valor: efectivo, referencia: null },
-      { medio: "TRANSFERENCIA", valor: transferencia, referencia: referencia(forma.referencia) },
+      { medio: "EFECTIVO", valor: efectivo, referencia: null, cuenta: null },
+      { medio: "TRANSFERENCIA", valor: transferencia, referencia: referencia(forma.referencia), cuenta: referencia(forma.cuenta) },
     ],
     recibido,
     cambio: recibido - efectivo,

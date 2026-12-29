@@ -131,7 +131,7 @@ export default async function DetalleVenta({ params }: PageProps<"/ventas/[id]">
           {venta.pagos.map((p) => (
             <Fila
               key={p.medio}
-              nombre={`${NOMBRE_MEDIO[p.medio]}${p.referencia ? ` (${p.referencia})` : ""}`}
+              nombre={`${NOMBRE_MEDIO[p.medio]}${p.cuenta ? ` a ${p.cuenta}` : ""}${p.referencia ? ` (${p.referencia})` : ""}`}
               valor={formatearPesos(p.valor)}
             />
           ))}

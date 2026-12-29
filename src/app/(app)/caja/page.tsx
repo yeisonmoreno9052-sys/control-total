@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, PiggyBank, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Landmark, PiggyBank, Wallet } from "lucide-react";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { SinPermiso } from "@/components/layout/sin-permiso";
@@ -44,6 +44,11 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
             <Button asChild variant="outline">
               <Link href="/ventas/caja">
                 <Wallet /> Cierres de caja
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/caja/transferencias">
+                <Landmark /> Transferencias
               </Link>
             </Button>
             <Button asChild variant="outline">

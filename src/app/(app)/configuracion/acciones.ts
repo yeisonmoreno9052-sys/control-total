@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { guardarLogo, LOGO_MAXIMO } from "@/lib/datos/empresa";
-import { guardarDatosNegocio, guardarPreferenciasVenta } from "@/lib/datos/negocios";
+import { guardarCuentasNegocio, guardarDatosNegocio, guardarPreferenciasVenta } from "@/lib/datos/negocios";
 import { exigirGestion } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 
@@ -43,6 +43,21 @@ export async function guardarPreferenciasVentaAccion(_: EstadoConfig, formulario
     usaPac: formulario.get("usaPac") === "on",
   });
   if (!r.ok) return { error: r.error, campos: r.campos };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function guardarCuentasAccion(_: EstadoConfig, formulario: FormData): Promise<EstadoConfig> {
+  const ctx = await obtenerContexto();
+  exigirGestion(ctx);
+  if (!ctx.negocioActivoId) return { error: "No tienes un negocio asignado." };
+  const numeros = formulario.getAll("cuentaNumero");
+  const r = await guardarCuentasNegocio(
+    ctx,
+    ctx.negocioActivoId,
+    formulario.getAll("cuentaBanco").map((b, i) => ({ banco: String(b), numero: String(numeros[i] ?? "") })),
+  );
+  if (!r.ok) return { error: r.error };
   revalidatePath("/", "layout");
   return { ok: true };
 }

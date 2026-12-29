@@ -53,7 +53,7 @@ const activar = (aceptaTarjeta: boolean, aceptaSistecredito: boolean, aceptaAddi
 describe("Datáfono y Sistecrédito", () => {
   it("el total va completo al medio, sin vueltas", () => {
     expect(calcularPago(45000, { forma: "tarjeta", referencia: " 0045 " })).toEqual({
-      pagos: [{ medio: "TARJETA", valor: 45000, referencia: "0045" }],
+      pagos: [{ medio: "TARJETA", valor: 45000, referencia: "0045", cuenta: null }],
       recibido: null,
       cambio: null,
     });

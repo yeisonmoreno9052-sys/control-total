@@ -342,7 +342,7 @@ describe("propina repartida entre los medios de pago", () => {
       { medio: "TRANSFERENCIA", valor: 5000 },
     ]);
     const trans = calcularPagoConPropina(50000, 5000, { forma: "transferencia" });
-    expect(trans.pagos).toEqual([{ medio: "TRANSFERENCIA", valor: 50000, referencia: null }]);
+    expect(trans.pagos).toEqual([{ medio: "TRANSFERENCIA", valor: 50000, referencia: null, cuenta: null }]);
     expect(trans.propinas).toEqual([{ medio: "TRANSFERENCIA", valor: 5000 }]);
     expect(() => calcularPagoConPropina(50000, 5000, { forma: "credito" })).toThrow();
     expect(() => calcularPagoConPropina(50000, 5000, { forma: "efectivo", recibido: 52000 })).toThrow();

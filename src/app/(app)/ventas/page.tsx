@@ -5,7 +5,7 @@ import { EstadoVacio } from "@/components/layout/estado-vacio";
 import { ListoSinInternet } from "@/components/sin-conexion/listo";
 import { Button } from "@/components/ui/button";
 import { estadoDeCaja } from "@/lib/datos/caja";
-import { obtenerPreferenciasVenta } from "@/lib/datos/negocios";
+import { cuentasDelNegocio, obtenerPreferenciasVenta } from "@/lib/datos/negocios";
 import { mesaParaCaja, usaMesas } from "@/lib/datos/mesas";
 import { contarPedidosNuevos, pedidoParaCaja } from "@/lib/datos/pedidos";
 import { botonesRapidos } from "@/lib/datos/productos";
@@ -16,6 +16,8 @@ import { puedeAnotarGastos, puedeGestionar } from "@/lib/permisos";
 import { obtenerContexto } from "@/lib/sesion";
 import { AbrirCaja, BotonReabrir } from "./abrir-caja";
 import { CajaCliente } from "./caja-cliente";
+
+import { esPagoACuotas, etiquetaCuenta } from "@/lib/catalogo/pago";
 
 export const metadata: Metadata = { title: "Ventas · Control Total" };
 
@@ -31,9 +33,10 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
     obtenerPreferenciasVenta(ctx, negocioId),
   ]);
   const fiar = preferencias.permiteCredito;
-  const [pedidosNuevos, conMesas] = await Promise.all([
+  const [pedidosNuevos, conMesas, cuentas] = await Promise.all([
     preferencias.catalogoActivo ? contarPedidosNuevos(ctx, negocioId) : 0,
     usaMesas(ctx, negocioId),
+    cuentasDelNegocio(ctx, negocioId),
   ]);
 
   const enlaces = (
@@ -175,7 +178,12 @@ export default async function Ventas({ searchParams }: PageProps<"/ventas">) {
         pedidoACargar={pedido}
         mesaACargar={mesa}
         cobrarAlAbrir={!!mesa && sp.cobrar === "1"}
-        mediosExtra={{ tarjeta: preferencias.aceptaTarjeta, sistecredito: preferencias.aceptaSistecredito, addi: preferencias.aceptaAddi }}
+        mediosExtra={{
+          tarjeta: preferencias.aceptaTarjeta,
+          sistecredito: preferencias.aceptaSistecredito,
+          addi: preferencias.aceptaAddi,
+          cuentas: cuentas.filter((c) => !esPagoACuotas(c.banco)).map(etiquetaCuenta),
+        }}
         palabraTalla={preferencias.palabraTalla}
       />
       <ListoSinInternet />

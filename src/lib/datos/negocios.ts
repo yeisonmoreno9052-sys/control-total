@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { esPalabraTalla } from "@/lib/catalogo/palabras";
+import { esquemaDatosPago, etiquetaCuenta, leerCuentas, type Cuenta } from "@/lib/catalogo/pago";
 import { exigirGestion } from "@/lib/permisos";
 import { erroresPorCampo } from "@/lib/inventario/esquemas";
 import { IVAS } from "@/lib/inventario/unidades";
@@ -158,6 +159,40 @@ export async function guardarPreferenciasVenta(ctx: Contexto, negocioId: string,
         detalle: { negocio: negocio.nombre, cambios },
       });
     }
+  });
+  return { ok: true, id: negocioId };
+}
+
+// ─── Cuentas para transferencias ────────────────────────────────────────────
+// Las mismas cuentas que muestra el catálogo en línea (Negocio.catalogoCuentas): se escriben
+// una sola vez. Al cobrar, la cajera toca a cuál llegó la transferencia.
+
+/** Las cuentas del negocio ("Bancolombia 009001020"), en el orden en que se escribieron. */
+export async function cuentasDelNegocio(ctx: Contexto, negocioId: string): Promise<Cuenta[]> {
+  const n = await datosDe(ctx).negocio.findFirst({ where: { id: negocioId }, select: { catalogoCuentas: true } });
+  return leerCuentas(n?.catalogoCuentas);
+}
+
+const esquemaCuentas = esquemaDatosPago.shape.cuentas;
+
+export async function guardarCuentasNegocio(ctx: Contexto, negocioId: string, entrada: unknown): Promise<Resultado> {
+  exigirGestion(ctx);
+  exigirNegocioPermitido(ctx, negocioId);
+  const datos = esquemaCuentas.safeParse(entrada);
+  if (!datos.success) return { ok: false, error: "Revisa las cuentas: máximo 4, con banco y número." };
+  const [antes, negocio] = await Promise.all([cuentasDelNegocio(ctx, negocioId), obtenerNegocio(ctx, negocioId)]);
+  if (!negocio) return { ok: false, error: "No encontramos ese negocio." };
+  const despues = datos.data;
+  if (JSON.stringify(antes) === JSON.stringify(despues)) return { ok: true, id: negocioId };
+  await prisma.$transaction(async (tx) => {
+    await tx.negocio.update({ where: { id: negocioId }, data: { catalogoCuentas: despues } });
+    await registrarAuditoria(tx, ctx, {
+      negocioId,
+      accion: "CAMBIO_DATOS_NEGOCIO",
+      entidad: "Negocio",
+      entidadId: negocioId,
+      detalle: { negocio: negocio.nombre, cambios: { cuentas: { antes: antes.map(etiquetaCuenta).join(", "), despues: despues.map(etiquetaCuenta).join(", ") } } },
+    });
   });
   return { ok: true, id: negocioId };
 }

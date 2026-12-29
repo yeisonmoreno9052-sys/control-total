@@ -146,6 +146,13 @@ export async function reiniciarDemo(ce: ContextoEmy, opciones: { dias?: number; 
 class ErrorDemo extends Error {}
 
 /** Crea (si no existe) la empresa demo, sus dos locales y sus usuarios, con la contraseña conocida. */
+const CUENTAS_DEMO = [
+  { banco: "Bancolombia", numero: "009001020" },
+  { banco: "Nequi", numero: "3001234567" },
+];
+const CUENTA_BANCO_DEMO = "Bancolombia 009001020";
+const CUENTA_NEQUI_DEMO = "Nequi 3001234567";
+
 async function prepararEmpresa() {
   const hash = await cifrarContrasena(CONTRASENA_DEMO);
   return prisma.$transaction(async (tx) => {
@@ -184,6 +191,8 @@ async function prepararEmpresa() {
         botonesRapidos: n.botonesRapidos ?? false,
         usaTallas: n.usaTallas ?? false,
         aceptaTarjeta: n.aceptaTarjeta ?? false,
+        // Cuentas de ejemplo: al cobrar con transferencia se toca a cuál llegó (Caja → Transferencias).
+        catalogoCuentas: CUENTAS_DEMO,
         activo: true,
       };
       const negocio = existente
@@ -669,10 +678,11 @@ async function vender(cajero: Contexto, negocioId: string, productos: ProductoAr
         : azar.elegir([total, Math.ceil(total / 50_000) * 50_000]);
     pago = { forma: "efectivo", recibido: Math.max(total, billete) };
   } else if (r < 0.95 || total < 4_000) {
-    pago = { forma: "transferencia", referencia: azar.elegir(["Nequi", "Bancolombia", "Daviplata", null]) };
+    const referencia = azar.elegir(["Nequi", "Bancolombia", "Daviplata", null]);
+    pago = { forma: "transferencia", referencia, cuenta: referencia === "Bancolombia" ? CUENTA_BANCO_DEMO : CUENTA_NEQUI_DEMO };
   } else {
     const transferencia = Math.round(total / 2 / 100) * 100 || 100;
-    pago = { forma: "mixto", transferencia, recibido: total - transferencia, referencia: "Nequi" };
+    pago = { forma: "mixto", transferencia, recibido: total - transferencia, referencia: "Nequi", cuenta: CUENTA_NEQUI_DEMO };
   }
   const v = await registrarVenta(cajero, negocioId, { lineas, pago, totalEsperado: total });
   if (!v.ok) return null;
