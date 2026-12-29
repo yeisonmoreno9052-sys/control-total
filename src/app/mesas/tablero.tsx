@@ -23,6 +23,12 @@ export function tiempoDesde(iso: string, ahora: number) {
 export function Tablero({ inicial }: { inicial: MesaTablero[] }) {
   const router = useRouter();
   const [mesas, setMesas] = useState(inicial);
+  // Next deja viva esta pantalla al ir a otra y volver: si llegan datos nuevos del servidor, se usan.
+  const [deServidor, setDeServidor] = useState(inicial);
+  if (deServidor !== inicial) {
+    setDeServidor(inicial);
+    setMesas(inicial);
+  }
   const [ahora, setAhora] = useState(() => Date.now());
   const zonas = useMemo(() => [...new Set(mesas.map((m) => m.zona))], [mesas]);
   // La pestaña de zona se recuerda en el celular (la página se dibuja solo en el navegador).

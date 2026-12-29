@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, BellRing, Check, ChefHat, MessageSquarePlus, Minus, Plus, Search, Send, Trash2, Wine, X } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, BellRing, Check, ChefHat, MessageSquarePlus, Minus, Plus, Search, Send, Trash2, Users, Wallet, Wine, X } from "lucide-react";
 import { AvisoError } from "@/components/layout/campo";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/ui/dialogo";
@@ -36,6 +36,12 @@ export function CuentaMesa({
   const router = useRouter();
   const { mesa } = inicial;
   const [cuenta, setCuenta] = useState(inicial.cuenta);
+  // Next deja viva esta pantalla al ir a otra y volver: si llegan datos nuevos del servidor, se usan.
+  const [deServidor, setDeServidor] = useState(inicial.cuenta);
+  if (deServidor !== inicial.cuenta) {
+    setDeServidor(inicial.cuenta);
+    setCuenta(inicial.cuenta);
+  }
   const clave = `mesa:${mesa.id}`;
   // Lo que la mesera va armando se guarda en el celular: si se recarga la página no se pierde.
   const [nuevas, setNuevas] = useState<Nueva[]>(() => {
@@ -164,9 +170,18 @@ export function CuentaMesa({
           <Button variant="outline" className="h-11" onClick={() => setMover(true)} disabled={!libres.length}>
             <ArrowRightLeft /> Cambiar de mesa
           </Button>
-          {puedeCobrar && (
-            <Button asChild variant="outline" className="h-11">
-              <Link href={`/ventas?mesa=${cuenta.id}`}>Cobrar en caja</Link>
+          {puedeCobrar && cuenta.total > 0 && (
+            <Button asChild variant="outline" className="ml-auto h-12">
+              <Link href={`/ventas?mesa=${cuenta.id}`}>
+                <Users className="size-5" /> Pagan por separado
+              </Link>
+            </Button>
+          )}
+          {puedeCobrar && cuenta.total > 0 && (
+            <Button asChild className=" h-12 px-6 text-lg font-bold shadow-md">
+              <Link href={`/ventas?mesa=${cuenta.id}&cobrar=1`}>
+                <Wallet className="size-5" /> Cobrar {formatearPesos(cuenta.total)}
+              </Link>
             </Button>
           )}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { corregirLector } from "@/lib/inventario/lector";
 import { Clock, Minus, PackagePlus, Pause, Percent, Plus, ScanBarcode, Search, ShoppingCart, Trash2, UserRound, X } from "lucide-react";
 import { conLimite, esErrorDeRed, useConexion } from "@/components/sin-conexion/conexion";
@@ -178,6 +179,7 @@ export function Caja({
   varios = null,
   pedidoACargar = null,
   mesaACargar = null,
+  cobrarAlAbrir = false,
   palabraTalla = "Talla",
 }: {
   negocioId: string;
@@ -187,6 +189,8 @@ export function Caja({
   pedidoACargar?: PedidoACargar | null;
   /** Restaurantes: la cuenta de una mesa que se abrió para cobrarla. */
   mesaACargar?: MesaACargarCaja | null;
+  /** Se tocó "Cobrar" en la mesa: abre de una vez la ventana de cobro y, al terminar, vuelve a las mesas. */
+  cobrarAlAbrir?: boolean;
   botones?: BotonRapido[];
   /** Producto escondido "Varios" del negocio, para vender lo que no está en inventario. */
   varios?: ProductoCaja | null;
@@ -334,10 +338,12 @@ export function Caja({
   }, [pedido]);
 
   // ─── Pedido del catálogo abierto desde Ventas → Pedidos ─────────────────
-  const pedidoCargado = useRef(false);
+  // Guarda cuál pedido ya se cargó (no un sí/no): Next deja viva la caja al ir y volver de otra
+  // pantalla, y con un sí/no el segundo pedido o la segunda mesa no se cargaban.
+  const pedidoCargado = useRef<typeof pedidoACargar>(null);
   useEffect(() => {
-    if (!pedidoACargar || pedidoCargado.current) return;
-    pedidoCargado.current = true;
+    if (!pedidoACargar || pedidoCargado.current === pedidoACargar) return;
+    pedidoCargado.current = pedidoACargar;
     // Sin ?pedido en la dirección: al recargar no se vuelve a cargar encima.
     window.history.replaceState(null, "", "/ventas");
     if (pedidoRef.current?.id === pedidoACargar.id) return;
@@ -390,10 +396,14 @@ export function Caja({
   useEffect(() => {
     mesaRef.current = mesa;
   }, [mesa]);
-  const mesaCargada = useRef(false);
+  const mesaCargada = useRef<MesaACargarCaja | null>(null);
+  // Cobro que empezó en la pantalla de la mesa: al terminar se vuelve al mapa de mesas.
+  const router = useRouter();
+  const [volverAMesa, setVolverAMesa] = useState<number | null>(null);
+  const mesaCobrada = useRef(false);
   useEffect(() => {
-    if (!mesaACargar || mesaCargada.current) return;
-    mesaCargada.current = true;
+    if (!mesaACargar || mesaCargada.current === mesaACargar) return;
+    mesaCargada.current = mesaACargar;
     window.history.replaceState(null, "", "/ventas");
     refrescarCarrito(mesaACargar.lineas.map((l) => l.productoId)).then(
       (frescos) => {
@@ -433,6 +443,11 @@ export function Caja({
         setNombreEspera(null);
         setPedido(null);
         setMesa(datosMesa);
+        if (cobrarAlAbrir && nuevas.length) {
+          mesaCobrada.current = false;
+          setVolverAMesa(mesaACargar.mesa);
+          setDialogo({ tipo: "cobrar" });
+        }
         setAviso(
           nuevas.length < mesaACargar.lineas.length ? "Algún producto de la mesa ya no está en el inventario: revisa antes de cobrar." : null,
         );
@@ -1033,9 +1048,18 @@ export function Caja({
         anticipo={mesa?.anticipo?.valor ?? 0}
         formaInicial={dialogo?.tipo === "cobrar" && dialogo.fiado ? "credito" : undefined}
         onElegirCliente={() => setDialogo({ tipo: "cliente", paraFiar: true })}
-        onVendida={limpiar}
+        textoNueva={volverAMesa !== null ? "Volver a las mesas" : undefined}
+        onVendida={() => {
+          mesaCobrada.current = true;
+          limpiar();
+        }}
         onPreciosCambiaron={() => actualizarPrecios(lineas)}
-        onCerrar={cerrarDialogo}
+        onCerrar={() => {
+          const volver = volverAMesa;
+          setVolverAMesa(null);
+          cerrarDialogo();
+          if (volver !== null && mesaCobrada.current) router.push(`/mesas?cobrada=${volver}`);
+        }}
       />
     </div>
   );
