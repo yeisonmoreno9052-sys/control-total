@@ -4,7 +4,7 @@
 // ve cuánto ahorra, escribe la dedicatoria y manda el pedido por WhatsApp.
 // El descuento se vuelve a calcular en el servidor al guardar el pedido.
 import { useEffect, useRef, useState } from "react";
-import { Check, Gift, Minus, Plus, Sparkles } from "lucide-react";
+import { Check, Gift, Minus, Plus, Sparkles, X } from "lucide-react";
 import type { TarjetaCatalogo, VarianteCatalogo } from "@/lib/catalogo/catalogo";
 import { ahorroRegalo, conDescuento, descuentoRegalo, MAX_REGALO, MIN_REGALO } from "@/lib/catalogo/regalo";
 import type { IdeaPublica } from "@/lib/datos/ideas-caja";
@@ -335,9 +335,9 @@ export function ArmarCaja({
                         <li key={v.id}>
                           <button
                             type="button"
-                            onClick={() => (c && !puede ? quitar(v.id) : sumar(t, v))}
+                            onClick={() => (c ? quitar(v.id) : sumar(t, v))}
                             aria-pressed={c > 0}
-                            aria-label={`${nombreVariante(v)}${c ? `, ${c} en la caja` : ""}`}
+                            aria-label={c ? `Quitar ${nombreVariante(v)} de la caja` : `Agregar ${nombreVariante(v)}`}
                             className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12.5px] font-medium ring-1 ${
                               c
                                 ? "bg-[var(--ct-acento)] text-white ring-[var(--ct-acento)]"
@@ -349,6 +349,7 @@ export function ArmarCaja({
                             {c > 0 && <Check className="size-3.5" aria-hidden="true" />}
                             {nombreVariante(v)}
                             {c > 1 ? ` ×${c}` : ""}
+                            {c > 0 && <X className="ml-0.5 size-3.5 opacity-80" aria-hidden="true" />}
                           </button>
                         </li>
                       );
@@ -376,6 +377,9 @@ export function ArmarCaja({
               </p>
               {n > 0 && (
                 <p className="text-[13px] text-[var(--ct-gris)]">
+                  <button type="button" onClick={() => setElegidos([])} className="mr-2 font-medium text-[var(--ct-acento)] underline underline-offset-2">
+                    Vaciar
+                  </button>
                   {n} {n === 1 ? palabras.cosa : palabras.cosas} ·{" "}
                   {descuento ? (
                     <>
