@@ -468,7 +468,10 @@ export async function armar(
         );
       }
       await gastosDelDia(admin, negocioId, demo, dia, azar);
-      if (d === 0) continue;
+      if (d === 0) {
+        await repartirHoy(caja.id, dia);
+        continue;
+      }
 
       const resumen = await prisma.$transaction((tx) => resumenDeCaja(tx, admin, caja.id));
       const diferencia = azar.numero() < 0.15 ? azar.elegir([-2_000, -1_000, 500, 1_000, -5_000]) : 0;
@@ -746,6 +749,29 @@ async function correrFechas(empresaId: string, negocioId: string, marca: Date, d
     prisma.facturaCompra.updateMany({ where: w, data: { creadoEn: fecha } }),
     prisma.abonoFactura.updateMany({ where: w, data: { creadoEn: fecha } }),
     prisma.auditoria.updateMany({ where: w, data: { creadoEn: fecha } }),
+  ]);
+}
+
+/**
+ * Las ventas de hoy quedan repartidas desde las 8 a. m. hasta hace un rato (no todas a la misma
+ * hora), para que el panel en vivo y la gráfica por hora se vean como un día de verdad.
+ */
+async function repartirHoy(cajaId: string, dia: string) {
+  const ahora = new Date();
+  const horaActual = (ahora.getTime() - horaBogota(dia, 0).getTime()) / 3_600_000;
+  if (horaActual < 9) return;
+  const ventas = await prisma.venta.findMany({ where: { cajaId }, orderBy: { consecutivo: "asc" }, select: { id: true, anuladaEn: true } });
+  const fin = Math.min(horaActual - 0.25, 23.5);
+  const paso = (fin - 8.25) / Math.max(ventas.length, 1);
+  await prisma.$transaction([
+    ...ventas.map((v, i) => {
+      const hora = horaBogota(dia, 8.25 + i * paso);
+      return prisma.venta.update({
+        where: { id: v.id },
+        data: { creadoEn: hora, ...(v.anuladaEn ? { anuladaEn: new Date(hora.getTime() + 10 * 60_000) } : {}) },
+      });
+    }),
+    prisma.caja.update({ where: { id: cajaId }, data: { abiertaEn: horaBogota(dia, 7.75) } }),
   ]);
 }
 

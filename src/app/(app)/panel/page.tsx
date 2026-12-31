@@ -128,7 +128,15 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
             <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Hola, {primerNombre} {emojiDeNegocio(activo)}</h1>
             <p className="text-white/75">{negocios.nombre}</p>
           </div>
-          <div className="[&_select]:border-white/20 [&_select]:bg-white/10 [&_select]:text-white [&_option]:text-foreground [&_svg]:text-white/80">
+          <div className="flex flex-wrap items-center gap-2 [&_select]:border-white/20 [&_select]:bg-white/10 [&_select]:text-white [&_option]:text-foreground [&_svg]:text-white/80">
+            {conVentas && puedeGestionar(ctx) && (
+              <Link
+                href="/en-vivo"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm font-semibold text-white hover:bg-white/20"
+              >
+                <span className="size-2 animate-pulse rounded-full bg-emerald-300" /> En vivo
+              </Link>
+            )}
             <SelectorNegocioReporte opciones={negocios.opciones} valor={negocios.valor} />
           </div>
         </div>
